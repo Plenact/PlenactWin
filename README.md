@@ -1,14 +1,19 @@
 # Plenact for Windows Desktop
 
-Version: 1.0.0
+Version: 1.0.0 demo
 
-The first application milestone uses C++17 and Qt 6 Quick/QML. It opens a fixed-size, white 400 x
-400 client area with **Hello Plenact** centered in it. The **Ok** button beneath the message quits
-the application. Window dimensions are Qt device-independent pixels; Windows display scaling and the
-native title bar affect the physical outer size
+The Windows demo presents a calm, read-only path through a local synthetic Plenact workspace:
+**Synthetic board → Today → Gym — synthetic sample**. The checked-in sample contains one active
+Board, one List, and one Card. The demo shows the Card title and body, start and due values, location,
+label, and supported checklist details.
 
-This is a hello-window milestone, not the later Board/data demo. It does not load user data, connect
-to a service, or implement synchronization
+The demo loads the published Model 1.0 synthetic JSON fixture from disk. CMake copies it beside the
+built application under `demo-data/complete-workspace.json`. Fixture decoding and reference
+resolution happen in C++; QML handles presentation and navigation
+
+This is a local demonstration only. It does not connect to a website or service, access a database,
+authenticate, synchronize, or edit and save workspace data. Attachment metadata is not displayed
+because the fixture does not include verified original media bytes
 
 ## Development requirements
 
@@ -23,7 +28,7 @@ to a service, or implement synchronization
   Windows SDK. VS Code uses its C/C++ extension's Windows debugger
 
 Review the licenses of the chosen Qt modules and distribution method before shipping binaries. This
-source milestone is not an installer or production release
+source demo is not an installer or production release
 
 ## Shared configuration and restoration
 
@@ -57,20 +62,21 @@ ctest --preset windows-debug
 ```
 
 For an optimized build, use `windows-release` for both build and test commands. The executable is
-then under `build\windows-msvc2022\bin\Release`. On Windows, each executable's post-build step uses
-Qt's `windeployqt` to place the matching Qt DLLs, platform plugins, and QML imports alongside that
+then under `build\windows-msvc2022\bin\Release`. Each app build copies the synthetic fixture into
+the executable's `demo-data` folder. On Windows, each executable's post-build step also uses Qt's
+`windeployqt` to place the matching Qt DLLs, platform plugins, and QML imports alongside that
 executable. The application and test runner therefore do not require Qt's `bin` on `PATH`, whether
-launched by an IDE, CTest, or directly. Keep those generated files beside the executable; do not
-copy just the `.exe` to another folder
+launched by an IDE, CTest, or directly. Keep the generated files beside the executable; do not copy
+just the `.exe` to another folder
 
 These are development builds using the installed MSVC runtime, not a standalone redistributable.
-Packaging, runtime installers, and signing are outside this first milestone
+Packaging, runtime installers, and signing are outside this demo
 
 ## Qt Creator
 
 Open the root `CMakeLists.txt`, choose the preset-generated **PlenactWin: Windows x64 - MSVC 2022**
-kit, and configure the project. Use its Debug configuration and select the `Plenact` run target. Use
-**Ctrl+R** to run or **F5** to debug. The kit must have a working x64 CDB debugger for F5. See
+kit, and configure the project. Use its Debug configuration and select the `Plenact` run target.
+Use **Ctrl+R** to run or **F5** to debug. The kit must have a working x64 CDB debugger for F5. See
 [Project/Qt](Project/Qt/README.md)
 
 ## VS Code
@@ -80,37 +86,34 @@ recommended C++/CMake Tools extensions if they are missing. Choose `windows-msvc
 Tools asks for a configure preset
 
 - **Ctrl+Shift+B** configures and builds Debug
-- **F5**, with **Plenact - Debug (MSVC)** selected, configures, builds, and launches the C++
-  debugger
+- **F5**, with **Plenact - Debug (MSVC)** selected, configures, builds, and launches the C++ debugger
 - To verify debugging, place a breakpoint in `Application/main.cpp` before `engine.loadFromModule`,
-  press F5, then continue to the window
+  press F5, then continue to the demo workspace
 
 Both IDEs build the same application. QML-specific debugging is not configured for this milestone.
 See the [VS Code guide](Project/Vs/README.md) for detailed build, debug, test, and troubleshooting
 instructions
 
-## Initial verification
+## Verification
 
-- Qt 6.8.3 / MSVC 2022 x64: Debug and Release build and CTest pass
-- The test runner also passes directly with Qt removed from `PATH`
-- The actual graphical window and **Ok**-to-exit behavior were checked
-- Qt Creator 20.0.2 launched the application under its C++ debugger
-- VS Code F5 launch and **Ok**-to-exit were confirmed by the developer
+Run the `Plenact.DemoWorkspace` CTest to verify fixture decoding, visible handling of a missing
+fixture, Board-to-List-to-Card navigation, and return to the same List
 
 ## Layout
 
 ```text
 CMakeLists.txt
 CMakePresets.json
-Application/       C++ application entry and lifecycle
-Interface/         QML welcome interface
+Application/       C++ application entry and fixture decoder
+Data/              Local Model 1.0 synthetic workspace fixture
+Interface/         QML workspace, Board, List, and Card views
 Test/
-  Interface/       Window layout and button/quit regression test
+  Interface/       Fixture decoding and navigation tests
 Project/
   Qt/              Qt Creator instructions
   Vs/              VS Code workspace, build tasks, and launch configuration
 ```
 
-Application modules live directly under the repository root and are grouped by responsibility. This
-milestone needs no C++ headers. Add Task, Data, or other modules only when those responsibilities
-are implemented
+The first demo presents the fixture's single active Board, List, and Card, following record IDs and
+membership references. It is read-only and uses no web or database access. Keep decoding in C++;
+add future application modules only when their responsibilities are implemented

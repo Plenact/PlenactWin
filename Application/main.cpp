@@ -1,7 +1,7 @@
 /**************************************************************************************************/
 /** @file       main.cpp
  *  @brief      Plenact desktop application entry point
- *  @details    Initializes Qt Quick, loads the welcome interface, and runs the application
+ *  @details    Loads the bundled read-only synthetic workspace and starts the Qt Quick interface
  *
  *  @author     Justin Reina
  *  @created    11/14/26
@@ -17,20 +17,28 @@
 #include <cstdlib>
 
 //Library Includes
+#include <QCoreApplication>
+#include <QDir>
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
+#include <QQmlContext>
 #include <QQuickStyle>
+
+//Project Includes
+#include "DemoWorkspace.h"
 
 
 //File Constants
 static constexpr char APPLICATION_NAME[]    = "Plenact";
 static constexpr char APPLICATION_VERSION[] = "1.0.0";
+static constexpr char DEMO_FIXTURE_DIRECTORY[] = "demo-data";
+static constexpr char DEMO_FIXTURE_FILE[]      = "complete-workspace.json";
 
 
 /**************************************************************************************************/
 /** @fn         int main(int argc, char *argv[])
  *  @brief      Starts the Plenact desktop application
- *  @details    Uses the Basic controls style and exits with failure if QML creation fails
+ *  @details    Loads the bundled read-only synthetic workspace and starts the Qt Quick interface
  *
  *  @param    [in]  argc    Number of command-line arguments
  *  @param    [in]  argv    Command-line argument strings
@@ -42,6 +50,7 @@ int main(int argc, char *argv[]) {
 
     //Local Variables
     QGuiApplication       application(argc, argv);      /* Qt GUI application instance     */
+    DemoWorkspace         workspace;                    /* Local synthetic workspace       */
     QQmlApplicationEngine engine;                       /* QML application engine instance */
 
 
@@ -51,6 +60,13 @@ int main(int argc, char *argv[]) {
 
     //Configure
     QQuickStyle::setStyle(QStringLiteral("Basic"));
+    workspace.loadFromFile(
+        QDir(QCoreApplication::applicationDirPath())
+            .filePath(QStringLiteral("%1/%2")
+                          .arg(QString::fromLatin1(DEMO_FIXTURE_DIRECTORY),
+                               QString::fromLatin1(DEMO_FIXTURE_FILE))));
+
+    engine.rootContext()->setContextProperty(QStringLiteral("workspace"), &workspace);
 
     //Setup
     QObject::connect(

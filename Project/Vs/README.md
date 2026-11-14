@@ -46,8 +46,9 @@ automatically deploys the matching Qt runtime and QML imports beside the executa
 3. Press **F5**. The launch configuration configures and builds Debug before starting the
    application under the C++ debugger
 
-The application shows a white 400 x 400 client area with **Hello Plenact** in the center. Press
-**Ok** to close it
+The application opens the local, read-only synthetic workspace demo. Navigate from **Synthetic
+board** to **Today**, then open **Gym — synthetic sample** to view its details. Use the back controls
+to return to the List and Board
 
 To check a C++ breakpoint, open [main.cpp](../../Application/main.cpp), place a breakpoint on
 `engine.loadFromModule("Plenact", "Main");`, and press **F5**. Execution should pause before loading

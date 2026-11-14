@@ -10,6 +10,7 @@ find_package(Qt6 6.8 REQUIRED COMPONENTS Quick QuickControls2)
 qt_standard_project_setup(REQUIRES 6.8)
 
 qt_add_executable(Plenact WIN32
+    Application/DemoWorkspace.cpp
     Application/main.cpp
 )
 
@@ -26,21 +27,32 @@ target_link_libraries(Plenact PRIVATE Qt6::Quick Qt6::QuickControls2)
 set_target_properties(Plenact PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
 )
+add_custom_command(TARGET Plenact POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:Plenact>/demo-data"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        "${CMAKE_CURRENT_SOURCE_DIR}/Data/complete-workspace.json"
+        "$<TARGET_FILE_DIR:Plenact>/demo-data/complete-workspace.json"
+    COMMENT "Copying the local synthetic workspace fixture"
+    VERBATIM
+)
 
 include(CTest)
 if(BUILD_TESTING)
     find_package(Qt6 6.8 REQUIRED COMPONENTS Test)
     qt_add_executable(PlenactInterfaceTests
-        Test/Interface/WelcomeWindowTest.cpp
+        Application/DemoWorkspace.cpp
+        Test/Interface/DemoWorkspaceTest.cpp
     )
     target_link_libraries(PlenactInterfaceTests PRIVATE
         Qt6::Quick Qt6::QuickControls2 Qt6::Test
     )
+    target_include_directories(PlenactInterfaceTests PRIVATE Application)
     target_compile_definitions(PlenactInterfaceTests PRIVATE
         PLENACT_MAIN_QML_PATH="${CMAKE_CURRENT_SOURCE_DIR}/Interface/Main.qml"
+        PLENACT_DEMO_FIXTURE_PATH="${CMAKE_CURRENT_SOURCE_DIR}/Data/complete-workspace.json"
     )
-    add_test(NAME Plenact.WelcomeWindow COMMAND PlenactInterfaceTests -platform offscreen)
-    set_tests_properties(Plenact.WelcomeWindow PROPERTIES
+    add_test(NAME Plenact.DemoWorkspace COMMAND PlenactInterfaceTests -platform offscreen)
+    set_tests_properties(Plenact.DemoWorkspace PROPERTIES
         ENVIRONMENT "QSG_RHI_BACKEND=software"
         TIMEOUT 30
     )
