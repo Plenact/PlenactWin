@@ -1,7 +1,8 @@
 param(
     [ValidateSet('Debug', 'Release')]
     [string]$Configuration = 'Debug',
-    [switch]$Test
+    [switch]$Test,
+    [string]$OutputDirectory
 )
 
 $ErrorActionPreference = 'Stop'
@@ -18,8 +19,15 @@ if (-not $msbuild) {
 
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $project = Join-Path $PSScriptRoot 'Plenact.vcxproj'
-& $msbuild $project /restore /p:RestorePackagesConfig=true `
-    "/p:Configuration=$Configuration" /p:Platform=x64 /verbosity:minimal
+$buildArguments = @(
+    $project, '/restore', '/p:RestorePackagesConfig=true',
+    "/p:Configuration=$Configuration", '/p:Platform=x64', '/verbosity:minimal'
+)
+if ($OutputDirectory) {
+    $outputPath = [IO.Path]::GetFullPath($OutputDirectory).TrimEnd('\') + '\'
+    $buildArguments += "/p:OutDir=$outputPath"
+}
+& $msbuild @buildArguments
 if ($LASTEXITCODE -ne 0) {
     exit $LASTEXITCODE
 }

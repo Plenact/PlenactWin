@@ -1,0 +1,116 @@
+$ErrorActionPreference = 'Stop'
+
+$root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+$releaseDirectory = Join-Path $root 'Release'
+$output = Join-Path $releaseDirectory 'Plenact.exe'
+$work = Join-Path $PSScriptRoot 'x64\Release'
+$payload = Join-Path $work 'StandalonePayload'
+$launcherOutput = Join-Path $work 'StandaloneBuilder'
+$archivePath = Join-Path $work 'standalone-payload.zip'
+$stagedOutput = Join-Path $releaseDirectory '.Plenact.exe.tmp'
+$backupOutput = Join-Path $releaseDirectory '.Plenact.exe.bak'
+
+$vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+if (-not (Test-Path -LiteralPath $vswhere)) {
+    throw 'Visual Studio Installer was not found. Install the required Visual Studio 2022 C++ tools.'
+}
+$vsPath = & $vswhere -latest -products '*' -version '[17.0,18.0)' `
+    -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+if (-not $vsPath) {
+    throw 'Visual Studio 2022 with C++ tools was not found.'
+}
+$msbuild = Join-Path $vsPath 'MSBuild\Current\Bin\MSBuild.exe'
+$redistRoot = Join-Path $vsPath 'VC\Redist\MSVC'
+$redist = Get-ChildItem -LiteralPath $redistRoot -Directory |
+    Where-Object { $_.Name -match '^\d+(\.\d+){1,3}$' } |
+    Sort-Object { [version]$_.Name } -Descending |
+    ForEach-Object { Join-Path $_.FullName 'x64\Microsoft.VC143.CRT' } |
+    Where-Object { Test-Path -LiteralPath $_ } |
+    Select-Object -First 1
+if (-not $redist) {
+    throw 'The x64 Microsoft Visual C++ redistributable files were not found.'
+}
+
+Write-Host 'Building the Release application...'
+& (Join-Path $PSScriptRoot 'Build.ps1') -Configuration Release -OutputDirectory $payload
+if ($LASTEXITCODE -ne 0) {
+    throw "Application build failed with exit code $LASTEXITCODE."
+}
+
+Write-Host 'Building the standalone launcher...'
+& $msbuild (Join-Path $PSScriptRoot 'StandaloneLauncher.vcxproj') `
+    /p:Configuration=Release /p:Platform=x64 "/p:OutDir=$launcherOutput\" /verbosity:minimal
+if ($LASTEXITCODE -ne 0) {
+    throw "Launcher build failed with exit code $LASTEXITCODE."
+}
+
+Add-Type -AssemblyName System.IO.Compression
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+Write-Host 'Packaging the application and runtime into one executable...'
+try {
+    $archive = [IO.Compression.ZipFile]::Open($archivePath, [IO.Compression.ZipArchiveMode]::Create)
+    try {
+        $entries = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+        $files = Get-ChildItem -LiteralPath $payload -File -Recurse
+        foreach ($file in $files) {
+            if ($file.Extension -in '.pdb', '.exp', '.lib', '.ilk') {
+                continue
+            }
+            $entryName = $file.FullName.Substring($payload.Length).TrimStart('\').Replace('\', '/')
+            if (-not $entries.Add($entryName)) {
+                throw "Duplicate standalone payload entry: $entryName."
+            }
+            [IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
+                $archive, $file.FullName, $entryName, [IO.Compression.CompressionLevel]::Optimal) | Out-Null
+        }
+        foreach ($file in Get-ChildItem -LiteralPath $redist -Filter '*.dll' -File) {
+            if ($entries.Add($file.Name)) {
+                [IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
+                    $archive, $file.FullName, $file.Name, [IO.Compression.CompressionLevel]::Optimal) | Out-Null
+            }
+        }
+        foreach ($required in 'Plenact.exe', 'demo-data/complete-workspace.json',
+                 'Microsoft.ui.xaml.dll', 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll') {
+            if (-not $entries.Contains($required)) {
+                throw "The standalone payload is missing $required."
+            }
+        }
+    } finally {
+        $archive.Dispose()
+    }
+
+    Copy-Item -LiteralPath (Join-Path $launcherOutput 'StandaloneLauncher.exe') `
+        -Destination $stagedOutput -Force
+    $stream = [IO.File]::Open($stagedOutput, [IO.FileMode]::Append, [IO.FileAccess]::Write)
+    try {
+        $zip = [IO.File]::OpenRead($archivePath)
+        try {
+            $zip.CopyTo($stream)
+            $writer = [IO.BinaryWriter]::new($stream)
+            $writer.Write([uint64]$zip.Length)
+            $writer.Write([Text.Encoding]::ASCII.GetBytes('PLENZIP1'))
+            $writer.Flush()
+        } finally {
+            $zip.Dispose()
+        }
+    } finally {
+        $stream.Dispose()
+    }
+    if (Test-Path -LiteralPath $backupOutput) {
+        throw "Cannot replace the executable because $backupOutput already exists."
+    }
+    if (Test-Path -LiteralPath $output) {
+        [IO.File]::Replace($stagedOutput, $output, $backupOutput)
+        Remove-Item -LiteralPath $backupOutput -Force
+    } else {
+        [IO.File]::Move($stagedOutput, $output)
+    }
+    Write-Host "Release build complete: $output"
+} finally {
+    if (Test-Path -LiteralPath $archivePath) {
+        Remove-Item -LiteralPath $archivePath -Force
+    }
+    if (Test-Path -LiteralPath $stagedOutput) {
+        Remove-Item -LiteralPath $stagedOutput -Force
+    }
+}

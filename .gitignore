@@ -31,6 +31,9 @@ Doc/Demo/.Archived/
 ##                                             BUILD                                              ##
 ####################################################################################################
 build/
+/Release/*
+!/Release/Build.bat
+!/Release/readme.txt
 Project/WinUI/packages/
 Project/WinUI/x64/
 Project/WinUI/Win32/
@@ -38,6 +41,7 @@ Project/WinUI/ARM64/
 Project/WinUI/.vs/
 Project/WinUI/Generated Files/
 Project/WinUI/Plenact/
+Project/WinUI/Standalo.A9FCF409/
 Test/WinUI/x64/
 Test/WinUI/DemoWorkspaceTest/
 Test/WinUI/DemoWork.18F2B32C/
