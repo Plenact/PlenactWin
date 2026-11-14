@@ -4,6 +4,7 @@
 #include <winrt/Windows.Foundation.Collections.h>
 #include <winrt/Windows.Data.Json.h>
 
+#include <algorithm>
 #include <fstream>
 #include <iterator>
 #include <stdexcept>
@@ -15,6 +16,25 @@ using namespace Windows::Data::Json;
 
 namespace
 {
+    template<typename T>
+    bool moveWithin(std::vector<T>& items, std::size_t source, std::size_t insertionIndex)
+    {
+        if (source >= items.size() || insertionIndex > items.size()) {
+            throw std::out_of_range("Invalid move.");
+        }
+        if (insertionIndex == source || insertionIndex == source + 1) {
+            return false;
+        }
+        if (insertionIndex < source) {
+            std::rotate(items.begin() + insertionIndex, items.begin() + source,
+                        items.begin() + source + 1);
+        } else {
+            std::rotate(items.begin() + source, items.begin() + source + 1,
+                        items.begin() + insertionIndex);
+        }
+        return true;
+    }
+
     std::wstring text(JsonObject const& object, wchar_t const* key)
     {
         return std::wstring(object.GetNamedString(key));
@@ -242,4 +262,69 @@ demo::Board demo::parseWorkspace(std::string const& json)
         board.lists.push_back(std::move(list));
     }
     return board;
+}
+
+demo::Board demo::makeDemoBoard(Board board)
+{
+    board.lists.push_back({L"demo-next", L"Next up", {
+        {L"demo-next-1", L"Plan a creative afternoon", L"Make a little room for a project you enjoy.",
+         L"", L"", L"", {L"Personal"}, {
+             {L"A few ideas", {{L"Choose a project", L"Action", true},
+                               {L"Gather supplies", L"Action", false},
+                               {L"Set aside some time", L"Action", false}}}
+         }},
+        {L"demo-next-2", L"Refresh the reading list", L"A small collection of things to explore.",
+         L"", L"", L"", {}, {}},
+        {L"demo-next-3", L"Take a walk", L"A little time outside can make space to think.",
+         L"", L"", L"", {}, {}}
+    }});
+    board.lists.push_back({L"demo-week", L"This week", {
+        {L"demo-week-1", L"Sketch out the week", L"Pick a few things that matter most.",
+         L"", L"", L"", {L"Planning"}, {
+             {L"Weekly reset", {{L"Review what's ahead", L"Action", true},
+                                {L"Choose priorities", L"Action", false}}}
+         }},
+        {L"demo-week-2", L"Try a new recipe", L"Find something simple and seasonal.",
+         L"", L"", L"", {}, {}},
+        {L"demo-week-3", L"Make time to recharge", L"Leave a little breathing room in the week.",
+         L"", L"", L"", {}, {}}
+    }});
+    board.lists.push_back({L"demo-ideas", L"Ideas", {
+        {L"demo-ideas-1", L"Start a small garden", L"A place to collect ideas for growing things.",
+         L"", L"", L"", {L"Idea"}, {}},
+        {L"demo-ideas-2", L"Explore a new place", L"Save inspiration for a future outing.",
+         L"", L"", L"", {}, {}},
+        {L"demo-ideas-3", L"Make something by hand", L"Keep this idea for a quiet day.",
+         L"", L"", L"", {}, {}}
+    }});
+    board.lists.push_back({L"demo-later", L"Later", {
+        {L"demo-later-1", L"Organize the bookshelf", L"A gentle project for another day.",
+         L"", L"", L"", {}, {}},
+        {L"demo-later-2", L"Gather favorite photos", L"Collect a few moments worth remembering.",
+         L"", L"", L"", {}, {}}
+    }});
+    return board;
+}
+
+bool demo::moveCard(Board& board, std::size_t sourceList, std::size_t sourceCard,
+                    std::size_t targetList, std::size_t insertionIndex)
+{
+    auto& source = board.lists.at(sourceList).cards;
+    auto& target = board.lists.at(targetList).cards;
+    if (sourceCard >= source.size() || insertionIndex > target.size()) {
+        throw std::out_of_range("Invalid Card move.");
+    }
+    if (sourceList == targetList) {
+        return moveWithin(source, sourceCard, insertionIndex);
+    } else {
+        target.reserve(target.size() + 1);
+        target.insert(target.begin() + insertionIndex, std::move(source[sourceCard]));
+        source.erase(source.begin() + sourceCard);
+    }
+    return true;
+}
+
+bool demo::moveList(Board& board, std::size_t sourceList, std::size_t insertionIndex)
+{
+    return moveWithin(board.lists, sourceList, insertionIndex);
 }

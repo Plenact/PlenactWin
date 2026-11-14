@@ -45,4 +45,8 @@ namespace demo
 
     Board loadWorkspace(std::wstring const& path);
     Board parseWorkspace(std::string const& json);
+    Board makeDemoBoard(Board board);
+    bool moveCard(Board& board, std::size_t sourceList, std::size_t sourceCard,
+                  std::size_t targetList, std::size_t insertionIndex);
+    bool moveList(Board& board, std::size_t sourceList, std::size_t insertionIndex);
 }

@@ -9,4 +9,7 @@ BuildReport.txt. The build requires the Visual Studio C++ and Windows App SDK
 tools described in the repository README.
 
 This is an unsigned development build, not a production installer. The demo
-is read-only and does not access a website or database.
+allows List headers to be dragged to reorder Lists and Cards to be dragged
+within and between Lists for the current session. Moves reset when Plenact
+closes. Card content is read-only, and the demo does not access a website or
+database.

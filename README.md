@@ -1,8 +1,14 @@
 # Plenact for Windows Desktop
 
-The Windows demo is a local, read-only Plenact workspace built with C++ and WinUI 3.
+The Windows demo is a local Plenact workspace built with C++ and WinUI 3.
 Explore **Synthetic board → Today → Gym — synthetic sample**, including the Card's dates,
-location, label, and checklist. The checked-in Model 1.0 fixture is copied beside the executable.
+location, label, and checklist. Cards open over the board; close the details to return to the same
+place. Card details include read-only checklist progress and a local-demo activity placeholder;
+comments and activity are not available. The checked-in Model 1.0 fixture is copied beside the
+executable. Additional fictional Lists and Cards are shown in memory to demonstrate a multi-column
+board. Drag List headers to reorder Lists, or drag Cards within or between Lists. Moves last only
+for the current session and reset on restart.
+Card content is read-only and the fixture is unchanged.
 
 The demo does not connect to a website or service, access a database, authenticate, synchronize,
 or save edits. Attachment media is not displayed because the fixture has no verified original bytes.
@@ -37,8 +43,8 @@ replaces `Release\BuildReport.txt` with the build output and displays it when fi
 if the build fails. Generated Release files are ignored by Git; the build script and readme are
 tracked. This is an unsigned development build, not an installer.
 
-The tests cover fixture decoding, details, and invalid input; the UI smoke path can be checked by
-opening the Card and returning to Today. [The VS Code guide](Project/Vs/README.md) explains the
+The tests cover fixture decoding, List and Card moves, details, and invalid input; the UI smoke path can be
+checked by moving a Card, opening it, and returning to the board. [The VS Code guide](Project/Vs/README.md) explains the
 shared build and debugger configuration.
 
 ## Layout
