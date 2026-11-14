@@ -42,14 +42,14 @@ Project/WinUI/.vs/
 Project/WinUI/Generated Files/
 Project/WinUI/Plenact/
 Project/WinUI/Standalo.A9FCF409/
-Applications/WinUI/packages/
-Applications/WinUI/x64/
-Applications/WinUI/Win32/
-Applications/WinUI/ARM64/
-Applications/WinUI/.vs/
-Applications/WinUI/Generated Files/
-Applications/WinUI/Plenact/
-Applications/WinUI/Standalo.A9FCF409/
+Application/packages/
+Application/x64/
+Application/Win32/
+Application/ARM64/
+Application/.vs/
+Application/Generated Files/
+Application/Plenact/
+Application/Standalo.A9FCF409/
 Test/WinUI/x64/
 Test/WinUI/DemoWorkspaceTest/
 Test/WinUI/DemoWork.18F2B32C/

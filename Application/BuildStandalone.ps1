@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 
-$root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+$root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $releaseDirectory = Join-Path $root 'Release'
 $output = Join-Path $releaseDirectory 'Plenact.exe'
 $work = Join-Path $PSScriptRoot 'x64\Release'

@@ -145,7 +145,7 @@
     <ClCompile Include="$(GeneratedFilesDir)module.g.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <Content Include="..\..\Data\complete-workspace.json">
+    <Content Include="..\Data\complete-workspace.json">
       <Link>demo-data\complete-workspace.json</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>

@@ -17,7 +17,7 @@ if (-not $msbuild) {
     throw 'Visual Studio 2022 MSBuild with C++ tools was not found.'
 }
 
-$root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+$root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $project = Join-Path $PSScriptRoot 'Plenact.vcxproj'
 $buildArguments = @(
     $project, '/restore', '/p:RestorePackagesConfig=true',
