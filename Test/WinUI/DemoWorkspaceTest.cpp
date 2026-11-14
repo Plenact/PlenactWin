@@ -1,7 +1,7 @@
 #include <winrt/Windows.Foundation.Collections.h>
 #include <winrt/Windows.Data.Json.h>
 
-#include "..\..\Project\WinUI\DemoWorkspace.h"
+#include "..\..\Applications\WinUI\DemoWorkspace.h"
 
 #include <fstream>
 #include <iostream>

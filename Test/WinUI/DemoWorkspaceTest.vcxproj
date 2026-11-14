@@ -36,7 +36,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="DemoWorkspaceTest.cpp" />
-    <ClCompile Include="..\..\Project\WinUI\DemoWorkspace.cpp" />
+    <ClCompile Include="..\..\Applications\WinUI\DemoWorkspace.cpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
 </Project>

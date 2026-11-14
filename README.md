@@ -19,15 +19,15 @@ or save edits. Attachment media is not displayed because the fixture has no veri
 - Visual Studio 2022 or Build Tools 2022, with Desktop development with C++, MSVC v143 x64,
   a Windows SDK, and C++ Windows App SDK / WinUI support
 - VS Code with the Microsoft C/C++ extension, if using the included workspace
-- NuGet access for the first restore of the packages in `Project\WinUI\packages.config`
+- NuGet access for the first restore of the packages in `Applications\WinUI\packages.config`
 
 ## Build, test, and run
 
 From the repository root in PowerShell:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Project\WinUI\Build.ps1 -Test
-& .\Project\WinUI\x64\Debug\Plenact\Plenact.exe
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Applications\WinUI\Build.ps1 -Test
+& .\Applications\WinUI\x64\Debug\Plenact\Plenact.exe
 ```
 
 Add `-Configuration Release` to build and test Release. Keep the executable, its runtime files,
@@ -50,7 +50,7 @@ shared build and debugger configuration.
 ## Layout
 
 - `Data/`: local synthetic workspace fixture
-- `Project/WinUI/`: WinUI application, fixture decoder, build script, and upstream attribution
+- `Applications/WinUI/`: WinUI application, fixture decoder, build script, and upstream attribution
 - `Project/Vs/`: VS Code workspace and instructions
 - `Release/`: Release build script, report, and runnable application files
 - `Test/WinUI/`: fixture decoder tests
