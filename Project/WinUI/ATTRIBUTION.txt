@@ -1,0 +1,8 @@
+﻿Microsoft WinAppCli C++/WinUI sample scaffold
+
+This project was scaffolded from the Microsoft WinAppCli C++/WinUI sample:
+  samples/cpp-winui-app
+
+The copied sample source is licensed under the MIT License. See
+LICENSE-Microsoft-WinAppCli.txt for the original upstream license and attribution.
+

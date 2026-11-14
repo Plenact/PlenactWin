@@ -30,13 +30,16 @@ Doc/Demo/.Archived/
 ####################################################################################################
 ##                                             BUILD                                              ##
 ####################################################################################################
-CMakeUserPresets.json
 build/
-
-
-####################################################################################################
-##                                           QT CREATOR                                           ##
-####################################################################################################
-CMakeLists.txt.user*
-.qtcreator/
+Project/WinUI/packages/
+Project/WinUI/x64/
+Project/WinUI/Win32/
+Project/WinUI/ARM64/
+Project/WinUI/.vs/
+Project/WinUI/Generated Files/
+Project/WinUI/Plenact/
+Test/WinUI/x64/
+Test/WinUI/DemoWorkspaceTest/
+Test/WinUI/DemoWork.18F2B32C/
+*.vcxproj.user
 

@@ -5,39 +5,28 @@
             "path": "../.."
         }
     ],
-    "settings": {
-        "cmake.useCMakePresets": "always",
-        "cmake.configureOnOpen": true,
-        "C_Cpp.default.configurationProvider": "ms-vscode.cmake-tools"
-    },
     "extensions": {
         "recommendations": [
-            "ms-vscode.cpptools",
-            "ms-vscode.cmake-tools"
+            "ms-vscode.cpptools"
         ]
     },
     "tasks": {
         "version": "2.0.0",
         "tasks": [
             {
-                "label": "Configure Plenact",
-                "type": "process",
-                "command": "cmake",
-                "args": ["--preset", "windows-msvc2022"],
-                "options": {
-                    "cwd": "${workspaceFolder}"
-                },
-                "problemMatcher": ["$msCompile"]
-            },
-            {
                 "label": "Build Plenact (Debug)",
                 "type": "process",
-                "command": "cmake",
-                "args": ["--build", "--preset", "windows-debug"],
+                "command": "powershell.exe",
+                "args": [
+                    "-NoProfile",
+                    "-ExecutionPolicy",
+                    "Bypass",
+                    "-File",
+                    "${workspaceFolder}\\Project\\WinUI\\Build.ps1"
+                ],
                 "options": {
                     "cwd": "${workspaceFolder}"
                 },
-                "dependsOn": "Configure Plenact",
                 "problemMatcher": ["$msCompile"],
                 "group": {
                     "kind": "build",
@@ -53,7 +42,7 @@
                 "name": "Plenact - Debug (MSVC)",
                 "type": "cppvsdbg",
                 "request": "launch",
-                "program": "${workspaceFolder}/build/windows-msvc2022/bin/Debug/Plenact.exe",
+                "program": "${workspaceFolder}\\Project\\WinUI\\x64\\Debug\\Plenact\\Plenact.exe",
                 "cwd": "${workspaceFolder}",
                 "preLaunchTask": "Build Plenact (Debug)",
                 "stopAtEntry": false,
