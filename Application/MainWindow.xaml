@@ -21,10 +21,10 @@
                               Foreground="#315F54" />
                     <Button.Flyout>
                         <MenuFlyout>
-                            <MenuFlyoutSubItem Text="File">
-                                <MenuFlyoutItem Text="Exit Plenact" Click="Exit_Click" />
-                            </MenuFlyoutSubItem>
                             <MenuFlyoutSubItem x:Name="BoardsMenu" Text="Boards" />
+                            <MenuFlyoutSubItem Text="System">
+                                <MenuFlyoutItem Text="Local workspace status"
+                                                Click="ShowSystemStatus_Click" />
                             <MenuFlyoutSubItem Text="Settings">
                                 <MenuFlyoutSubItem Text="Week starts on">
                                     <RadioMenuFlyoutItem x:Name="WeekStartsMonday"
@@ -38,13 +38,12 @@
                                                          Click="WeekStartsSunday_Click" />
                                 </MenuFlyoutSubItem>
                             </MenuFlyoutSubItem>
-                            <MenuFlyoutSubItem Text="System">
-                                <MenuFlyoutItem Text="Local workspace status"
-                                                Click="ShowSystemStatus_Click" />
+                            <MenuFlyoutItem Text="Exit Plenact" Click="Exit_Click" />
                             </MenuFlyoutSubItem>
                             <MenuFlyoutSubItem Text="Help">
                                 <MenuFlyoutItem Text="How to use this demo"
                                                 Click="ShowDemoHelp_Click" />
+                            <MenuFlyoutItem Text="About" Click="ShowAbout_Click" />
                             </MenuFlyoutSubItem>
                         </MenuFlyout>
                     </Button.Flyout>
@@ -65,8 +64,8 @@
             </Grid.Background>
             <Grid.RowDefinitions>
                 <RowDefinition Height="86" />
-                <RowDefinition Height="44" />
                 <RowDefinition Height="*" />
+                <RowDefinition Height="64" />
             </Grid.RowDefinitions>
             <Grid Padding="28,15" ColumnSpacing="12">
                 <Grid.ColumnDefinitions>
@@ -102,32 +101,36 @@
                     </Border>
                 </Button>
             </Grid>
-            <Border Grid.Row="1" Background="#FFFDF9" BorderBrush="#E1E6E0" BorderThickness="0,0,0,1">
-                <StackPanel Orientation="Horizontal" Spacing="8" Padding="24,5">
-                    <ToggleButton x:Name="TodayView" Content="Today" Click="Today_Click"
-                                  Background="Transparent" BorderThickness="0" Padding="14,7" />
-                    <ToggleButton x:Name="WeekView" Content="Week" Click="Week_Click"
-                                  Background="Transparent" BorderThickness="0" Padding="14,7" />
-                    <ToggleButton x:Name="PlansView" Content="Plans" Click="Plans_Click"
-                                  IsChecked="True" Background="Transparent" BorderThickness="0"
-                                  Padding="14,7" />
-                    <ToggleButton x:Name="ActivityView" Content="Activity" Click="Activity_Click"
-                                  Background="Transparent" BorderThickness="0" Padding="14,7" />
-                </StackPanel>
-            </Border>
-            <ScrollViewer x:Name="BoardScroll" Grid.Row="2" SizeChanged="Board_SizeChanged"
+            <ScrollViewer x:Name="BoardScroll" Grid.Row="1" SizeChanged="Board_SizeChanged"
                           HorizontalScrollMode="Enabled" HorizontalScrollBarVisibility="Visible"
                           VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled">
                 <StackPanel x:Name="BoardColumns" Orientation="Horizontal" Spacing="14"
                             Padding="24,0,24,24" VerticalAlignment="Stretch" />
             </ScrollViewer>
+            <Border Grid.Row="2" Background="Transparent">
+                <Border HorizontalAlignment="Center" VerticalAlignment="Center"
+                        Background="#FFFDF9" BorderBrush="#E1E6E0" BorderThickness="1"
+                        CornerRadius="12" Padding="8,4">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <ToggleButton x:Name="TodayView" Content="Today" Click="Today_Click"
+                                      Background="Transparent" BorderThickness="0" Padding="14,7" />
+                        <ToggleButton x:Name="WeekView" Content="Week" Click="Week_Click"
+                                      Background="Transparent" BorderThickness="0" Padding="14,7" />
+                        <ToggleButton x:Name="PlansView" Content="Plans" Click="Plans_Click"
+                                      IsChecked="True" Background="Transparent" BorderThickness="0"
+                                      Padding="14,7" />
+                        <ToggleButton x:Name="ActivityView" Content="Activity" Click="Activity_Click"
+                                      Background="Transparent" BorderThickness="0" Padding="14,7" />
+                    </StackPanel>
+                </Border>
+            </Border>
+            <TextBlock Grid.Row="1" Text="DEMO" FontSize="11" FontWeight="SemiBold" Foreground="#7A817D"
+                       HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,14,24"
+                       IsHitTestVisible="False" RenderTransformOrigin="0.5,0.5">
+                <TextBlock.RenderTransform>
+                    <RotateTransform Angle="-45" />
+                </TextBlock.RenderTransform>
+            </TextBlock>
         </Grid>
-        <TextBlock Grid.RowSpan="2" Text="DEMO" FontSize="11" FontWeight="SemiBold" Foreground="#7A817D"
-                   HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,14,24"
-                   IsHitTestVisible="False" RenderTransformOrigin="0.5,0.5">
-            <TextBlock.RenderTransform>
-                <RotateTransform Angle="-45" />
-            </TextBlock.RenderTransform>
-        </TextBlock>
     </Grid>
 </Window>

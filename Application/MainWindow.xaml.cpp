@@ -8,6 +8,7 @@
 #include <winrt/Windows.UI.Text.h>
 #include <winrt/Windows.ApplicationModel.DataTransfer.h>
 #include <winrt/Microsoft.UI.Xaml.Automation.h>
+#include <winrt/Microsoft.UI.Xaml.Media.Imaging.h>
 
 #include <algorithm>
 #include <chrono>
@@ -289,6 +290,45 @@ namespace winrt::Plenact::implementation
         dialog.ShowAsync();
     }
 
+    void MainWindow::ShowAbout_Click(Windows::Foundation::IInspectable const&,
+                                     RoutedEventArgs const&)
+    {
+        try {
+            StackPanel content;
+            content.HorizontalAlignment(HorizontalAlignment::Center);
+            content.Spacing(8);
+
+            Image logo;
+            logo.Width(88);
+            logo.Height(88);
+            logo.Stretch(Stretch::Uniform);
+            logo.HorizontalAlignment(HorizontalAlignment::Center);
+            Microsoft::UI::Xaml::Media::Imaging::BitmapImage logoSource;
+            logoSource.UriSource(Windows::Foundation::Uri(L"ms-appx:///Assets/Plenact.png"));
+            logo.Source(logoSource);
+            content.Children().Append(logo);
+
+            auto name = heading(L"Plenact", 20);
+            name.HorizontalAlignment(HorizontalAlignment::Center);
+            content.Children().Append(name);
+            auto version = label(L"Version 1.0.0.0", 13);
+            version.HorizontalAlignment(HorizontalAlignment::Center);
+            content.Children().Append(version);
+            content.Children().Append(label(L"Plenact for Windows desktop.", 13));
+
+            ContentDialog dialog;
+            dialog.XamlRoot(Root().XamlRoot());
+            dialog.Title(box_value(L"About Plenact"));
+            dialog.Content(content);
+            dialog.CloseButtonText(L"Close");
+            dialog.ShowAsync();
+        } catch (hresult_error const& error) {
+            showError(std::wstring(error.message()));
+        } catch (std::exception const& error) {
+            showError(std::wstring(to_hstring(error.what())));
+        }
+    }
+
     void MainWindow::WeekStartsMonday_Click(Windows::Foundation::IInspectable const&,
                                             RoutedEventArgs const&)
     {
@@ -332,7 +372,7 @@ namespace winrt::Plenact::implementation
         dialog.Title(box_value(L"How to use this demo"));
         dialog.Content(label(L"Today shows the selected Board's Today List. Week shows a column "
                              L"for each weekday with sample Cards. Choose whether the week starts "
-                             L"on Sunday or Monday in the menu's Settings. Plans shows the Board's "
+                             L"on Sunday or Monday in System > Settings. Plans shows the Board's "
                              L"other Lists; Activity shows local changes. Create and rename Boards "
                              L"from the menu. Add Lists from Plans and Cards in any view. Right-click "
                              L"a List header to rename it, and right-click a Card to move it to "

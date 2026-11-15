@@ -21,6 +21,8 @@ namespace winrt::Plenact::implementation
                                     winrt::Microsoft::UI::Xaml::RoutedEventArgs const&);
         void ShowDemoHelp_Click(winrt::Windows::Foundation::IInspectable const&,
                                 winrt::Microsoft::UI::Xaml::RoutedEventArgs const&);
+        void ShowAbout_Click(winrt::Windows::Foundation::IInspectable const&,
+                             winrt::Microsoft::UI::Xaml::RoutedEventArgs const&);
         void BoardPickerButton_Click(winrt::Windows::Foundation::IInspectable const&,
                                      winrt::Microsoft::UI::Xaml::RoutedEventArgs const&);
         void WeekStartsMonday_Click(winrt::Windows::Foundation::IInspectable const&,

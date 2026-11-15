@@ -6,9 +6,9 @@ to a temporary folder while running and removes that folder after exit.
 The executable uses the Plenact coral, ivory, and plum icon.
 The running window uses it in the title bar and taskbar as well.
 Tap the Board name at the upper right to switch Boards. The header menu also shows available
-Boards, Sunday or Monday week-start Settings, local workspace status, usage help, and an Exit
-command.
-The Today, Week, Plans, and Activity views are available in the main navigation.
+Boards. System contains local workspace status, Settings for the week start, and Exit; Help
+contains usage help and About with the application version.
+The Today, Week, Plans, and Activity navigation is centered below the Lists.
 
 To rebuild, run Build.bat from this repository. It replaces Plenact.exe and
 BuildReport.txt. The build requires the Visual Studio C++ and Windows App SDK

@@ -10,10 +10,11 @@ drag Cards within or between Lists shown together. Use a Card's context menu to 
 another tab. Changes are saved locally and restored when the app is reopened. Today shows the
 selected Board's List named Today; Plans shows the Board's other Lists.
 Week shows the selected Board's seven weekday Lists and sample Cards in order. Change the week
-start between Sunday and Monday from Settings in the header menu; the preference is saved locally.
+start between Sunday and Monday from System > Settings in the header menu; the preference is saved locally.
 Older workspaces receive missing sample weekday Lists on the Synthetic demo Board only; custom
 Boards and their Lists and Cards remain unchanged.
-Activity shows the 100 most recent local changes. Card details also show location, labels, and
+The Today, Week, Plans, and Activity navigation is centered below the Lists. Activity shows the
+100 most recent local changes. Card details also show location, labels, and
 read-only checklist progress. Comments are not available. Attachment media is not displayed
 because the fixture has no verified original bytes.
 
