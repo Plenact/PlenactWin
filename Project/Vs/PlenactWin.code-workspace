@@ -22,7 +22,7 @@
                     "-ExecutionPolicy",
                     "Bypass",
                     "-File",
-                    "${workspaceFolder}\\Application\\Build.ps1"
+                    "${workspaceFolder}\\App\\Build.ps1"
                 ],
                 "options": {
                     "cwd": "${workspaceFolder}"
@@ -42,7 +42,7 @@
                 "name": "Plenact - Debug (MSVC)",
                 "type": "cppvsdbg",
                 "request": "launch",
-                "program": "${workspaceFolder}\\Application\\x64\\Debug\\Plenact\\Plenact.exe",
+                "program": "${workspaceFolder}\\App\\x64\\Debug\\Plenact\\Plenact.exe",
                 "cwd": "${workspaceFolder}",
                 "preLaunchTask": "Build Plenact (Debug)",
                 "stopAtEntry": false,

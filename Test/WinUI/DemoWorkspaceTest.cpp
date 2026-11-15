@@ -1,9 +1,38 @@
+/**************************************************************************************************/
+/** @file       DemoWorkspaceTest.cpp
+ *  @brief      Model test suite for the Plenact workspace
+ *  @details    Exercises the DemoWorkspace model without any UI: slogans, weekday ordering, ISO
+ *              work-week titles, fixture decoding, store persistence and compatibility, week-Board
+ *              identity, Today List migration, custom-view creation and validation, scheduling,
+ *              moves, deletions, and invalid input. Run by Build.ps1 -Test with the fixture path
+ *
+ *  @author     Justin Reina, Firmware Engineer
+ *  @created    11/14/26
+ *  @last rev   11/15/26
+ *
+ *  @section    Opens
+ *      none listed
+ *
+ *  @section    Legal Disclaimer
+ *      ©2026 Justin Reina. All rights reserved. All contents of this source file and/or any other
+ *      related source files are the explicit property of Justin Reina. Do not distribute.
+ *      Do not copy.
+ */
+/**************************************************************************************************/
+
+//************************************************************************************************//
+//                                            INCLUDES                                            //
+//************************************************************************************************//
+
+//Library Includes
 #include <winrt/Windows.Foundation.Collections.h>
 #include <winrt/Windows.Data.Json.h>
 
-#include "..\..\Application\DemoWorkspace.h"
-#include "..\..\Application\TodaySlogan.h"
+//Project Includes
+#include "..\..\App\DemoWorkspace.h"
+#include "..\..\App\TodaySlogan.h"
 
+//Standard Library Includes
 #include <algorithm>
 #include <filesystem>
 #include <fstream>
@@ -15,8 +44,23 @@
 using namespace winrt;
 using namespace Windows::Data::Json;
 
+
+//************************************************************************************************//
+//                                       PRIVATE COMPONENTS                                       //
+//************************************************************************************************//
+
 namespace
 {
+    /**********************************************************************************************/
+    /** @fcn        void require(bool condition, char const* message)
+     *  @brief      Fails the test run when a condition does not hold
+     *
+     *  @param    [in]  condition   condition that must be true
+     *  @param    [in]  message     failure description
+     *
+     *  @post   throws std::runtime_error carrying the message on failure
+     */
+    /**********************************************************************************************/
     void require(bool condition, char const* message)
     {
         if (!condition) {
@@ -24,6 +68,18 @@ namespace
         }
     }
 
+    /**********************************************************************************************/
+    /** @fcn        template<typename Function> void requireFailure(Function const& operation,
+     *                                                              char const* message)
+     *  @brief      Requires an operation to throw
+     *  @details    Accepts hresult_error or std::exception as the expected failure
+     *
+     *  @param    [in]  operation   callable expected to throw
+     *  @param    [in]  message     failure description when it does not
+     *
+     *  @post   throws std::runtime_error when the operation succeeds unexpectedly
+     */
+    /**********************************************************************************************/
     template<typename Function>
     void requireFailure(Function const& operation, char const* message)
     {
@@ -34,72 +90,93 @@ namespace
         } catch (std::exception const&) {
             return;
         }
+
         throw std::runtime_error(message);
     }
 
+    /**********************************************************************************************/
+    /** @fcn        SYSTEMTIME calendarDate(WORD year, WORD month, WORD day, WORD hour = 0)
+     *  @brief      Builds a test calendar date
+     *
+     *  @param    [in]  year    calendar year
+     *  @param    [in]  month   calendar month (1-12)
+     *  @param    [in]  day     calendar day
+     *  @param    [in]  hour    optional hour of day (default 0)
+     *
+     *  @return   (SYSTEMTIME) date with remaining fields zeroed
+     */
+    /**********************************************************************************************/
     SYSTEMTIME calendarDate(WORD year, WORD month, WORD day, WORD hour = 0)
     {
         SYSTEMTIME result{};
-        result.wYear = year;
+
+        result.wYear  = year;
         result.wMonth = month;
-        result.wDay = day;
-        result.wHour = hour;
+        result.wDay   = day;
+        result.wHour  = hour;
+
         return result;
     }
 }
 
+
+//************************************************************************************************//
+//                                      FUNCTION DEFINITIONS                                      //
+//************************************************************************************************//
+
+/**************************************************************************************************/
+/** @fcn        int wmain(int argc, wchar_t** argv)
+ *  @brief      Test program entry point
+ *  @details    Runs the complete model test sequence against the fixture passed as the only
+ *              argument, printing the first failure; temporary store files are created under the
+ *              system temp directory and removed
+ *
+ *  @param    [in]  argc    argument count; must be 2
+ *  @param    [in]  argv    argv[1] is the fixture path
+ *
+ *  @return   (int) 0 when every test passes, 1 on the first failure
+ */
+/**************************************************************************************************/
 int wmain(int argc, wchar_t** argv)
 {
     try {
         require(argc == 2, "Pass the fixture path as the only argument.");
         init_apartment();
-        require(demo::ui::sloganOn(calendarDate(2026, 10, 15))
-                    == L"small steps today, bringing your plans to life",
+        require(demo::ui::sloganOn(calendarDate(2026, 10, 15)) == L"small steps today, bringing your plans to life",
                 "The daily slogan must start at the iOS catalog anchor.");
-        require(demo::ui::sloganOn(calendarDate(2026, 11, 14, 23))
-                    == L"begin again today, with patience on your side"
-                    && demo::ui::sloganOn(calendarDate(2026, 11, 14, 0))
-                        == demo::ui::sloganOn(calendarDate(2026, 11, 14, 23)),
+        require(demo::ui::sloganOn(calendarDate(2026, 11, 14, 23)) == L"begin again today, with patience on your side"
+                    && demo::ui::sloganOn(calendarDate(2026, 11, 14, 0)) == demo::ui::sloganOn(calendarDate(2026, 11, 14, 23)),
                 "The daily slogan must match the iOS sequence and remain stable all day.");
-        require(demo::ui::sloganOn(calendarDate(2026, 10, 14))
-                    == demo::ui::todaySlogans.back()
-                    && demo::ui::sloganOn(calendarDate(2026, 12, 14))
-                        == demo::ui::todaySlogans.front(),
+        require(demo::ui::sloganOn(calendarDate(2026, 10, 14)) == demo::ui::todaySlogans.back()
+                    && demo::ui::sloganOn(calendarDate(2026, 12, 14)) == demo::ui::todaySlogans.front(),
                 "The daily slogan cycle must wrap correctly around its anchor.");
-        require(demo::weekDayTitles(false)
-                    == std::vector<std::wstring>{L"Monday", L"Tuesday", L"Wednesday",
-                                                 L"Thursday", L"Friday", L"Saturday", L"Sunday"}
-                    && demo::weekDayTitles(true)
-                    == std::vector<std::wstring>{L"Sunday", L"Monday", L"Tuesday",
-                                                 L"Wednesday", L"Thursday", L"Friday", L"Saturday"},
-                "The week-start preference must determine weekday order.");
-        require(demo::currentWeekTitle(calendarDate(2026, 11, 15, 23))
-                    == L"11/9-11/15 (WW46)"
-                    && demo::currentWeekTitle(calendarDate(2026, 11, 9))
-                        == L"11/9-11/15 (WW46)"
-                    && demo::currentWeekTitle(calendarDate(2026, 11, 16))
-                        == L"11/16-11/22 (WW47)",
+        require(
+            demo::weekDayTitles(false)
+                    == std::vector<std::wstring>{L"Monday", L"Tuesday", L"Wednesday", L"Thursday", L"Friday", L"Saturday", L"Sunday"}
+                && demo::weekDayTitles(true)
+                       == std::vector<std::wstring>{L"Sunday", L"Monday", L"Tuesday", L"Wednesday", L"Thursday", L"Friday", L"Saturday"},
+            "The week-start preference must determine weekday order.");
+        require(demo::currentWeekTitle(calendarDate(2026, 11, 15, 23)) == L"11/9-11/15 (WW46)"
+                    && demo::currentWeekTitle(calendarDate(2026, 11, 9)) == L"11/9-11/15 (WW46)"
+                    && demo::currentWeekTitle(calendarDate(2026, 11, 16)) == L"11/16-11/22 (WW47)",
                 "The work-week title must match the requested format and roll over on Monday.");
-        require(demo::currentWeekTitle(calendarDate(2026, 11, 1))
-                    == L"10/26-11/1 (WW44)"
-                    && demo::currentWeekTitle(calendarDate(2024, 2, 29))
-                        == L"2/26-3/3 (WW9)",
+        require(demo::currentWeekTitle(calendarDate(2026, 11, 1)) == L"10/26-11/1 (WW44)"
+                    && demo::currentWeekTitle(calendarDate(2024, 2, 29)) == L"2/26-3/3 (WW9)",
                 "Work-week titles must span months and handle leap days.");
-        require(demo::currentWeekTitle(calendarDate(2021, 1, 1))
-                    == L"12/28-1/3 (WW53)"
-                    && demo::currentWeekTitle(calendarDate(2021, 1, 4))
-                        == L"1/4-1/10 (WW1)"
-                    && demo::currentWeekTitle(calendarDate(2025, 12, 29))
-                        == L"12/29-1/4 (WW1)",
+        require(demo::currentWeekTitle(calendarDate(2021, 1, 1)) == L"12/28-1/3 (WW53)"
+                    && demo::currentWeekTitle(calendarDate(2021, 1, 4)) == L"1/4-1/10 (WW1)"
+                    && demo::currentWeekTitle(calendarDate(2025, 12, 29)) == L"12/29-1/4 (WW1)",
                 "ISO work-week numbers must use the correct week year at New Year.");
-        requireFailure([&] { demo::currentWeekTitle(calendarDate(2026, 13, 1)); },
-                       "An invalid date must not produce a work-week title.");
+        requireFailure([&] { demo::currentWeekTitle(calendarDate(2026, 13, 1)); }, "An invalid date must not produce a work-week title.");
 
         std::ifstream file(argv[1], std::ios::binary);
+
         require(file.is_open(), "Could not open fixture.");
+
         std::string json{std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
 
         auto board = demo::parseWorkspace(json);
+
         require(board.title == L"Synthetic board" && board.lists.size() == 1, "Board mismatch.");
         auto const& list = board.lists.at(0);
         require(list.title == L"Today" && list.cards.size() == 1, "List mismatch.");
@@ -108,148 +185,153 @@ int wmain(int argc, wchar_t** argv)
         require(card.start == L"2026-10-24T07:00:00.000 (America/Chicago)", "Start mismatch.");
         require(card.due == L"2026-10-24", "Due mismatch.");
         require(card.labels.size() == 1 && card.labels[0] == L"Example label", "Label mismatch.");
-        require(card.checklists.size() == 1 && card.checklists[0].items.size() == 4,
-                "Checklist mismatch.");
+        require(card.checklists.size() == 1 && card.checklists[0].items.size() == 4, "Checklist mismatch.");
         require(card.checklists[0].items[2].kind == L"Action detail", "Checklist kind mismatch.");
 
-        auto demoBoard = demo::makeDemoBoard(board);
+        auto demoBoard   = demo::makeDemoBoard(board);
         auto renamedWeek = demoBoard;
-        renamedWeek.title = L"My weekly routine";
+
+        renamedWeek.title              = L"My weekly routine";
         renamedWeek.followsCurrentWeek = false;
+
         demo::Workspace renamedWeekStore{renamedWeek.id, {renamedWeek}};
-        require(demo::parseWorkspaceStore(demo::serializeWorkspaceStore(renamedWeekStore))
-                    .boards[0].isWeekBoard,
+
+        require(demo::parseWorkspaceStore(demo::serializeWorkspaceStore(renamedWeekStore)).boards[0].isWeekBoard,
                 "Renaming a week Board must preserve its saved week identity.");
+
         auto customViewBoard = demo::createBoard(L"View examples");
-        auto firstViewList = demo::createList(L"First");
+        auto firstViewList   = demo::createList(L"First");
+
         firstViewList.cards.push_back(demo::createCard(L"Shared Card", L"Keep these Notes."));
         firstViewList.cards.push_back(demo::createCard(L"Another Card", L""));
-        auto secondViewList = demo::createList(L"Second");
-        auto firstViewListId = firstViewList.id;
+
+        auto secondViewList   = demo::createList(L"Second");
+        auto firstViewListId  = firstViewList.id;
         auto secondViewListId = secondViewList.id;
+
         customViewBoard.lists = {firstViewList, secondViewList};
-        auto view = demo::createBoardView(customViewBoard, L"Focus",
-                                         {secondViewListId, firstViewListId});
+
+        auto view = demo::createBoardView(customViewBoard, L"Focus", {secondViewListId, firstViewListId});
+
         auto viewId = view.id;
+
         customViewBoard.views.push_back(std::move(view));
-        require(!customViewBoard.isWeekBoard
-                    && demo::viewListIndices(customViewBoard, viewId)
-                        == std::vector<std::size_t>{1, 0},
+        require(!customViewBoard.isWeekBoard && demo::viewListIndices(customViewBoard, viewId) == std::vector<std::size_t>{1, 0},
                 "Custom views must select only their referenced Lists in the saved order.");
         customViewBoard.lists[0].title = L"Renamed First";
         demo::moveList(customViewBoard, 0, 2);
-        require(demo::viewListIndices(customViewBoard, viewId)
-                    == std::vector<std::size_t>{0, 1},
+        require(demo::viewListIndices(customViewBoard, viewId) == std::vector<std::size_t>{0, 1},
                 "Renaming or reordering source Lists must not break custom view identity.");
+
         auto sourceIndex = demo::viewListIndices(customViewBoard, viewId)[1];
+
         demo::moveCard(customViewBoard, sourceIndex, 0, sourceIndex, 2);
         require(customViewBoard.lists[sourceIndex].cards.back().title == L"Shared Card"
                     && customViewBoard.lists[sourceIndex].cards.back().description == L"Keep these Notes.",
                 "Custom views must resolve the same source Card order and details as Plans.");
         customViewBoard.lists[sourceIndex].cards.push_back(demo::createCard(L"Added", L""));
-        demo::deleteCard(customViewBoard, firstViewListId,
-                        customViewBoard.lists[sourceIndex].cards.front().id);
+        demo::deleteCard(customViewBoard, firstViewListId, customViewBoard.lists[sourceIndex].cards.front().id);
+
         demo::Workspace customViewStore{customViewBoard.id, {customViewBoard, demoBoard}};
         auto restoredViews = demo::parseWorkspaceStore(demo::serializeWorkspaceStore(customViewStore));
-        require(restoredViews.boards[0].views[0].id == viewId
-                    && restoredViews.boards[0].views[0].title == L"Focus"
-                    && demo::viewListIndices(restoredViews.boards[0], viewId)
-                        == std::vector<std::size_t>{0, 1}
+
+        require(restoredViews.boards[0].views[0].id == viewId && restoredViews.boards[0].views[0].title == L"Focus"
+                    && demo::viewListIndices(restoredViews.boards[0], viewId) == std::vector<std::size_t>{0, 1}
                     && restoredViews.boards[0].lists[1].cards.size() == 2
-                    && restoredViews.boards[0].lists[1].cards[0].title == L"Shared Card"
-                    && restoredViews.boards[1].views.empty(),
+                    && restoredViews.boards[0].lists[1].cards[0].title == L"Shared Card" && restoredViews.boards[1].views.empty(),
                 "Board-specific views and shared Card changes must survive persistence "
                 "without adding views to other Boards.");
         requireFailure([&] { demo::createBoardView(customViewBoard, L"focus", {firstViewListId}); },
                        "Duplicate view names must fail without case sensitivity.");
         requireFailure([&] { demo::createBoardView(customViewBoard, L"Plans", {firstViewListId}); },
                        "Built-in view names must not be reused.");
-        requireFailure([&] { demo::createBoardView(customViewBoard, L" ", {firstViewListId}); },
-                       "Blank view names must fail.");
-        requireFailure([&] { demo::createBoardView(customViewBoard, L"Empty", {}); },
-                       "A custom view must select at least one List.");
-        requireFailure([&] {
-            demo::createBoardView(customViewBoard, L"Duplicate Lists", {firstViewListId, firstViewListId});
-        }, "Repeated List references must fail.");
-        requireFailure([&] {
-            demo::createBoardView(customViewBoard, L"Other Board", {demoBoard.lists[0].id});
-        }, "A view must not reference another Board's Lists.");
+        requireFailure([&] { demo::createBoardView(customViewBoard, L" ", {firstViewListId}); }, "Blank view names must fail.");
+        requireFailure([&] { demo::createBoardView(customViewBoard, L"Empty", {}); }, "A custom view must select at least one List.");
+        requireFailure([&] { demo::createBoardView(customViewBoard, L"Duplicate Lists", {firstViewListId, firstViewListId}); },
+                       "Repeated List references must fail.");
+        requireFailure([&] { demo::createBoardView(customViewBoard, L"Other Board", {demoBoard.lists[0].id}); },
+                       "A view must not reference another Board's Lists.");
         requireFailure([&] { demo::createBoardView(demoBoard, L"Week custom", {demoBoard.lists[0].id}); },
                        "Week Boards must not create non-week custom views.");
-        requireFailure([&] { demo::viewListIndices(demoBoard, viewId); },
-                       "A custom view must not resolve on another Board.");
+        requireFailure([&] { demo::viewListIndices(demoBoard, viewId); }, "A custom view must not resolve on another Board.");
+
         auto invalidViewStore = restoredViews;
+
         invalidViewStore.boards[0].views[0].listIds.push_back(L"missing-list");
-        requireFailure([&] { demo::serializeWorkspaceStore(invalidViewStore); },
-                       "Invalid persisted view references must fail explicitly.");
+        requireFailure([&] { demo::serializeWorkspaceStore(invalidViewStore); }, "Invalid persisted view references must fail explicitly.");
+
         auto legacyViewStore = JsonObject::Parse(to_hstring(demo::serializeWorkspaceStore(customViewStore)));
+
         for (auto const& value : legacyViewStore.GetNamedArray(L"boards")) {
             value.GetObject().Remove(L"is_week_board");
             value.GetObject().Remove(L"views");
         }
+
         auto loadedLegacyViews = demo::parseWorkspaceStore(to_string(legacyViewStore.Stringify()));
+
         require(!loadedLegacyViews.boards[0].isWeekBoard && loadedLegacyViews.boards[0].views.empty()
                     && loadedLegacyViews.boards[1].isWeekBoard,
                 "Older stores must infer existing automatic week identity and default to no custom views.");
         require(board.lists.size() == 1, "The fixture Board must remain unchanged.");
         require(demoBoard.lists.size() == 12 && demoBoard.lists[0].cards[0].id == card.id,
                 "The demo must preserve fixture membership and add sample Lists.");
-        require(!demoBoard.lists[1].cards.empty()
-                    && !demoBoard.lists[1].cards[0].checklists.empty(),
+        require(!demoBoard.lists[1].cards.empty() && !demoBoard.lists[1].cards[0].checklists.empty(),
                 "The additional sample Cards must include usable detail.");
-        require(demoBoard.lists[5].title == L"Monday"
-                    && demoBoard.lists[11].title == L"Sunday"
-                    && demoBoard.lists[5].cards.size() == 3
+        require(demoBoard.lists[5].title == L"Monday" && demoBoard.lists[11].title == L"Sunday" && demoBoard.lists[5].cards.size() == 3
                     && demoBoard.lists[11].cards.size() == 3,
                 "The demo must add Cards to all seven weekday Lists.");
+
         auto migratedBoard = board;
-        require(demo::ensureDemoWeekLists(migratedBoard) && migratedBoard.lists.size() == 8
-                    && !demo::ensureDemoWeekLists(migratedBoard)
+
+        require(demo::ensureDemoWeekLists(migratedBoard) && migratedBoard.lists.size() == 8 && !demo::ensureDemoWeekLists(migratedBoard)
                     && migratedBoard.lists.size() == 8,
                 "Adding weekday sample Lists to an older Board must be additive and idempotent.");
-        auto customizedBoard = board;
-        auto personalMonday = demo::createList(L"Monday");
+
+        auto customizedBoard  = board;
+        auto personalMonday   = demo::createList(L"Monday");
         auto personalMondayId = personalMonday.id;
+
         personalMonday.cards.push_back(demo::createCard(L"My Monday plan", L"Keep this content."));
         customizedBoard.lists.push_back(std::move(personalMonday));
-        require(demo::ensureDemoWeekLists(customizedBoard),
-                "Missing sample weekdays must be added alongside user Lists.");
+        require(demo::ensureDemoWeekLists(customizedBoard), "Missing sample weekdays must be added alongside user Lists.");
+
         auto preservedMonday = std::find_if(customizedBoard.lists.begin(), customizedBoard.lists.end(),
-            [](auto const& value) { return value.title == L"Monday"; });
-        require(preservedMonday != customizedBoard.lists.end()
-                    && preservedMonday->id == personalMondayId
-                    && preservedMonday->cards.size() == 1
-                    && preservedMonday->cards[0].title == L"My Monday plan"
+                                            [](auto const& value) { return value.title == L"Monday"; });
+        require(preservedMonday != customizedBoard.lists.end() && preservedMonday->id == personalMondayId
+                    && preservedMonday->cards.size() == 1 && preservedMonday->cards[0].title == L"My Monday plan"
                     && preservedMonday->cards[0].description == L"Keep this content.",
                 "Weekday migration must preserve existing user Lists and Cards.");
 
         demo::Workspace sampleBoards{demoBoard.id, {demoBoard}};
-        auto sharedDayBoard = demoBoard;
-        auto const sundayId = sharedDayBoard.lists[11].id;
+        auto sharedDayBoard        = demoBoard;
+        auto const sundayId        = sharedDayBoard.lists[11].id;
         auto const sundayFirstCard = sharedDayBoard.lists[11].cards[0].id;
-        require(demo::ensureCurrentDayList(sharedDayBoard, calendarDate(2026, 11, 15))
-                    && sharedDayBoard.todayUsesWeekday
-                    && sharedDayBoard.lists.size() == 11
-                    && demo::currentDayTitle(calendarDate(2026, 11, 15)) == L"Sunday",
+
+        require(demo::ensureCurrentDayList(sharedDayBoard, calendarDate(2026, 11, 15)) && sharedDayBoard.todayUsesWeekday
+                    && sharedDayBoard.lists.size() == 11 && demo::currentDayTitle(calendarDate(2026, 11, 15)) == L"Sunday",
                 "Today must use the actual local weekday and migrate the old Today List.");
+
         auto dayIndex = [&sharedDayBoard](std::wstring const& title) {
             auto found = std::find_if(sharedDayBoard.lists.begin(), sharedDayBoard.lists.end(),
-                [&title](auto const& value) { return value.title == title; });
+                                      [&title](auto const& value) { return value.title == title; });
             require(found != sharedDayBoard.lists.end(), "The shared weekday List must exist.");
+
             return static_cast<std::size_t>(found - sharedDayBoard.lists.begin());
         };
+
         auto sundayIndex = dayIndex(L"Sunday");
-        require(sharedDayBoard.lists[sundayIndex].id == sundayId
-                    && sharedDayBoard.lists[sundayIndex].cards.size() == 4
+
+        require(sharedDayBoard.lists[sundayIndex].id == sundayId && sharedDayBoard.lists[sundayIndex].cards.size() == 4
                     && sharedDayBoard.lists[sundayIndex].cards.front().id == sundayFirstCard
                     && sharedDayBoard.lists[sundayIndex].cards.back().id == card.id
-                    && sharedDayBoard.lists[sundayIndex].cards.back().checklists.size()
-                        == card.checklists.size()
+                    && sharedDayBoard.lists[sundayIndex].cards.back().checklists.size() == card.checklists.size()
                     && !demo::ensureCurrentDayList(sharedDayBoard, calendarDate(2026, 11, 15)),
                 "Migration must append old Today Cards in order without copying or replacing "
                 "weekday identities and details.");
-        auto addedDayCard = demo::createCard(L"Shared addition", L"Visible in both views.");
+
+        auto addedDayCard   = demo::createCard(L"Shared addition", L"Visible in both views.");
         auto addedDayCardId = addedDayCard.id;
+
         sharedDayBoard.lists[sundayIndex].cards.push_back(std::move(addedDayCard));
         require(demo::moveCard(sharedDayBoard, sundayIndex, 4, sundayIndex, 0)
                     && sharedDayBoard.lists[sundayIndex].cards.front().id == addedDayCardId,
@@ -258,82 +340,79 @@ int wmain(int argc, wchar_t** argv)
                     && sharedDayBoard.lists[sundayIndex].cards.size() == 4
                     && sharedDayBoard.lists[sundayIndex].cards.front().id == sundayFirstCard,
                 "Deleting a shared Card must preserve the remaining Card order.");
-        requireFailure([&] { demo::deleteCard(sharedDayBoard, sundayId, addedDayCardId); },
-                       "Deleting a missing Card must fail.");
-        requireFailure([&] { demo::deleteCard(sharedDayBoard, L"missing-list", card.id); },
-                       "Deleting from a missing List must fail.");
+        requireFailure([&] { demo::deleteCard(sharedDayBoard, sundayId, addedDayCardId); }, "Deleting a missing Card must fail.");
+        requireFailure([&] { demo::deleteCard(sharedDayBoard, L"missing-list", card.id); }, "Deleting from a missing List must fail.");
+
         demo::Workspace sharedDayWorkspace{sharedDayBoard.id, {sharedDayBoard}};
         auto sharedDayJson = demo::serializeWorkspaceStore(sharedDayWorkspace);
-        auto sharedReload = demo::parseWorkspaceStore(sharedDayJson);
-        require(sharedReload.boards[0].todayUsesWeekday
-                    && !demo::ensureCurrentDayList(sharedReload.boards[0], calendarDate(2026, 11, 15))
+        auto sharedReload  = demo::parseWorkspaceStore(sharedDayJson);
+
+        require(sharedReload.boards[0].todayUsesWeekday && !demo::ensureCurrentDayList(sharedReload.boards[0], calendarDate(2026, 11, 15))
                     && demo::serializeWorkspaceStore(sharedReload) == sharedDayJson,
                 "Shared weekday membership, migration, deletion, and ordering must survive reload.");
         require(!demo::ensureCurrentDayList(sharedDayBoard, calendarDate(2026, 11, 16))
                     && demo::currentDayTitle(calendarDate(2026, 11, 16)) == L"Monday"
-                    && sharedDayBoard.lists[dayIndex(L"Monday")].cards.size() == 3
-                    && sharedDayBoard.lists[sundayIndex].cards.size() == 4,
+                    && sharedDayBoard.lists[dayIndex(L"Monday")].cards.size() == 3 && sharedDayBoard.lists[sundayIndex].cards.size() == 4,
                 "Day rollover must change the viewed weekday without carrying Sunday Cards to Monday.");
+
         auto emptyDayBoard = demo::createBoard(L"New shared Board");
-        require(demo::ensureCurrentDayList(emptyDayBoard, calendarDate(2026, 11, 15))
-                    && emptyDayBoard.lists.size() == 1 && emptyDayBoard.lists[0].title == L"Sunday"
-                    && demo::ensureCurrentDayList(emptyDayBoard, calendarDate(2026, 11, 16))
+
+        require(demo::ensureCurrentDayList(emptyDayBoard, calendarDate(2026, 11, 15)) && emptyDayBoard.lists.size() == 1
+                    && emptyDayBoard.lists[0].title == L"Sunday" && demo::ensureCurrentDayList(emptyDayBoard, calendarDate(2026, 11, 16))
                     && emptyDayBoard.lists.size() == 2 && emptyDayBoard.lists[1].title == L"Monday",
                 "Boards missing a current weekday must receive an empty shared List on each new day.");
-        auto todayBoard = board;
+
+        auto todayBoard    = board;
         auto existingQueue = demo::createList(L"In the Queue");
+
         existingQueue.cards.push_back(demo::createCard(L"Keep this idea", L"My existing Notes."));
+
         auto const queueId = existingQueue.id;
+
         todayBoard.lists.push_back(std::move(existingQueue));
-        require(demo::ensureTodayLists(todayBoard) && todayBoard.lists.size() == 4
-                    && todayBoard.lists[0].cards[0].id == card.id
-                    && todayBoard.lists[1].id == queueId
-                    && todayBoard.lists[1].cards[0].description == L"My existing Notes."
-                    && todayBoard.lists[2].title == L"On the Table"
-                    && todayBoard.lists[2].cards.empty()
-                    && todayBoard.lists[3].title == L"Scheduled"
-                    && todayBoard.lists[3].cards.empty(),
+        require(demo::ensureTodayLists(todayBoard) && todayBoard.lists.size() == 4 && todayBoard.lists[0].cards[0].id == card.id
+                    && todayBoard.lists[1].id == queueId && todayBoard.lists[1].cards[0].description == L"My existing Notes."
+                    && todayBoard.lists[2].title == L"On the Table" && todayBoard.lists[2].cards.empty()
+                    && todayBoard.lists[3].title == L"Scheduled" && todayBoard.lists[3].cards.empty(),
                 "Today migration must add only missing empty Lists and preserve existing content.");
+
         demo::Workspace todayWorkspace{todayBoard.id, {todayBoard}};
         auto const todayJson = demo::serializeWorkspaceStore(todayWorkspace);
-        auto restoredToday = demo::parseWorkspaceStore(todayJson);
-        require(!demo::ensureTodayLists(restoredToday.boards[0])
-                    && demo::serializeWorkspaceStore(restoredToday) == todayJson,
+        auto restoredToday   = demo::parseWorkspaceStore(todayJson);
+
+        require(!demo::ensureTodayLists(restoredToday.boards[0]) && demo::serializeWorkspaceStore(restoredToday) == todayJson,
                 "Today List identities and content must persist without duplication on reload.");
+
         auto newTodayBoard = demo::createBoard(L"New Board");
-        require(demo::ensureTodayLists(newTodayBoard) && newTodayBoard.lists.size() == 3
-                    && newTodayBoard.lists[0].title == L"On the Table"
-                    && newTodayBoard.lists[1].title == L"In the Queue"
-                    && newTodayBoard.lists[2].title == L"Scheduled"
+
+        require(demo::ensureTodayLists(newTodayBoard) && newTodayBoard.lists.size() == 3 && newTodayBoard.lists[0].title == L"On the Table"
+                    && newTodayBoard.lists[1].title == L"In the Queue" && newTodayBoard.lists[2].title == L"Scheduled"
                     && !demo::ensureTodayLists(newTodayBoard),
                 "A new Board must receive all three permanent Today Lists exactly once.");
         todayBoard.lists[2].cards.push_back(demo::createCard(L"Ready to do", L"Keep the detail."));
-        require(demo::moveCard(todayBoard, 2, 0, 1, 1)
-                    && todayBoard.lists[1].cards.back().description == L"Keep the detail."
-                    && todayBoard.lists[2].cards.empty()
-                    && !demo::ensureTodayLists(todayBoard),
+        require(demo::moveCard(todayBoard, 2, 0, 1, 1) && todayBoard.lists[1].cards.back().description == L"Keep the detail."
+                    && todayBoard.lists[2].cards.empty() && !demo::ensureTodayLists(todayBoard),
                 "Moving Cards between Today Lists must preserve details without refilling empty Lists.");
         sampleBoards.weekStartsOnSunday = true;
-        sampleBoards.activity.push_back({demo::createId(), L"2026-11-15 09:00:00",
-                                        L"An existing change"});
-        require(demo::ensureDemoBoards(sampleBoards)
-                    && sampleBoards.boards.size() == 3
-                    && sampleBoards.boards[1].title == L"Projects"
-                    && sampleBoards.boards[2].title == L"Study"
-                    && sampleBoards.selectedBoardId == demoBoard.id
-                    && sampleBoards.weekStartsOnSunday
-                    && sampleBoards.activity.size() == 1
+        sampleBoards.activity.push_back({demo::createId(), L"2026-11-15 09:00:00", L"An existing change"});
+        require(demo::ensureDemoBoards(sampleBoards) && sampleBoards.boards.size() == 3 && sampleBoards.boards[1].title == L"Projects"
+                    && sampleBoards.boards[2].title == L"Study" && sampleBoards.selectedBoardId == demoBoard.id
+                    && sampleBoards.weekStartsOnSunday && sampleBoards.activity.size() == 1
                     && sampleBoards.boards[0].lists[0].cards[0].id == card.id,
                 "Sample Boards must be added without changing selection, preferences, "
                 "Activity, or existing content.");
+
         for (std::size_t index = 1; index < sampleBoards.boards.size(); ++index) {
             auto const& sample = sampleBoards.boards[index];
             require(sample.lists.size() == 4 && !sample.followsCurrentWeek,
                     "Each custom demo Board must have four Lists and a stable title.");
+
             std::size_t cardCount = 0;
-            bool hasChecklist = false;
+            bool hasChecklist     = false;
+
             for (auto const& sampleList : sample.lists) {
                 require(!sampleList.cards.empty(), "Every sample List must have Cards to explore.");
+
                 for (auto const& sampleCard : sampleList.cards) {
                     ++cardCount;
                     require(!sampleCard.description.empty() && !sampleCard.labels.empty(),
@@ -341,267 +420,267 @@ int wmain(int argc, wchar_t** argv)
                     hasChecklist = hasChecklist || !sampleCard.checklists.empty();
                 }
             }
-            require(cardCount == 8 && hasChecklist,
-                    "Each sample Board must offer eight Cards and checklist detail.");
+
+            require(cardCount == 8 && hasChecklist, "Each sample Board must offer eight Cards and checklist detail.");
         }
+
         auto const seededJson = demo::serializeWorkspaceStore(sampleBoards);
-        require(!demo::ensureDemoBoards(sampleBoards)
-                    && demo::serializeWorkspaceStore(sampleBoards) == seededJson,
+
+        require(!demo::ensureDemoBoards(sampleBoards) && demo::serializeWorkspaceStore(sampleBoards) == seededJson,
                 "Repeated sample seeding must not duplicate or modify any content.");
-        sampleBoards.boards[1].title = L"My Projects";
+        sampleBoards.boards[1].title                         = L"My Projects";
         sampleBoards.boards[1].lists[0].cards[0].description = L"My own project notes.";
         sampleBoards.boards[2].lists[0].cards.clear();
+
         auto const customizedSamplesJson = demo::serializeWorkspaceStore(sampleBoards);
-        require(!demo::ensureDemoBoards(sampleBoards)
-                    && demo::serializeWorkspaceStore(sampleBoards) == customizedSamplesJson,
+
+        require(!demo::ensureDemoBoards(sampleBoards) && demo::serializeWorkspaceStore(sampleBoards) == customizedSamplesJson,
                 "Renamed sample Boards and edited or removed sample content must stay unchanged.");
-        auto existingProjects = demo::createBoard(L"Projects");
+
+        auto existingProjects    = demo::createBoard(L"Projects");
         auto existingProjectList = demo::createList(L"My work");
+
         existingProjectList.cards.push_back(demo::createCard(L"My project", L"Keep my Notes."));
         existingProjects.lists.push_back(std::move(existingProjectList));
+
         demo::Workspace sameNameBoards{existingProjects.id, {demoBoard, existingProjects}};
-        require(demo::ensureDemoBoards(sameNameBoards)
-                    && sameNameBoards.boards.size() == 3
-                    && sameNameBoards.boards[1].id == existingProjects.id
-                    && sameNameBoards.boards[1].lists.size() == 1
+
+        require(demo::ensureDemoBoards(sameNameBoards) && sameNameBoards.boards.size() == 3
+                    && sameNameBoards.boards[1].id == existingProjects.id && sameNameBoards.boards[1].lists.size() == 1
                     && sameNameBoards.boards[1].lists[0].cards[0].description == L"Keep my Notes."
-                    && sameNameBoards.boards[2].title == L"Study"
-                    && sameNameBoards.selectedBoardId == existingProjects.id
+                    && sameNameBoards.boards[2].title == L"Study" && sameNameBoards.selectedBoardId == existingProjects.id
                     && !demo::ensureDemoBoards(sameNameBoards),
                 "A user Board with a sample name must be preserved without creating a duplicate.");
 
-        auto storePath = std::filesystem::temp_directory_path()
-            / (L"plenact-workspace-" + demo::createId() + L".json");
+        auto storePath = std::filesystem::temp_directory_path() / (L"plenact-workspace-" + demo::createId() + L".json");
+
         auto workspace = demo::loadOrCreateWorkspace(storePath.wstring(), demoBoard);
-        require(workspace.boards.size() == 1 && workspace.selectedBoardId == demoBoard.id
-                    && std::filesystem::exists(storePath),
+
+        require(workspace.boards.size() == 1 && workspace.selectedBoardId == demoBoard.id && std::filesystem::exists(storePath),
                 "The first launch must seed and persist the local workspace.");
+
         auto personalBoard = demo::createBoard(L"Personal plans");
-        auto personalList = demo::createList(L"Someday");
+        auto personalList  = demo::createList(L"Someday");
+
         personalList.cards.push_back(demo::createCard(L"Visit the coast", L"Find a quiet weekend."));
         personalBoard.lists.push_back(std::move(personalList));
         workspace.boards.push_back(std::move(personalBoard));
-        workspace.selectedBoardId = workspace.boards.back().id;
+        workspace.selectedBoardId    = workspace.boards.back().id;
         workspace.weekStartsOnSunday = true;
-        require(demo::updateWeekBoardTitles(workspace, calendarDate(2026, 11, 15))
-                    && workspace.boards[0].title == L"11/9-11/15 (WW46)"
-                    && workspace.boards[0].id == demoBoard.id
-                    && workspace.boards[0].lists.size() == demoBoard.lists.size()
-                    && workspace.boards[1].title == L"Personal plans"
-                    && workspace.selectedBoardId == workspace.boards[1].id
+        require(demo::updateWeekBoardTitles(workspace, calendarDate(2026, 11, 15)) && workspace.boards[0].title == L"11/9-11/15 (WW46)"
+                    && workspace.boards[0].id == demoBoard.id && workspace.boards[0].lists.size() == demoBoard.lists.size()
+                    && workspace.boards[1].title == L"Personal plans" && workspace.selectedBoardId == workspace.boards[1].id
                     && !demo::updateWeekBoardTitles(workspace, calendarDate(2026, 11, 15)),
                 "Weekly titles must update only opted-in Boards, preserve content and selection, "
                 "ignore weekday order, and be idempotent.");
-        workspace.activity.push_back({demo::createId(), L"2026-11-14 10:30:00",
-                                      L"Created Board: Personal plans"});
+        workspace.activity.push_back({demo::createId(), L"2026-11-14 10:30:00", L"Created Board: Personal plans"});
         demo::saveWorkspaceStore(storePath.wstring(), workspace);
+
         auto restored = demo::loadWorkspaceStore(storePath.wstring());
-        require(restored.boards.size() == 2
-                    && restored.selectedBoardId == workspace.selectedBoardId
-                    && restored.boards[0].followsCurrentWeek
-                    && restored.boards[0].title == L"11/9-11/15 (WW46)"
+
+        require(restored.boards.size() == 2 && restored.selectedBoardId == workspace.selectedBoardId
+                    && restored.boards[0].followsCurrentWeek && restored.boards[0].title == L"11/9-11/15 (WW46)"
                     && !restored.boards[1].followsCurrentWeek
-                    && restored.boards[1].lists[0].cards[0].description
-                        == L"Find a quiet weekend."
-                    && restored.weekStartsOnSunday
-                    && restored.activity.size() == 1
-                    && restored.activity[0].description == L"Created Board: Personal plans",
+                    && restored.boards[1].lists[0].cards[0].description == L"Find a quiet weekend." && restored.weekStartsOnSunday
+                    && restored.activity.size() == 1 && restored.activity[0].description == L"Created Board: Personal plans",
                 "Workspace content, selected Board, and Activity must survive reload.");
+
         auto roundTrip = demo::parseWorkspaceStore(demo::serializeWorkspaceStore(restored));
-        require(roundTrip.boards[0].lists[0].cards[0].checklists[0].items.size()
-                    == board.lists[0].cards[0].checklists[0].items.size()
+
+        require(roundTrip.boards[0].lists[0].cards[0].checklists[0].items.size() == board.lists[0].cards[0].checklists[0].items.size()
                     && roundTrip.boards[1].lists[0].cards[0].title == L"Visit the coast",
                 "Saved workspace round trips must preserve sample and user-created content.");
+
         auto legacyStore = JsonObject::Parse(to_hstring(demo::serializeWorkspaceStore(restored)));
+
         legacyStore.Remove(L"activity");
         legacyStore.Remove(L"week_starts_on_sunday");
         legacyStore.Remove(L"demo_boards_seeded");
+
         for (auto const& boardValue : legacyStore.GetNamedArray(L"boards")) {
             boardValue.GetObject().Remove(L"follows_current_week");
         }
+
         auto migratedStore = demo::parseWorkspaceStore(to_string(legacyStore.Stringify()));
-        require(migratedStore.activity.empty() && migratedStore.boards.size() == 2
-                    && !migratedStore.weekStartsOnSunday && !migratedStore.demoBoardsSeeded,
+
+        require(migratedStore.activity.empty() && migratedStore.boards.size() == 2 && !migratedStore.weekStartsOnSunday
+                    && !migratedStore.demoBoardsSeeded,
                 "A version 1 workspace without newer optional fields must load with Monday first.");
-        require(!migratedStore.boards[0].followsCurrentWeek
-                    && !demo::updateWeekBoardTitles(migratedStore, calendarDate(2026, 11, 16))
+        require(!migratedStore.boards[0].followsCurrentWeek && !demo::updateWeekBoardTitles(migratedStore, calendarDate(2026, 11, 16))
                     && migratedStore.boards[0].title == L"11/9-11/15 (WW46)",
                 "Legacy stores must not automatically opt custom titles into weekly naming.");
-        require(demo::updateWeekBoardTitles(roundTrip, calendarDate(2026, 11, 16))
-                    && roundTrip.boards[0].title == L"11/16-11/22 (WW47)",
+        require(demo::updateWeekBoardTitles(roundTrip, calendarDate(2026, 11, 16)) && roundTrip.boards[0].title == L"11/16-11/22 (WW47)",
                 "Automatic weekly naming must survive persistence and advance to the next week.");
-        roundTrip.boards[0].title = L"My renamed board";
+        roundTrip.boards[0].title              = L"My renamed board";
         roundTrip.boards[0].followsCurrentWeek = false;
+
         auto renamedStore = demo::parseWorkspaceStore(demo::serializeWorkspaceStore(roundTrip));
+
         require(!demo::updateWeekBoardTitles(renamedStore, calendarDate(2026, 11, 23))
                     && renamedStore.boards[0].title == L"My renamed board",
                 "A manual rename must opt out persistently without being overwritten later.");
+
         auto scheduled = demo::createCard(L"Scheduled", L"");
+
         scheduled.start = L"2026-11-12T09:00:00.000";
-        scheduled.due = L"2026-11-16";
+        scheduled.due   = L"2026-11-16";
         require(demo::cardScheduledBetween(scheduled, L"2026-11-14", L"2026-11-14")
                     && demo::cardScheduledBetween(scheduled, L"2026-11-09", L"2026-11-15")
                     && !demo::cardScheduledBetween(scheduled, L"2026-11-17", L"2026-11-23"),
                 "Today and Week views must include Cards whose date ranges overlap the view.");
-        requireFailure([&] {
-            demo::cardScheduledBetween(scheduled, L"2026-11-16", L"2026-11-14");
-        }, "An inverted schedule date range should fail.");
+        requireFailure([&] { demo::cardScheduledBetween(scheduled, L"2026-11-16", L"2026-11-14"); },
+                       "An inverted schedule date range should fail.");
         demo::saveWorkspaceStore(storePath.wstring(), sampleBoards);
+
         auto reloadedSamples = demo::loadOrCreateWorkspace(storePath.wstring(), demoBoard);
-        require(!demo::ensureDemoBoards(reloadedSamples)
-                    && demo::serializeWorkspaceStore(reloadedSamples) == customizedSamplesJson
+
+        require(!demo::ensureDemoBoards(reloadedSamples) && demo::serializeWorkspaceStore(reloadedSamples) == customizedSamplesJson
                     && reloadedSamples.boards[1].lists[0].cards[0].checklists[0].items[0].completed,
                 "Sample identities, edits, and checklist progress must survive relaunch "
                 "without being reseeded.");
+
         auto legacySamples = JsonObject::Parse(to_hstring(customizedSamplesJson));
+
         legacySamples.Remove(L"demo_boards_seeded");
+
         auto upgradedSamples = demo::parseWorkspaceStore(to_string(legacySamples.Stringify()));
-        require(demo::ensureDemoBoards(upgradedSamples)
-                    && upgradedSamples.demoBoardsSeeded
+
+        require(demo::ensureDemoBoards(upgradedSamples) && upgradedSamples.demoBoardsSeeded
                     && demo::serializeWorkspaceStore(upgradedSamples) == customizedSamplesJson,
                 "Older stores must mark existing sample Boards as seeded without replacing edits.");
-        auto deletedBoards = reloadedSamples;
+
+        auto deletedBoards    = reloadedSamples;
         auto const projectsId = deletedBoards.boards[1].id;
-        require(demo::deleteBoard(deletedBoards, projectsId) == L"My Projects"
-                    && deletedBoards.boards.size() == 2
-                    && deletedBoards.selectedBoardId == demoBoard.id
-                    && deletedBoards.boards[1].title == L"Study"
+
+        require(demo::deleteBoard(deletedBoards, projectsId) == L"My Projects" && deletedBoards.boards.size() == 2
+                    && deletedBoards.selectedBoardId == demoBoard.id && deletedBoards.boards[1].title == L"Study"
                     && deletedBoards.boards[0].lists[0].cards[0].id == card.id
-                    && deletedBoards.activity.size() == sampleBoards.activity.size()
-                    && deletedBoards.weekStartsOnSunday,
+                    && deletedBoards.activity.size() == sampleBoards.activity.size() && deletedBoards.weekStartsOnSunday,
                 "Deleting an unselected Board must remove its content and preserve other "
                 "Boards, selection, Activity, and preferences.");
+
         auto const beforeInvalidDelete = demo::serializeWorkspaceStore(deletedBoards);
-        requireFailure([&] { demo::deleteBoard(deletedBoards, L"missing-board"); },
-                       "Deleting a missing Board must fail explicitly.");
-        require(demo::serializeWorkspaceStore(deletedBoards) == beforeInvalidDelete,
-                "An invalid deletion must not modify the workspace.");
-        require(demo::deleteBoard(deletedBoards, deletedBoards.selectedBoardId) == demoBoard.title
-                    && deletedBoards.boards.size() == 1
-                    && deletedBoards.selectedBoardId == deletedBoards.boards[0].id
-                    && deletedBoards.boards[0].title == L"Study",
+
+        requireFailure([&] { demo::deleteBoard(deletedBoards, L"missing-board"); }, "Deleting a missing Board must fail explicitly.");
+        require(demo::serializeWorkspaceStore(deletedBoards) == beforeInvalidDelete, "An invalid deletion must not modify the workspace.");
+        require(demo::deleteBoard(deletedBoards, deletedBoards.selectedBoardId) == demoBoard.title && deletedBoards.boards.size() == 1
+                    && deletedBoards.selectedBoardId == deletedBoards.boards[0].id && deletedBoards.boards[0].title == L"Study",
                 "Deleting the selected first Board must select the first surviving Board.");
+
         auto const lastBoardJson = demo::serializeWorkspaceStore(deletedBoards);
+
         requireFailure([&] { demo::deleteBoard(deletedBoards, deletedBoards.selectedBoardId); },
                        "The last remaining Board must not be deletable.");
         require(demo::serializeWorkspaceStore(deletedBoards) == lastBoardJson,
                 "Attempting to delete the last Board must preserve all saved content.");
+
         auto selectedLaterBoard = reloadedSamples;
+
         selectedLaterBoard.selectedBoardId = selectedLaterBoard.boards.back().id;
         demo::deleteBoard(selectedLaterBoard, selectedLaterBoard.selectedBoardId);
         require(selectedLaterBoard.selectedBoardId == demoBoard.id,
                 "Deleting a selected later Board must also select the first surviving Board.");
         demo::saveWorkspaceStore(storePath.wstring(), deletedBoards);
+
         auto relaunchedAfterDelete = demo::loadOrCreateWorkspace(storePath.wstring(), demoBoard);
-        require(!demo::ensureDemoBoards(relaunchedAfterDelete)
-                    && demo::serializeWorkspaceStore(relaunchedAfterDelete) == lastBoardJson,
+
+        require(!demo::ensureDemoBoards(relaunchedAfterDelete) && demo::serializeWorkspaceStore(relaunchedAfterDelete) == lastBoardJson,
                 "Deleted custom and weekly demo Boards must remain deleted after relaunch.");
+
         std::error_code cleanupError;
+
         std::filesystem::remove(storePath, cleanupError);
         require(!cleanupError, "The workspace persistence test file must be removable.");
 
-        auto moved = demoBoard;
-        auto firstId = moved.lists[1].cards[0].id;
+        auto moved    = demoBoard;
+        auto firstId  = moved.lists[1].cards[0].id;
         auto secondId = moved.lists[1].cards[1].id;
-        auto thirdId = moved.lists[1].cards[2].id;
-        require(demo::moveCard(moved, 1, 0, 1, 3)
-                    && moved.lists[1].cards[0].id == secondId
-                    && moved.lists[1].cards[2].id == firstId,
-                "Moving forward within a List must preserve order.");
-        require(demo::moveCard(moved, 1, 2, 1, 0)
-                    && moved.lists[1].cards[0].id == firstId
-                    && moved.lists[1].cards[2].id == thirdId,
-                "Moving backward within a List must preserve order.");
-        require(!demo::moveCard(moved, 1, 0, 1, 0)
-                    && !demo::moveCard(moved, 1, 0, 1, 1),
-                "Dropping a Card at its current position must be a no-op.");
-        auto details = moved.lists[1].cards[0].checklists[0].items.size();
-        require(demo::moveCard(moved, 1, 0, 0, 0)
-                    && moved.lists[0].cards[0].id == firstId
-                    && moved.lists[0].cards[0].checklists[0].items.size() == details
-                    && moved.lists[1].cards[0].id == secondId,
-                "Moving between Lists must preserve Card details and insertion order.");
-        require(demo::moveCard(moved, 0, 1, 1, moved.lists[1].cards.size())
-                    && moved.lists[1].cards.back().id == card.id,
-                "Moving to the end of another List must append.");
-        require(demo::moveCard(moved, 0, 0, 1, 0) && moved.lists[0].cards.empty(),
-                "Moving the last Card must leave an empty List.");
-        require(demo::moveCard(moved, 1, 0, 0, 0) && moved.lists[0].cards[0].id == firstId,
-                "Moving into an empty List must work.");
-        requireFailure([&] { demo::moveCard(moved, moved.lists.size(), 0, 0, 0); },
-                       "Invalid source List must fail.");
-        requireFailure([&] { demo::moveCard(moved, 0, 1, 1, 0); },
-                       "Invalid source Card must fail.");
-        requireFailure([&] { demo::moveCard(moved, 0, 0, 1, moved.lists[1].cards.size() + 1); },
-                       "Invalid insertion position must fail.");
-        require(moved.lists[0].cards[0].id == firstId,
-                "Invalid moves must not change the Board.");
+        auto thirdId  = moved.lists[1].cards[2].id;
 
-        auto listMoves = demoBoard;
-        auto todayId = listMoves.lists[0].id;
-        auto nextId = listMoves.lists[1].id;
+        require(demo::moveCard(moved, 1, 0, 1, 3) && moved.lists[1].cards[0].id == secondId && moved.lists[1].cards[2].id == firstId,
+                "Moving forward within a List must preserve order.");
+        require(demo::moveCard(moved, 1, 2, 1, 0) && moved.lists[1].cards[0].id == firstId && moved.lists[1].cards[2].id == thirdId,
+                "Moving backward within a List must preserve order.");
+        require(!demo::moveCard(moved, 1, 0, 1, 0) && !demo::moveCard(moved, 1, 0, 1, 1),
+                "Dropping a Card at its current position must be a no-op.");
+
+        auto details = moved.lists[1].cards[0].checklists[0].items.size();
+
+        require(demo::moveCard(moved, 1, 0, 0, 0) && moved.lists[0].cards[0].id == firstId
+                    && moved.lists[0].cards[0].checklists[0].items.size() == details && moved.lists[1].cards[0].id == secondId,
+                "Moving between Lists must preserve Card details and insertion order.");
+        require(demo::moveCard(moved, 0, 1, 1, moved.lists[1].cards.size()) && moved.lists[1].cards.back().id == card.id,
+                "Moving to the end of another List must append.");
+        require(demo::moveCard(moved, 0, 0, 1, 0) && moved.lists[0].cards.empty(), "Moving the last Card must leave an empty List.");
+        require(demo::moveCard(moved, 1, 0, 0, 0) && moved.lists[0].cards[0].id == firstId, "Moving into an empty List must work.");
+        requireFailure([&] { demo::moveCard(moved, moved.lists.size(), 0, 0, 0); }, "Invalid source List must fail.");
+        requireFailure([&] { demo::moveCard(moved, 0, 1, 1, 0); }, "Invalid source Card must fail.");
+        requireFailure([&] { demo::moveCard(moved, 0, 0, 1, moved.lists[1].cards.size() + 1); }, "Invalid insertion position must fail.");
+        require(moved.lists[0].cards[0].id == firstId, "Invalid moves must not change the Board.");
+
+        auto listMoves   = demoBoard;
+        auto todayId     = listMoves.lists[0].id;
+        auto nextId      = listMoves.lists[1].id;
         auto todayCardId = listMoves.lists[0].cards[0].id;
-        require(demo::moveList(listMoves, 0, listMoves.lists.size())
-                    && listMoves.lists[0].id == nextId
-                    && listMoves.lists.back().id == todayId
-                    && listMoves.lists.back().cards[0].id == todayCardId,
+
+        require(demo::moveList(listMoves, 0, listMoves.lists.size()) && listMoves.lists[0].id == nextId
+                    && listMoves.lists.back().id == todayId && listMoves.lists.back().cards[0].id == todayCardId,
                 "Moving a List to the end must preserve its Cards and other List order.");
-        require(demo::moveList(listMoves, listMoves.lists.size() - 1, 0)
-                    && listMoves.lists[0].id == todayId && listMoves.lists[1].id == nextId,
+        require(demo::moveList(listMoves, listMoves.lists.size() - 1, 0) && listMoves.lists[0].id == todayId
+                    && listMoves.lists[1].id == nextId,
                 "Moving a List to the beginning must preserve order.");
         require(!demo::moveList(listMoves, 0, 0) && !demo::moveList(listMoves, 0, 1),
                 "Dropping a List at its current position must be a no-op.");
-        requireFailure([&] { demo::moveList(listMoves, listMoves.lists.size(), 0); },
-                       "Invalid source List must fail.");
-        requireFailure([&] { demo::moveList(listMoves, 0, listMoves.lists.size() + 1); },
-                       "Invalid List insertion position must fail.");
-        require(listMoves.lists[0].id == todayId && listMoves.lists[1].id == nextId,
-                "Invalid List moves must not change the Board.");
+        requireFailure([&] { demo::moveList(listMoves, listMoves.lists.size(), 0); }, "Invalid source List must fail.");
+        requireFailure([&] { demo::moveList(listMoves, 0, listMoves.lists.size() + 1); }, "Invalid List insertion position must fail.");
+        require(listMoves.lists[0].id == todayId && listMoves.lists[1].id == nextId, "Invalid List moves must not change the Board.");
 
-        requireFailure([] { demo::loadWorkspace(L"missing-demo-workspace.json"); },
-                       "Missing file should fail.");
+        requireFailure([] { demo::loadWorkspace(L"missing-demo-workspace.json"); }, "Missing file should fail.");
         requireFailure([] { demo::parseWorkspace("{invalid"); }, "Malformed JSON should fail.");
-        requireFailure([] { demo::parseWorkspaceStore("{invalid"); },
-                       "Malformed local workspace JSON should fail.");
-        auto root = JsonObject::Parse(to_hstring(json));
-        auto content = root.GetNamedObject(L"planning").GetNamedObject(L"content");
+        requireFailure([] { demo::parseWorkspaceStore("{invalid"); }, "Malformed local workspace JSON should fail.");
+
+        auto root         = JsonObject::Parse(to_hstring(json));
+        auto content      = root.GetNamedObject(L"planning").GetNamedObject(L"content");
         auto boardPayload = content.GetNamedArray(L"collections").GetObjectAt(0).GetNamedObject(L"payload");
-        auto listIds = boardPayload.GetNamedArray(L"list_ids");
+        auto listIds      = boardPayload.GetNamedArray(L"list_ids");
+
         listIds.Append(JsonValue::CreateStringValue(L"missing-id"));
-        requireFailure([&] { demo::parseWorkspace(to_string(root.Stringify())); },
-                       "Missing List reference should fail.");
+        requireFailure([&] { demo::parseWorkspace(to_string(root.Stringify())); }, "Missing List reference should fail.");
         listIds.RemoveAtEnd();
         listIds.Append(listIds.GetAt(0));
-        requireFailure([&] { demo::parseWorkspace(to_string(root.Stringify())); },
-                       "Duplicate List reference should fail.");
+        requireFailure([&] { demo::parseWorkspace(to_string(root.Stringify())); }, "Duplicate List reference should fail.");
         listIds.RemoveAtEnd();
+
         auto listPayload = content.GetNamedArray(L"lists").GetObjectAt(0).GetNamedObject(L"payload");
+
         listPayload.SetNamedValue(L"collection_id", JsonValue::CreateStringValue(L"wrong-parent"));
-        requireFailure([&] { demo::parseWorkspace(to_string(root.Stringify())); },
-                       "Incorrect List parent should fail.");
-        listPayload.SetNamedValue(L"collection_id", JsonValue::CreateStringValue(
-            L"20000000-0000-4000-8000-000000000002"));
+        requireFailure([&] { demo::parseWorkspace(to_string(root.Stringify())); }, "Incorrect List parent should fail.");
+        listPayload.SetNamedValue(L"collection_id", JsonValue::CreateStringValue(L"20000000-0000-4000-8000-000000000002"));
+
         auto clonedList = JsonObject::Parse(content.GetNamedArray(L"lists").GetObjectAt(0).Stringify());
+
         clonedList.SetNamedValue(L"id", JsonValue::CreateStringValue(L"second-list"));
         clonedList.GetNamedObject(L"payload").SetNamedValue(L"title", JsonValue::CreateStringValue(L"Second"));
         clonedList.GetNamedObject(L"payload").SetNamedValue(L"card_ids", JsonArray());
         content.GetNamedArray(L"lists").Append(clonedList);
         listIds.InsertAt(0, JsonValue::CreateStringValue(L"second-list"));
+
         auto reordered = demo::parseWorkspace(to_string(root.Stringify()));
-        require(reordered.lists.size() == 2 && reordered.lists[0].title == L"Second"
-                    && reordered.lists[1].title == L"Today",
+
+        require(reordered.lists.size() == 2 && reordered.lists[0].title == L"Second" && reordered.lists[1].title == L"Today",
                 "List order must follow Board references.");
-        auto due = content.GetNamedArray(L"cards").GetObjectAt(0).GetNamedObject(L"payload")
-                       .GetNamedObject(L"due");
+
+        auto due = content.GetNamedArray(L"cards").GetObjectAt(0).GetNamedObject(L"payload").GetNamedObject(L"due");
         due.SetNamedValue(L"date", JsonValue::CreateStringValue(L"2026-02-30"));
-        requireFailure([&] { demo::parseWorkspace(to_string(root.Stringify())); },
-                       "Invalid date should fail.");
+        requireFailure([&] { demo::parseWorkspace(to_string(root.Stringify())); }, "Invalid date should fail.");
         std::cout << "DemoWorkspace tests passed.\n";
+
         return 0;
     } catch (hresult_error const& error) {
         std::cerr << "WinRT error: " << to_string(error.message()) << '\n';
     } catch (std::exception const& error) {
         std::cerr << error.what() << '\n';
     }
+
     return 1;
 }

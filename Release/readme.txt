@@ -6,8 +6,9 @@ to a temporary folder while running and removes that folder after exit.
 The executable uses the Plenact coral, ivory, and plum icon.
 The running window uses it in the title bar and taskbar as well.
 Tap the Board name at the upper right to switch Boards. The header menu also shows available
-Boards. System contains local workspace status, Settings for the week start, and Exit; Help
-contains usage help and About with the application version.
+Boards. File is an empty placeholder for future commands. System contains local workspace status
+and Settings for the week start; Help contains usage help and About with the application version.
+Exit closes Plenact.
 Week Boards retain centered Today, Week, Plans, and Activity navigation.
 Other Boards show Plans, Activity, and + Add view at the bottom right.
 Add view saves a unique name and selected existing Lists for the current Board.

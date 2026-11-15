@@ -35,9 +35,9 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClInclude Include="..\..\Application\TodaySlogan.h" />
+    <ClInclude Include="..\..\App\TodaySlogan.h" />
     <ClCompile Include="DemoWorkspaceTest.cpp" />
-    <ClCompile Include="..\..\Application\DemoWorkspace.cpp" />
+    <ClCompile Include="..\..\App\DemoWorkspace.cpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
 </Project>

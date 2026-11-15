@@ -8,7 +8,7 @@ if errorlevel 1 (
     exit /b 1
 )
 echo Building Plenact. Output will appear below when the build finishes...
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0..\Application\BuildStandalone.ps1" >> "%report%" 2>&1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0..\App\BuildStandalone.ps1" >> "%report%" 2>&1
 if errorlevel 1 (
     echo.
     >> "%report%" echo Release build failed.

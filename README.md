@@ -57,15 +57,21 @@ The app does not connect to a website or service, authenticate, or synchronize d
 - Visual Studio 2022 or Build Tools 2022, with Desktop development with C++, MSVC v143 x64,
   a Windows SDK, and C++ Windows App SDK / WinUI support
 - VS Code with the Microsoft C/C++ extension, if using the included workspace
-- NuGet access for the first restore of the packages in `Application\packages.config`
+- NuGet access for the first restore of the packages in `App\packages.config`
+
+C++ sources follow the repository `.clang-format` (140-column lines); format with clang-format
+from the Visual Studio 2022 LLVM tools. Hand-aligned demo seed data is protected by
+`// clang-format off` markers. Files carry 100-column banner headers with Doxygen-style
+`@file`/`@fcn` documentation on every file and function, following the workspace Style templates;
+program entry files additionally carry author, date, and legal metadata.
 
 ## Build, test, and run
 
 From the repository root in PowerShell:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Application\Build.ps1 -Test
-& .\Application\x64\Debug\Plenact\Plenact.exe
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\App\Build.ps1 -Test
+& .\App\x64\Debug\Plenact\Plenact.exe
 ```
 
 Add `-Configuration Release` to build and test Release. Keep the executable, its runtime files,
@@ -82,8 +88,8 @@ the build output and displays it when finished, including if the build fails. Ge
 files are ignored by Git; the build script and readme are tracked. This is an unsigned development
 build, not an installer. The running window also sets the icon for its title bar and taskbar.
 To preserve an existing executable, pass an alternate existing destination to
-`Application\BuildStandalone.ps1` with `-OutputPath`, such as
-`.\Application\BuildStandalone.ps1 -OutputPath .\Release\Plenact-Updated.exe`.
+`App\BuildStandalone.ps1` with `-OutputPath`, such as
+`.\App\BuildStandalone.ps1 -OutputPath .\Release\Plenact-Updated.exe`.
 
 The tests cover fixture decoding, local workspace persistence, automatic work-week titles,
 weekday ordering and preference
@@ -96,7 +102,7 @@ explains the shared build and debugger configuration.
 ## Layout
 
 - `Data/`: local synthetic workspace fixture
-- `Application/`: WinUI application, fixture decoder, build script, and upstream attribution
+- `App/`: WinUI application, fixture decoder, build script, and upstream attribution
 - `Project/Vs/`: VS Code workspace and instructions
 - `Release/`: Release build script, report, and runnable application files
 - `Test/WinUI/`: fixture decoder tests

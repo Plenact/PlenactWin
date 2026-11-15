@@ -1,0 +1,54 @@
+# Plenact C++ formatting: 140-column lines with the established airy style.
+Language: Cpp
+BasedOnStyle: LLVM
+Standard: Latest
+
+ColumnLimit: 140
+IndentWidth: 4
+TabWidth: 4
+UseTab: Never
+LineEnding: DeriveCRLF
+
+BreakBeforeBraces: Custom
+BraceWrapping:
+  AfterClass: true
+  AfterStruct: true
+  AfterUnion: true
+  AfterEnum: true
+  AfterFunction: true
+  AfterNamespace: true
+  AfterControlStatement: Never
+  AfterExternBlock: true
+  BeforeCatch: false
+  BeforeElse: false
+  BeforeLambdaBody: false
+  BeforeWhile: false
+  IndentBraces: false
+  SplitEmptyFunction: true
+  SplitEmptyRecord: true
+  SplitEmptyNamespace: true
+NamespaceIndentation: All
+FixNamespaceComments: false
+AccessModifierOffset: -4
+IndentPPDirectives: None
+
+AlignAfterOpenBracket: Align
+AlignConsecutiveAssignments: Consecutive
+AlignOperands: AlignAfterOperator
+BreakBeforeBinaryOperators: NonAssignment
+AllowShortFunctionsOnASingleLine: None
+AllowShortLambdasOnASingleLine: All
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+
+PointerAlignment: Left
+ReferenceAlignment: Left
+BreakTemplateDeclarations: Yes
+SpaceAfterTemplateKeyword: false
+
+SortIncludes: Never
+SortUsingDeclarations: Never
+ReflowComments: false
+
+MaxEmptyLinesToKeep: 2
+SeparateDefinitionBlocks: Leave

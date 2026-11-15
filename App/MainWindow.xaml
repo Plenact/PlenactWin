@@ -21,30 +21,31 @@
                               Foreground="#315F54" />
                     <Button.Flyout>
                         <MenuFlyout>
+                            <MenuFlyoutSubItem Text="File" />
                             <MenuFlyoutSubItem x:Name="BoardsMenu" Text="Boards" />
                             <MenuFlyoutSubItem Text="System">
                                 <MenuFlyoutItem Text="Local workspace status"
                                                 Click="ShowSystemStatus_Click" />
-                            <MenuFlyoutSubItem Text="Settings">
-                                <MenuFlyoutSubItem Text="Week starts on">
-                                    <RadioMenuFlyoutItem x:Name="WeekStartsMonday"
-                                                         Text="Monday"
-                                                         GroupName="WeekStart"
-                                                         IsChecked="True"
-                                                         Click="WeekStartsMonday_Click" />
-                                    <RadioMenuFlyoutItem x:Name="WeekStartsSunday"
-                                                         Text="Sunday"
-                                                         GroupName="WeekStart"
-                                                         Click="WeekStartsSunday_Click" />
+                                <MenuFlyoutSubItem Text="Settings">
+                                    <MenuFlyoutSubItem Text="Week starts on">
+                                        <RadioMenuFlyoutItem x:Name="WeekStartsMonday"
+                                                             Text="Monday"
+                                                             GroupName="WeekStart"
+                                                             IsChecked="True"
+                                                             Click="WeekStartsMonday_Click" />
+                                        <RadioMenuFlyoutItem x:Name="WeekStartsSunday"
+                                                             Text="Sunday"
+                                                             GroupName="WeekStart"
+                                                             Click="WeekStartsSunday_Click" />
+                                    </MenuFlyoutSubItem>
                                 </MenuFlyoutSubItem>
-                            </MenuFlyoutSubItem>
-                            <MenuFlyoutItem Text="Exit Plenact" Click="Exit_Click" />
                             </MenuFlyoutSubItem>
                             <MenuFlyoutSubItem Text="Help">
                                 <MenuFlyoutItem Text="How to use this demo"
                                                 Click="ShowDemoHelp_Click" />
-                            <MenuFlyoutItem Text="About" Click="ShowAbout_Click" />
+                                <MenuFlyoutItem Text="About" Click="ShowAbout_Click" />
                             </MenuFlyoutSubItem>
+                            <MenuFlyoutItem Text="Exit" Click="Exit_Click" />
                         </MenuFlyout>
                     </Button.Flyout>
                 </Button>

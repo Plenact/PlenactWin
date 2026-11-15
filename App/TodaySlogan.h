@@ -1,14 +1,37 @@
+/**************************************************************************************************/
+/** @file       TodaySlogan.h
+ *  @brief      Daily rotating slogan for the Today view header
+ *  @details    Selects one of sixty encouragements per local calendar day, cycling from a fixed
+ *              anchor date so the sequence matches the iOS application
+ */
+/**************************************************************************************************/
 #pragma once
 
+//************************************************************************************************//
+//                                            INCLUDES                                            //
+//************************************************************************************************//
+
+//Standard Library Includes
 #include <array>
 #include <cstdint>
 #include <string_view>
 #include <system_error>
+
+//Windows SDK Includes
 #include <windows.h>
 
 namespace demo::ui
 {
+
+
+    //********************************************************************************************//
+    //                                         VARIABLES                                          //
+    //********************************************************************************************//
+
+    //---------------------------------------- Constants -----------------------------------------//
+
     // Keep this catalog aligned with PlenactiOS TodayEncouragement.swift.
+    // clang-format off
     inline constexpr std::array<std::wstring_view, 60> todaySlogans{
         L"small steps today, bringing your plans to life",
         L"a fresh page today, with room for what matters",
@@ -71,44 +94,96 @@ namespace demo::ui
         L"take the next kind step toward a life you love",
         L"close today knowing you gave something good a start"
     };
+    // clang-format on
 
+
+    //********************************************************************************************//
+    //                                    FUNCTION DEFINITIONS                                    //
+    //********************************************************************************************//
+
+    /**********************************************************************************************/
+    /** @fcn        std::int64_t localDayNumber(SYSTEMTIME date)
+     *  @brief      Converts a local calendar date to a monotonic day number
+     *  @details    Clears the time-of-day fields and divides the FILETIME tick count by the ticks
+     *              in one day, giving a stable per-day index for slogan rotation
+     *
+     *  @param    [in]  date    local calendar date (time-of-day fields are ignored)
+     *
+     *  @return   (std::int64_t) number of whole days since the FILETIME epoch
+     *
+     *  @pre    date holds a valid calendar date
+     *  @post   throws std::system_error if the date cannot be converted
+     */
+    /**********************************************************************************************/
     inline std::int64_t localDayNumber(SYSTEMTIME date)
     {
-        date.wHour = 0;
-        date.wMinute = 0;
-        date.wSecond = 0;
+        date.wHour         = 0;
+        date.wMinute       = 0;
+        date.wSecond       = 0;
         date.wMilliseconds = 0;
 
         FILETIME fileTime{};
+
         if (!SystemTimeToFileTime(&date, &fileTime)) {
             throw std::system_error(static_cast<int>(GetLastError()), std::system_category(),
                                     "Could not resolve a calendar day for the daily slogan.");
         }
 
         ULARGE_INTEGER ticks{};
-        ticks.LowPart = fileTime.dwLowDateTime;
+
+        ticks.LowPart  = fileTime.dwLowDateTime;
         ticks.HighPart = fileTime.dwHighDateTime;
-        constexpr std::uint64_t ticksPerDay = 864000000000ULL;
+
+        constexpr std::uint64_t ticksPerDay = 864000000000ULL; /* 100 ns FILETIME ticks in one day                                       */
+
         return static_cast<std::int64_t>(ticks.QuadPart / ticksPerDay);
     }
 
+    /**********************************************************************************************/
+    /** @fcn        std::wstring_view sloganOn(SYSTEMTIME date)
+     *  @brief      Returns the slogan assigned to a specific calendar date
+     *  @details    Measures whole days from the 10/15/26 anchor (where the catalog begins) and
+     *              wraps modulo the catalog size, handling dates before the anchor correctly
+     *
+     *  @param    [in]  date    local calendar date to look up
+     *
+     *  @return   (std::wstring_view) static slogan text for that date
+     *
+     *  @pre    date holds a valid calendar date
+     *  @post   the same date always yields the same slogan, matching the iOS sequence
+     */
+    /**********************************************************************************************/
     inline std::wstring_view sloganOn(SYSTEMTIME date)
     {
         SYSTEMTIME anchor{};
-        anchor.wYear = 2026;
-        anchor.wMonth = 10;
-        anchor.wDay = 15;
 
-        auto const days = localDayNumber(date) - localDayNumber(anchor);
+        anchor.wYear  = 2026;
+        anchor.wMonth = 10;
+        anchor.wDay   = 15;
+
+        auto const days  = localDayNumber(date) - localDayNumber(anchor);
         auto const cycle = static_cast<std::int64_t>(todaySlogans.size());
         auto const index = ((days % cycle) + cycle) % cycle;
+
         return todaySlogans[static_cast<std::size_t>(index)];
     }
 
+    /**********************************************************************************************/
+    /** @fcn        std::wstring_view todaySlogan()
+     *  @brief      Returns the slogan for the current local day
+     *  @details    Reads the local system time and delegates to sloganOn()
+     *
+     *  @return   (std::wstring_view) static slogan text for today
+     *
+     *  @post   stable for the whole local day; changes at local midnight
+     */
+    /**********************************************************************************************/
     inline std::wstring_view todaySlogan()
     {
         SYSTEMTIME today{};
+
         GetLocalTime(&today);
+
         return sloganOn(today);
     }
 }
