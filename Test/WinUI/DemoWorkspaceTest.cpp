@@ -2,6 +2,7 @@
 #include <winrt/Windows.Data.Json.h>
 
 #include "..\..\Application\DemoWorkspace.h"
+#include "..\..\Application\TodaySlogan.h"
 
 #include <fstream>
 #include <iostream>
@@ -32,6 +33,16 @@ namespace
         }
         throw std::runtime_error(message);
     }
+
+    SYSTEMTIME calendarDate(WORD year, WORD month, WORD day, WORD hour = 0)
+    {
+        SYSTEMTIME result{};
+        result.wYear = year;
+        result.wMonth = month;
+        result.wDay = day;
+        result.wHour = hour;
+        return result;
+    }
 }
 
 int wmain(int argc, wchar_t** argv)
@@ -39,6 +50,20 @@ int wmain(int argc, wchar_t** argv)
     try {
         require(argc == 2, "Pass the fixture path as the only argument.");
         init_apartment();
+        require(demo::ui::sloganOn(calendarDate(2026, 10, 15))
+                    == L"small steps today, bringing your plans to life",
+                "The daily slogan must start at the iOS catalog anchor.");
+        require(demo::ui::sloganOn(calendarDate(2026, 11, 14, 23))
+                    == L"begin again today, with patience on your side"
+                    && demo::ui::sloganOn(calendarDate(2026, 11, 14, 0))
+                        == demo::ui::sloganOn(calendarDate(2026, 11, 14, 23)),
+                "The daily slogan must match the iOS sequence and remain stable all day.");
+        require(demo::ui::sloganOn(calendarDate(2026, 10, 14))
+                    == demo::ui::todaySlogans.back()
+                    && demo::ui::sloganOn(calendarDate(2026, 12, 14))
+                        == demo::ui::todaySlogans.front(),
+                "The daily slogan cycle must wrap correctly around its anchor.");
+
         std::ifstream file(argv[1], std::ios::binary);
         require(file.is_open(), "Could not open fixture.");
         std::string json{std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};

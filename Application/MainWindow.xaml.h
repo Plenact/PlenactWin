@@ -2,7 +2,9 @@
 
 #include "MainWindow.g.h"
 #include "DemoWorkspace.h"
+#include <winrt/Microsoft.UI.Dispatching.h>
 #include <optional>
+#include <string_view>
 
 namespace winrt::Plenact::implementation
 {
@@ -16,6 +18,9 @@ namespace winrt::Plenact::implementation
     private:
         demo::Board m_board;
         bool m_loaded = false;
+        std::wstring_view m_displayedSlogan;
+        winrt::Microsoft::UI::Dispatching::DispatcherQueueTimer m_sloganTimer{nullptr};
+        void updateSlogan();
         struct DragSource
         {
             std::size_t list;

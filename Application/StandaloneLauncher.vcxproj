@@ -30,7 +30,9 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClInclude Include="Resource.h" />
     <ClCompile Include="StandaloneLauncher.cpp" />
+    <ResourceCompile Include="Plenact.rc" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
 </Project>

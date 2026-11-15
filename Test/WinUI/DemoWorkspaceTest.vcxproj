@@ -35,6 +35,7 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClInclude Include="..\..\Application\TodaySlogan.h" />
     <ClCompile Include="DemoWorkspaceTest.cpp" />
     <ClCompile Include="..\..\Application\DemoWorkspace.cpp" />
   </ItemGroup>

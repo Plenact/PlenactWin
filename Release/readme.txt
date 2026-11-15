@@ -3,6 +3,8 @@ Plenact Windows demo
 Run Plenact.exe on Windows 11 x64. This standalone executable contains the
 application, its runtime, and the synthetic demo workspace. It extracts them
 to a temporary folder while running and removes that folder after exit.
+The executable uses the Plenact coral, ivory, and plum icon.
+The running window uses it in the title bar and taskbar as well.
 
 To rebuild, run Build.bat from this repository. It replaces Plenact.exe and
 BuildReport.txt. The build requires the Visual Studio C++ and Windows App SDK

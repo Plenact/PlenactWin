@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "TodaySlogan.h"
 #if __has_include("MainWindow.g.cpp")
 #include "MainWindow.g.cpp"
 #endif
@@ -9,6 +10,7 @@
 #include <winrt/Microsoft.UI.Xaml.Automation.h>
 
 #include <algorithm>
+#include <chrono>
 #include <filesystem>
 #include <stdexcept>
 
@@ -130,22 +132,36 @@ namespace winrt::Plenact::implementation
         }
         m_loaded = true;
         try {
+            updateSlogan();
+            auto const dispatcher =
+                Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread();
+            m_sloganTimer = dispatcher.CreateTimer();
+            m_sloganTimer.Interval(std::chrono::minutes{1});
+            m_sloganTimer.IsRepeating(true);
+            m_sloganTimer.Tick([this](auto const&, auto const&) { updateSlogan(); });
             m_board = demo::makeDemoBoard(demo::loadWorkspace(fixturePath()));
             showBoard();
         } catch (hresult_error const& error) {
-            BoardTitle().Text(L"The demo workspace could not be opened.");
             BoardColumns().Children().Clear();
             BoardColumns().Children().Append(label(std::wstring(error.message())));
         } catch (std::exception const& error) {
-            BoardTitle().Text(L"The demo workspace could not be opened.");
             BoardColumns().Children().Clear();
             BoardColumns().Children().Append(label(std::wstring(to_hstring(error.what()))));
         }
     }
 
+    void MainWindow::updateSlogan()
+    {
+        auto const slogan = demo::ui::todaySlogan();
+        if (slogan == m_displayedSlogan) {
+            return;
+        }
+        m_displayedSlogan = slogan;
+        FocusSlogan().Text(slogan.data());
+    }
+
     void MainWindow::showBoard()
     {
-        BoardTitle().Text(m_board.title);
         auto columns = BoardColumns().Children();
         columns.Clear();
         m_cardLists.clear();

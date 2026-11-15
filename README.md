@@ -38,10 +38,11 @@ production distribution.
 
 Double-click `Release\Build.bat` or run it from a terminal. It restores dependencies and builds
 the standalone x64 Release executable at `Release\Plenact.exe`. It contains the app, runtime,
-and demo data; Windows 11 extracts them into a temporary folder while the app runs. Each build
-replaces `Release\BuildReport.txt` with the build output and displays it when finished, including
-if the build fails. Generated Release files are ignored by Git; the build script and readme are
-tracked. This is an unsigned development build, not an installer.
+and demo data; Windows 11 extracts them into a temporary folder while the app runs. The executable
+embeds the Plenact coral, ivory, and plum icon. Each build replaces `Release\BuildReport.txt` with
+the build output and displays it when finished, including if the build fails. Generated Release
+files are ignored by Git; the build script and readme are tracked. This is an unsigned development
+build, not an installer. The running window also sets the icon for its title bar and taskbar.
 
 The tests cover fixture decoding, List and Card moves, details, and invalid input; the UI smoke path can be
 checked by moving a Card, opening it, and returning to the board. [The VS Code guide](Project/Vs/README.md) explains the
