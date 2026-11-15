@@ -1,14 +1,28 @@
+param(
+    [string]$OutputPath
+)
+
 $ErrorActionPreference = 'Stop'
 
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
-$releaseDirectory = Join-Path $root 'Release'
-$output = Join-Path $releaseDirectory 'Plenact.exe'
+$defaultReleaseDirectory = Join-Path $root 'Release'
+$output = if ([string]::IsNullOrWhiteSpace($OutputPath)) {
+    Join-Path $defaultReleaseDirectory 'Plenact.exe'
+} else {
+    [IO.Path]::GetFullPath($OutputPath)
+}
+$releaseDirectory = Split-Path -Parent $output
+if (-not (Test-Path -LiteralPath $releaseDirectory -PathType Container)) {
+    throw "Output directory not found: $releaseDirectory"
+}
+$outputName = [IO.Path]::GetFileName($output)
+$stagedOutput = Join-Path $releaseDirectory ".$outputName.tmp"
+$backupOutput = Join-Path $releaseDirectory ".$outputName.bak"
+
 $work = Join-Path $PSScriptRoot 'x64\Release'
 $payload = Join-Path $work 'StandalonePayload'
 $launcherOutput = Join-Path $work 'StandaloneBuilder'
 $archivePath = Join-Path $work 'standalone-payload.zip'
-$stagedOutput = Join-Path $releaseDirectory '.Plenact.exe.tmp'
-$backupOutput = Join-Path $releaseDirectory '.Plenact.exe.bak'
 
 $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
 if (-not (Test-Path -LiteralPath $vswhere)) {

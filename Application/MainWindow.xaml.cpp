@@ -251,9 +251,12 @@ namespace winrt::Plenact::implementation
             m_sloganTimer.Tick([this](auto const&, auto const&) { updateSlogan(); });
             m_workspacePath = workspacePath();
             auto seed = demo::makeDemoBoard(demo::loadWorkspace(fixturePath()));
+            auto const demoBoardId = seed.id;
             m_workspace = demo::loadOrCreateWorkspace(m_workspacePath, std::move(seed));
             auto updated = m_workspace;
-            if (demo::ensureDemoWeekLists(selectedBoard(updated))) {
+            auto demoBoard = std::find_if(updated.boards.begin(), updated.boards.end(),
+                [&demoBoardId](auto const& board) { return board.id == demoBoardId; });
+            if (demoBoard != updated.boards.end() && demo::ensureDemoWeekLists(*demoBoard)) {
                 demo::saveWorkspaceStore(m_workspacePath, updated);
                 m_workspace = std::move(updated);
             }
@@ -296,6 +299,12 @@ namespace winrt::Plenact::implementation
                                             RoutedEventArgs const&)
     {
         setWeekStart(true);
+    }
+
+    void MainWindow::BoardPickerButton_Click(Windows::Foundation::IInspectable const&,
+                                             RoutedEventArgs const&)
+    {
+        showBoardPicker();
     }
 
     void MainWindow::setWeekStart(bool sunday)
@@ -399,23 +408,32 @@ namespace winrt::Plenact::implementation
     {
         auto items = BoardsMenu().Items();
         items.Clear();
+        if (!m_boardPickerFlyout) {
+            m_boardPickerFlyout = MenuFlyout();
+        }
+        m_boardPickerFlyout.XamlRoot(Root().XamlRoot());
+        auto pickerItems = m_boardPickerFlyout.Items();
+        pickerItems.Clear();
+        MenuFlyoutItem chooseBoard;
+        chooseBoard.Text(L"Choose Board...");
+        chooseBoard.Click([this](auto const&, RoutedEventArgs const&) { showBoardPicker(); });
+        items.Append(chooseBoard);
         for (auto const& board : m_workspace.boards) {
-            ToggleMenuFlyoutItem item;
+            RadioMenuFlyoutItem item;
             item.Text(board.title);
+            item.GroupName(L"BoardsMenu");
             item.IsChecked(board.id == m_workspace.selectedBoardId);
             auto id = board.id;
-            item.Click([this, id](auto const&, RoutedEventArgs const&) {
-                try {
-                    auto updated = m_workspace;
-                    updated.selectedBoardId = id;
-                    commitWorkspace(std::move(updated));
-                } catch (hresult_error const& error) {
-                    showError(std::wstring(error.message()));
-                } catch (std::exception const& error) {
-                    showError(std::wstring(to_hstring(error.what())));
-                }
-            });
+            item.Click([this, id](auto const&, RoutedEventArgs const&) { selectBoard(id); });
             items.Append(item);
+
+            RadioMenuFlyoutItem pickerItem;
+            pickerItem.Text(board.title);
+            pickerItem.GroupName(L"BoardPicker");
+            pickerItem.IsChecked(board.id == m_workspace.selectedBoardId);
+            pickerItem.Click(
+                [this, id](auto const&, RoutedEventArgs const&) { selectBoard(id); });
+            pickerItems.Append(pickerItem);
         }
 
         MenuFlyoutItem newBoard;
@@ -427,6 +445,37 @@ namespace winrt::Plenact::implementation
         renameCurrent.Text(L"Rename current board...");
         renameCurrent.Click([this](auto const&, RoutedEventArgs const&) { renameBoard(); });
         items.Append(renameCurrent);
+    }
+
+    void MainWindow::showBoardPicker()
+    {
+        try {
+            if (!m_boardPickerFlyout) {
+                throw std::logic_error("The Board picker is not ready.");
+            }
+            m_boardPickerFlyout.XamlRoot(Root().XamlRoot());
+            m_boardPickerFlyout.ShowAt(BoardPickerButton());
+        } catch (hresult_error const& error) {
+            showError(std::wstring(error.message()));
+        } catch (std::exception const& error) {
+            showError(std::wstring(to_hstring(error.what())));
+        }
+    }
+
+    void MainWindow::selectBoard(std::wstring const& id)
+    {
+        if (m_workspace.selectedBoardId == id) {
+            return;
+        }
+        try {
+            auto updated = m_workspace;
+            updated.selectedBoardId = id;
+            commitWorkspace(std::move(updated));
+        } catch (hresult_error const& error) {
+            showError(std::wstring(error.message()));
+        } catch (std::exception const& error) {
+            showError(std::wstring(to_hstring(error.what())));
+        }
     }
 
     void MainWindow::updateWeekStartMenu()

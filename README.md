@@ -4,13 +4,15 @@ Plenact for Windows is a local workspace built with C++ and WinUI 3. On first la
 workspace from the checked-in Model 1.0 fixture and saves the editable copy at
 `%LOCALAPPDATA%\Plenact\workspace.json`; the fixture itself remains unchanged.
 
-Create and rename Boards, add and rename Lists, and create or edit Cards and their Notes. Drag List
-headers to reorder Lists and drag Cards within or between Lists shown together. Use a Card's context
-menu to move it to a List in another tab. Changes are saved locally and restored when the app is
-reopened. Today shows the selected Board's List named Today; Plans shows the Board's other Lists.
+Select a Board from the upper-right Board picker or the header menu. Create and rename Boards, add
+and rename Lists, and create or edit Cards and their Notes. Drag List headers to reorder Lists and
+drag Cards within or between Lists shown together. Use a Card's context menu to move it to a List in
+another tab. Changes are saved locally and restored when the app is reopened. Today shows the
+selected Board's List named Today; Plans shows the Board's other Lists.
 Week shows the selected Board's seven weekday Lists and sample Cards in order. Change the week
 start between Sunday and Monday from Settings in the header menu; the preference is saved locally.
-Older workspaces receive missing sample weekday Lists without replacing existing Lists or Cards.
+Older workspaces receive missing sample weekday Lists on the Synthetic demo Board only; custom
+Boards and their Lists and Cards remain unchanged.
 Activity shows the 100 most recent local changes. Card details also show location, labels, and
 read-only checklist progress. Comments are not available. Attachment media is not displayed
 because the fixture has no verified original bytes.
@@ -47,6 +49,9 @@ embeds the Plenact coral, ivory, and plum icon. Each build replaces `Release\Bui
 the build output and displays it when finished, including if the build fails. Generated Release
 files are ignored by Git; the build script and readme are tracked. This is an unsigned development
 build, not an installer. The running window also sets the icon for its title bar and taskbar.
+To preserve an existing executable, pass an alternate existing destination to
+`Application\BuildStandalone.ps1` with `-OutputPath`, such as
+`.\Application\BuildStandalone.ps1 -OutputPath .\Release\Plenact-Updated.exe`.
 
 The tests cover fixture decoding, local workspace persistence, weekday ordering and preference
 compatibility, scheduled date ranges, Activity compatibility, List and Card moves, details, and

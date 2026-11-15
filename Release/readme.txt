@@ -5,8 +5,9 @@ application, its runtime, and the synthetic demo workspace. It extracts them
 to a temporary folder while running and removes that folder after exit.
 The executable uses the Plenact coral, ivory, and plum icon.
 The running window uses it in the title bar and taskbar as well.
-The header menu shows available Boards, Sunday or Monday week-start Settings, local workspace
-status, usage help, and an Exit command.
+Tap the Board name at the upper right to switch Boards. The header menu also shows available
+Boards, Sunday or Monday week-start Settings, local workspace status, usage help, and an Exit
+command.
 The Today, Week, Plans, and Activity views are available in the main navigation.
 
 To rebuild, run Build.bat from this repository. It replaces Plenact.exe and
@@ -21,4 +22,4 @@ saved locally at %LOCALAPPDATA%\Plenact\workspace.json and are not synchronized.
 The checked-in synthetic fixture is not modified. The demo does not access a
 website or service. Today shows the selected Board's List named Today; Week shows
 the Board's seven weekday Lists and sample Cards. Older workspaces are updated
-additively with missing weekday Lists.
+additively on the Synthetic demo Board only; custom Boards and their content remain unchanged.

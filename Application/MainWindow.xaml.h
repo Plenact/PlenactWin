@@ -21,6 +21,8 @@ namespace winrt::Plenact::implementation
                                     winrt::Microsoft::UI::Xaml::RoutedEventArgs const&);
         void ShowDemoHelp_Click(winrt::Windows::Foundation::IInspectable const&,
                                 winrt::Microsoft::UI::Xaml::RoutedEventArgs const&);
+        void BoardPickerButton_Click(winrt::Windows::Foundation::IInspectable const&,
+                                     winrt::Microsoft::UI::Xaml::RoutedEventArgs const&);
         void WeekStartsMonday_Click(winrt::Windows::Foundation::IInspectable const&,
                                     winrt::Microsoft::UI::Xaml::RoutedEventArgs const&);
         void WeekStartsSunday_Click(winrt::Windows::Foundation::IInspectable const&,
@@ -70,10 +72,13 @@ namespace winrt::Plenact::implementation
         std::vector<winrt::Microsoft::UI::Xaml::Controls::TextBlock> m_cardCounts;
         std::vector<winrt::Microsoft::UI::Xaml::Controls::Border> m_columns;
         std::vector<std::size_t> m_visibleColumnIndices;
+        winrt::Microsoft::UI::Xaml::Controls::MenuFlyout m_boardPickerFlyout{nullptr};
         demo::Board& currentBoard();
         demo::Board const& currentBoard() const;
         void commitWorkspace(demo::Workspace workspace, std::wstring activity = {});
         void updateBoardsMenu();
+        void selectBoard(std::wstring const& id);
+        void showBoardPicker();
         void updateWeekStartMenu();
         void setWeekStart(bool sunday);
         void showTextPrompt(std::wstring title, std::wstring placeholder,
