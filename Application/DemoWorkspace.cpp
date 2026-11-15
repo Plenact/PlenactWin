@@ -435,9 +435,15 @@ demo::Workspace demo::parseWorkspaceStore(std::string const& json)
     if (root.HasKey(L"week_starts_on_sunday")) {
         result.weekStartsOnSunday = root.GetNamedBoolean(L"week_starts_on_sunday");
     }
+    if (root.HasKey(L"demo_boards_seeded")) {
+        result.demoBoardsSeeded = root.GetNamedBoolean(L"demo_boards_seeded");
+    }
     for (auto const& boardValue : root.GetNamedArray(L"boards")) {
         auto boardObject = boardValue.GetObject();
         Board board{text(boardObject, L"title"), {}, text(boardObject, L"id")};
+        if (boardObject.HasKey(L"follows_current_week")) {
+            board.followsCurrentWeek = boardObject.GetNamedBoolean(L"follows_current_week");
+        }
         for (auto const& listValue : boardObject.GetNamedArray(L"lists")) {
             auto listObject = listValue.GetObject();
             List list{text(listObject, L"id"), text(listObject, L"title"), {}};
@@ -468,12 +474,16 @@ std::string demo::serializeWorkspaceStore(Workspace const& workspace)
     setString(root, L"selected_board_id", workspace.selectedBoardId);
     root.SetNamedValue(L"week_starts_on_sunday",
                        JsonValue::CreateBooleanValue(workspace.weekStartsOnSunday));
+    root.SetNamedValue(L"demo_boards_seeded",
+                       JsonValue::CreateBooleanValue(workspace.demoBoardsSeeded));
 
     JsonArray boards;
     for (auto const& board : workspace.boards) {
         JsonObject boardObject;
         setString(boardObject, L"id", board.id);
         setString(boardObject, L"title", board.title);
+        boardObject.SetNamedValue(L"follows_current_week",
+                                 JsonValue::CreateBooleanValue(board.followsCurrentWeek));
 
         JsonArray lists;
         for (auto const& list : board.lists) {
@@ -541,6 +551,69 @@ void demo::saveWorkspaceStore(std::wstring const& path, Workspace const& workspa
     }
 }
 
+SYSTEMTIME demo::calendarDayOffset(SYSTEMTIME date, int days)
+{
+    date.wHour = 0;
+    date.wMinute = 0;
+    date.wSecond = 0;
+    date.wMilliseconds = 0;
+    FILETIME fileTime{};
+    if (!SystemTimeToFileTime(&date, &fileTime)) {
+        throw std::runtime_error("Could not calculate the local calendar date.");
+    }
+    ULARGE_INTEGER ticks{};
+    ticks.LowPart = fileTime.dwLowDateTime;
+    ticks.HighPart = fileTime.dwHighDateTime;
+    constexpr LONGLONG ticksPerDay = 864000000000LL;
+    auto shifted = static_cast<LONGLONG>(ticks.QuadPart)
+        + static_cast<LONGLONG>(days) * ticksPerDay;
+    if (shifted < 0) {
+        throw std::runtime_error("Could not calculate the local calendar date.");
+    }
+    ticks.QuadPart = static_cast<ULONGLONG>(shifted);
+    FILETIME shiftedFileTime{ticks.LowPart, ticks.HighPart};
+    SYSTEMTIME shiftedDate{};
+    if (!FileTimeToSystemTime(&shiftedFileTime, &shiftedDate)) {
+        throw std::runtime_error("Could not calculate the local calendar date.");
+    }
+    return shiftedDate;
+}
+
+std::wstring demo::currentWeekTitle(SYSTEMTIME date)
+{
+    date = calendarDayOffset(date, 0);
+    auto const monday = calendarDayOffset(date, -static_cast<int>((date.wDayOfWeek + 6) % 7));
+    auto const sunday = calendarDayOffset(monday, 6);
+    // ISO weeks belong to the year containing their Thursday.
+    auto const thursday = calendarDayOffset(monday, 3);
+    int monthDays[] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+    auto const year = thursday.wYear;
+    if (year % 4 == 0 && (year % 100 != 0 || year % 400 == 0)) {
+        monthDays[1] = 29;
+    }
+    int dayOfYear = thursday.wDay;
+    for (int month = 1; month < thursday.wMonth; ++month) {
+        dayOfYear += monthDays[month - 1];
+    }
+    auto const week = (dayOfYear - 1) / 7 + 1;
+    return std::to_wstring(monday.wMonth) + L"/" + std::to_wstring(monday.wDay)
+        + L"-" + std::to_wstring(sunday.wMonth) + L"/" + std::to_wstring(sunday.wDay)
+        + L" (WW" + std::to_wstring(week) + L")";
+}
+
+bool demo::updateWeekBoardTitles(Workspace& workspace, SYSTEMTIME date)
+{
+    auto const title = currentWeekTitle(date);
+    bool changed = false;
+    for (auto& board : workspace.boards) {
+        if (board.followsCurrentWeek && board.title != title) {
+            board.title = title;
+            changed = true;
+        }
+    }
+    return changed;
+}
+
 bool demo::cardScheduledBetween(Card const& card, std::wstring const& firstDate,
                                 std::wstring const& lastDate)
 {
@@ -577,6 +650,27 @@ std::wstring demo::createId()
 demo::Board demo::createBoard(std::wstring title)
 {
     return {std::move(title), {}, createId()};
+}
+
+std::wstring demo::deleteBoard(Workspace& workspace, std::wstring const& id)
+{
+    auto found = std::find_if(workspace.boards.begin(), workspace.boards.end(),
+        [&id](auto const& board) { return board.id == id; });
+    if (found == workspace.boards.end()) {
+        throw std::out_of_range("The Board could not be found.");
+    }
+    if (workspace.boards.size() <= 1) {
+        throw std::runtime_error("Keep at least one Board in the workspace.");
+    }
+    auto title = found->title;
+    auto selectedId = workspace.selectedBoardId;
+    if (selectedId == id) {
+        selectedId = found == workspace.boards.begin()
+            ? workspace.boards[1].id : workspace.boards.front().id;
+    }
+    workspace.boards.erase(found);
+    workspace.selectedBoardId = std::move(selectedId);
+    return title;
 }
 
 demo::List demo::createList(std::wstring title)
@@ -671,8 +765,141 @@ bool demo::ensureDemoWeekLists(Board& board)
     return changed;
 }
 
+bool demo::ensureDemoBoards(Workspace& workspace)
+{
+    if (workspace.demoBoardsSeeded) {
+        return false;
+    }
+    std::vector<Board> samples{
+        {L"Projects", {
+            {L"demo-projects-ideas", L"Ideas", {
+                {L"demo-projects-ideas-1", L"Plan a personal website",
+                 L"Collect ideas for a simple home page, a project gallery, and a short introduction. "
+                 L"Start with a sketch before choosing tools.",
+                 L"", L"", L"", {L"Creative"}, {
+                    {L"Explore the idea", {{L"Choose the audience", L"Action", true},
+                                          {L"Sketch the home page", L"Action", false},
+                                          {L"Collect three examples", L"Action", false}}}
+                 }},
+                {L"demo-projects-ideas-2", L"Create a workspace inspiration board",
+                 L"Gather a few examples of calm, practical workspaces. Note what would make "
+                 L"your own space easier to use rather than buying everything at once.",
+                 L"", L"", L"", {L"Home"}, {}}
+            }},
+            {L"demo-projects-next", L"Next Up", {
+                {L"demo-projects-next-1", L"Organize the workspace",
+                 L"Choose one small area to reset: the desk, cables, or project supplies. "
+                 L"Keep everyday tools within reach and give unfinished work a clear home.",
+                 L"", L"", L"", {L"Home"}, {
+                    {L"Desk reset", {{L"Sort loose papers", L"Action", false},
+                                    {L"Label the cable drawer", L"Action", false},
+                                    {L"Set aside a project tray", L"Action", false}}}
+                 }},
+                {L"demo-projects-next-2", L"Draft a release checklist",
+                 L"Write down the steps for preparing a small application release: review changes, "
+                 L"run tests, check the package, and write clear release notes.",
+                 L"", L"", L"", {L"Development"}, {}}
+            }},
+            {L"demo-projects-progress", L"In Progress", {
+                {L"demo-projects-progress-1", L"Build the website's first page",
+                 L"Turn the home-page sketch into a working prototype. Focus on readable text, "
+                 L"simple navigation, and a layout that works on a narrow screen.",
+                 L"", L"", L"", {L"Development"}, {
+                    {L"First-page review", {{L"Add the introduction", L"Action", true},
+                                           {L"Link the project gallery", L"Action", false},
+                                           {L"Check the mobile layout", L"Action", false}}}
+                 }},
+                {L"demo-projects-progress-2", L"Prepare the demo release",
+                 L"Try the main navigation and open a few sample Cards. Capture any rough edges "
+                 L"and describe what the demo can do without implying production readiness.",
+                 L"", L"", L"", {L"Development"}, {}}
+            }},
+            {L"demo-projects-completed", L"Completed", {
+                {L"demo-projects-completed-1", L"Set up the project folder",
+                 L"The project now has a place for source files, design sketches, and release notes. "
+                 L"Keep this Card as a record of the first step.",
+                 L"", L"", L"", {L"Development"}, {
+                    {L"Foundation", {{L"Create the folder structure", L"Action", true},
+                                    {L"Write a short project brief", L"Action", true}}}
+                 }},
+                {L"demo-projects-completed-2", L"Capture the initial project goals",
+                 L"Recorded the audience, the smallest useful result, and a few ideas for later. "
+                 L"Review these Notes when deciding what belongs in the first release.",
+                 L"", L"", L"", {L"Planning"}, {}}
+            }}
+        }, L"demo-board-projects"},
+        {L"Study", {
+            {L"demo-study-goals", L"Learning Goals", {
+                {L"demo-study-goals-1", L"Build confidence with modern C++",
+                 L"Focus on ownership, standard containers, and clear error handling. "
+                 L"Use small examples that can be compiled and tested independently.",
+                 L"", L"", L"", {L"C++"}, {
+                    {L"Learning path", {{L"Review references and const", L"Action", true},
+                                       {L"Practice RAII and smart pointers", L"Action", false},
+                                       {L"Explore standard algorithms", L"Action", false}}}
+                 }},
+                {L"demo-study-goals-2", L"Develop a steady reading habit",
+                 L"Choose one technical chapter at a time. Summarize the main idea in your own "
+                 L"words and keep one question to investigate next.",
+                 L"", L"", L"", {L"Reading"}, {}}
+            }},
+            {L"demo-study-week", L"This Week", {
+                {L"demo-study-week-1", L"Read about C++ ownership",
+                 L"Compare values, references, and unique ownership. Add a short example showing "
+                 L"when a resource is released and why its lifetime is predictable.",
+                 L"", L"", L"", {L"C++", L"Reading"}, {}},
+                {L"demo-study-week-2", L"Review notes with a small self-quiz",
+                 L"Close the reference material and explain three ideas from memory. "
+                 L"Revisit any gaps, then update the Notes with a clearer explanation.",
+                 L"", L"", L"", {L"Review"}, {
+                    {L"Recall practice", {{L"Write three questions", L"Action", false},
+                                         {L"Answer without looking", L"Action", false},
+                                         {L"Review the gaps", L"Action", false}}}
+                 }}
+            }},
+            {L"demo-study-practice", L"Practicing", {
+                {L"demo-study-practice-1", L"Write a small task-list program",
+                 L"Store a few tasks in a vector, find one by title, and print the results. "
+                 L"Try an empty collection and a missing title as well as the happy path.",
+                 L"", L"", L"", {L"C++", L"Exercise"}, {
+                    {L"Hands-on exercise", {{L"Create the task model", L"Action", true},
+                                           {L"Implement a title search", L"Action", false},
+                                           {L"Test empty and missing results", L"Action", false}}}
+                 }},
+                {L"demo-study-practice-2", L"Explain a concept in your own words",
+                 L"Pick RAII or iterator invalidation and write a short explanation for a beginner. "
+                 L"Include one example and one common mistake.",
+                 L"", L"", L"", {L"Exercise"}, {}}
+            }},
+            {L"demo-study-reference", L"Reference", {
+                {L"demo-study-reference-1", L"Standard library reading notes",
+                 L"Keep a short index of topics to revisit: vector growth, iterator validity, "
+                 L"algorithm preconditions, and smart-pointer ownership. Prefer authoritative "
+                 L"documentation when checking exact behavior.",
+                 L"", L"", L"", {L"C++", L"Reference"}, {}},
+                {L"demo-study-reference-2", L"Questions for the next study session",
+                 L"How do references differ from pointers? When does a vector invalidate iterators? "
+                 L"What makes a resource-owning type safe to move? Add answers as you learn.",
+                 L"", L"", L"", {L"Reference"}, {}}
+            }}
+        }, L"demo-board-study"}
+    };
+    for (auto& sample : samples) {
+        auto existing = std::find_if(workspace.boards.begin(), workspace.boards.end(),
+            [&sample](auto const& board) {
+                return board.id == sample.id || board.title == sample.title;
+            });
+        if (existing == workspace.boards.end()) {
+            workspace.boards.push_back(std::move(sample));
+        }
+    }
+    workspace.demoBoardsSeeded = true;
+    return true;
+}
+
 demo::Board demo::makeDemoBoard(Board board)
 {
+    board.followsCurrentWeek = true;
     board.lists.push_back({L"demo-next", L"Next up", {
         {L"demo-next-1", L"Plan a creative afternoon", L"Make a little room for a project you enjoy.",
          L"", L"", L"", {L"Personal"}, {

@@ -53,6 +53,7 @@ namespace winrt::Plenact::implementation
         std::wstring_view m_displayedSlogan;
         winrt::Microsoft::UI::Dispatching::DispatcherQueueTimer m_sloganTimer{nullptr};
         void updateSlogan();
+        void updateWeekTitle();
         struct DragSource
         {
             std::size_t list;
@@ -92,6 +93,7 @@ namespace winrt::Plenact::implementation
         void updateViewNavigation();
         void createBoard();
         void renameBoard();
+        void deleteBoard();
         void createList();
         void renameList(std::wstring const& listId);
         void createCard(std::wstring const& listId);

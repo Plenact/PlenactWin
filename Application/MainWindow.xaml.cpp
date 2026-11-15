@@ -169,30 +169,7 @@ namespace
 
     std::wstring dateOffset(SYSTEMTIME date, int days)
     {
-        date.wHour = 0;
-        date.wMinute = 0;
-        date.wSecond = 0;
-        date.wMilliseconds = 0;
-        FILETIME fileTime{};
-        if (!SystemTimeToFileTime(&date, &fileTime)) {
-            throw std::runtime_error("Could not calculate the local calendar date.");
-        }
-        ULARGE_INTEGER ticks{};
-        ticks.LowPart = fileTime.dwLowDateTime;
-        ticks.HighPart = fileTime.dwHighDateTime;
-        constexpr LONGLONG ticksPerDay = 864000000000LL;
-        auto shifted = static_cast<LONGLONG>(ticks.QuadPart)
-            + static_cast<LONGLONG>(days) * ticksPerDay;
-        if (shifted < 0) {
-            throw std::runtime_error("Could not calculate the local calendar date.");
-        }
-        ticks.QuadPart = static_cast<ULONGLONG>(shifted);
-        FILETIME shiftedFileTime{ticks.LowPart, ticks.HighPart};
-        SYSTEMTIME shiftedDate{};
-        if (!FileTimeToSystemTime(&shiftedFileTime, &shiftedDate)) {
-            throw std::runtime_error("Could not calculate the local calendar date.");
-        }
-        return formatDate(shiftedDate);
+        return formatDate(demo::calendarDayOffset(date, days));
     }
 
     std::wstring localTimestamp()
@@ -249,7 +226,10 @@ namespace winrt::Plenact::implementation
             m_sloganTimer = dispatcher.CreateTimer();
             m_sloganTimer.Interval(std::chrono::minutes{1});
             m_sloganTimer.IsRepeating(true);
-            m_sloganTimer.Tick([this](auto const&, auto const&) { updateSlogan(); });
+            m_sloganTimer.Tick([this](auto const&, auto const&) {
+                updateSlogan();
+                updateWeekTitle();
+            });
             m_workspacePath = workspacePath();
             auto seed = demo::makeDemoBoard(demo::loadWorkspace(fixturePath()));
             auto const demoBoardId = seed.id;
@@ -257,13 +237,26 @@ namespace winrt::Plenact::implementation
             auto updated = m_workspace;
             auto demoBoard = std::find_if(updated.boards.begin(), updated.boards.end(),
                 [&demoBoardId](auto const& board) { return board.id == demoBoardId; });
-            if (demoBoard != updated.boards.end() && demo::ensureDemoWeekLists(*demoBoard)) {
+            bool changed = false;
+            if (demoBoard != updated.boards.end()) {
+                changed = demo::ensureDemoWeekLists(*demoBoard);
+                if (demoBoard->title == L"Synthetic board" && !demoBoard->followsCurrentWeek) {
+                    demoBoard->followsCurrentWeek = true;
+                    changed = true;
+                }
+            }
+            SYSTEMTIME today{};
+            GetLocalTime(&today);
+            changed = demo::ensureDemoBoards(updated) || changed;
+            changed = demo::updateWeekBoardTitles(updated, today) || changed;
+            if (changed) {
                 demo::saveWorkspaceStore(m_workspacePath, updated);
                 m_workspace = std::move(updated);
             }
             updateBoardsMenu();
             updateWeekStartMenu();
             showCurrentView();
+            m_sloganTimer.Start();
         } catch (hresult_error const& error) {
             BoardColumns().Children().Clear();
             BoardColumns().Children().Append(label(std::wstring(error.message())));
@@ -373,8 +366,9 @@ namespace winrt::Plenact::implementation
         dialog.Content(label(L"Today shows the selected Board's Today List. Week shows a column "
                              L"for each weekday with sample Cards. Choose whether the week starts "
                              L"on Sunday or Monday in System > Settings. Plans shows the Board's "
-                             L"other Lists; Activity shows local changes. Create and rename Boards "
-                             L"from the menu. Add Lists from Plans and Cards in any view. Right-click "
+                             L"other Lists; Activity shows local changes. Create, rename, or delete Boards "
+                             L"from the menu. Deleting a Board also deletes its Lists and Cards; "
+                             L"at least one Board must remain. Add Lists from Plans and Cards in any view. Right-click "
                              L"a List header to rename it, and right-click a Card to move it to "
                              L"another List. Open a Card and choose Edit to change its title, dates, "
                              L"or Notes. Drag Lists and Cards to reorder them. Changes are saved "
@@ -428,8 +422,29 @@ namespace winrt::Plenact::implementation
         return selectedBoard(m_workspace);
     }
 
+    void MainWindow::updateWeekTitle()
+    {
+        try {
+            SYSTEMTIME today{};
+            GetLocalTime(&today);
+            auto updated = m_workspace;
+            if (demo::updateWeekBoardTitles(updated, today)) {
+                commitWorkspace(std::move(updated));
+            }
+        } catch (hresult_error const& error) {
+            m_sloganTimer.Stop();
+            showError(std::wstring(error.message()));
+        } catch (std::exception const& error) {
+            m_sloganTimer.Stop();
+            showError(std::wstring(to_hstring(error.what())));
+        }
+    }
+
     void MainWindow::commitWorkspace(demo::Workspace workspace, std::wstring activity)
     {
+        SYSTEMTIME today{};
+        GetLocalTime(&today);
+        demo::updateWeekBoardTitles(workspace, today);
         if (!activity.empty()) {
             workspace.activity.insert(workspace.activity.begin(),
                 demo::ActivityEntry{demo::createId(), localTimestamp(), std::move(activity)});
@@ -485,6 +500,12 @@ namespace winrt::Plenact::implementation
         renameCurrent.Text(L"Rename current board...");
         renameCurrent.Click([this](auto const&, RoutedEventArgs const&) { renameBoard(); });
         items.Append(renameCurrent);
+        items.Append(MenuFlyoutSeparator());
+        MenuFlyoutItem deleteCurrent;
+        deleteCurrent.Text(L"Delete current board...");
+        deleteCurrent.IsEnabled(m_workspace.boards.size() > 1);
+        deleteCurrent.Click([this](auto const&, RoutedEventArgs const&) { deleteBoard(); });
+        items.Append(deleteCurrent);
     }
 
     void MainWindow::showBoardPicker()
@@ -677,8 +698,50 @@ namespace winrt::Plenact::implementation
                     throw std::logic_error("The Board could not be found.");
                 }
                 found->title = title;
+                found->followsCurrentWeek = false;
                 commitWorkspace(std::move(updated), L"Renamed Board: " + title);
             });
+    }
+
+    void MainWindow::deleteBoard()
+    {
+        if (m_workspace.boards.size() <= 1) {
+            showError(L"Keep at least one Board in the workspace.");
+            return;
+        }
+        auto const id = m_workspace.selectedBoardId;
+        ContentDialog dialog;
+        dialog.XamlRoot(Root().XamlRoot());
+        dialog.Title(box_value(L"Delete Board?"));
+        dialog.PrimaryButtonText(L"Delete");
+        dialog.CloseButtonText(L"Cancel");
+        dialog.DefaultButton(ContentDialogButton::Close);
+        StackPanel content;
+        content.Spacing(12);
+        content.Children().Append(label(L"Delete \"" + currentBoard().title
+            + L"\" and all of its Lists, Cards, and Notes? This cannot be undone."));
+        auto errorText = label(L"");
+        errorText.Foreground(color(164, 52, 45));
+        errorText.Visibility(Visibility::Collapsed);
+        content.Children().Append(errorText);
+        dialog.Content(content);
+        dialog.PrimaryButtonClick([this, id, errorText](
+            ContentDialog const&, ContentDialogButtonClickEventArgs const& args) {
+                try {
+                    auto updated = m_workspace;
+                    auto title = demo::deleteBoard(updated, id);
+                    commitWorkspace(std::move(updated), L"Deleted Board: " + title);
+                } catch (hresult_error const& error) {
+                    errorText.Text(error.message());
+                    errorText.Visibility(Visibility::Visible);
+                    args.Cancel(true);
+                } catch (std::exception const& error) {
+                    errorText.Text(to_hstring(error.what()));
+                    errorText.Visibility(Visibility::Visible);
+                    args.Cancel(true);
+                }
+            });
+        dialog.ShowAsync();
     }
 
     void MainWindow::createList()

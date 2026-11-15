@@ -2,6 +2,11 @@
 
 #include <string>
 #include <vector>
+#include <windows.h>
+
+#ifdef GetObject
+#undef GetObject
+#endif
 
 namespace demo
 {
@@ -42,6 +47,7 @@ namespace demo
         std::wstring title;
         std::vector<List> lists;
         std::wstring id;
+        bool followsCurrentWeek{};
     };
 
     struct ActivityEntry
@@ -57,12 +63,17 @@ namespace demo
         std::vector<Board> boards;
         std::vector<ActivityEntry> activity;
         bool weekStartsOnSunday{};
+        bool demoBoardsSeeded{};
     };
 
     Board loadWorkspace(std::wstring const& path);
     Board parseWorkspace(std::string const& json);
     Board makeDemoBoard(Board board);
     bool ensureDemoWeekLists(Board& board);
+    bool ensureDemoBoards(Workspace& workspace);
+    SYSTEMTIME calendarDayOffset(SYSTEMTIME date, int days);
+    std::wstring currentWeekTitle(SYSTEMTIME date);
+    bool updateWeekBoardTitles(Workspace& workspace, SYSTEMTIME date);
     std::vector<std::wstring> weekDayTitles(bool weekStartsOnSunday);
     Workspace loadOrCreateWorkspace(std::wstring const& path, Board initialBoard);
     Workspace loadWorkspaceStore(std::wstring const& path);
@@ -74,6 +85,7 @@ namespace demo
                               std::wstring const& lastDate);
     std::wstring createId();
     Board createBoard(std::wstring title);
+    std::wstring deleteBoard(Workspace& workspace, std::wstring const& id);
     List createList(std::wstring title);
     Card createCard(std::wstring title, std::wstring notes);
     bool moveCard(Board& board, std::size_t sourceList, std::size_t sourceCard,

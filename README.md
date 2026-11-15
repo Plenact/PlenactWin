@@ -13,6 +13,18 @@ Week shows the selected Board's seven weekday Lists and sample Cards in order. C
 start between Sunday and Monday from System > Settings in the header menu; the preference is saved locally.
 Older workspaces receive missing sample weekday Lists on the Synthetic demo Board only; custom
 Boards and their Lists and Cards remain unchanged.
+The original Synthetic demo Board is titled for the current Monday-Sunday ISO work week, such as
+`11/9-11/15 (WW46)` on November 15, 2026. Its title is saved and refreshes at launch and within a
+minute of a week change while open, independently of the weekday-order setting. Renaming it
+manually opts out of automatic titles; other Board names are preserved.
+The demo also adds editable Projects and Study Boards, each with four Lists and eight Cards
+containing Notes, labels, and sample checklists. Browse them in Plans after selecting a Board.
+They are added once at launch without changing your selected Board. Existing Boards named
+Projects or Study are left untouched, and renamed or edited sample Boards are not reseeded.
+Use Boards > Delete current board to delete the selected Board after confirmation, including its
+Lists, Cards, and Notes. Deletion cannot be undone; Cancel is the default. The app switches to the
+first remaining Board and records the deletion in Activity. The last Board cannot be deleted.
+Deleted demo Boards stay deleted after restarting.
 The Today, Week, Plans, and Activity navigation is centered below the Lists. Activity shows the
 100 most recent local changes. Card details also show location, labels, and
 read-only checklist progress. Comments are not available. Attachment media is not displayed
@@ -54,7 +66,8 @@ To preserve an existing executable, pass an alternate existing destination to
 `Application\BuildStandalone.ps1` with `-OutputPath`, such as
 `.\Application\BuildStandalone.ps1 -OutputPath .\Release\Plenact-Updated.exe`.
 
-The tests cover fixture decoding, local workspace persistence, weekday ordering and preference
+The tests cover fixture decoding, local workspace persistence, automatic work-week titles,
+weekday ordering and preference
 compatibility, scheduled date ranges, Activity compatibility, List and Card moves, details, and
 invalid input. The UI smoke path can be checked by switching the week start in Settings, checking
 the weekday order in Week, then checking Today, Plans, and Activity and restarting the app to

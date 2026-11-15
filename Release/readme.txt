@@ -9,6 +9,18 @@ Tap the Board name at the upper right to switch Boards. The header menu also sho
 Boards. System contains local workspace status, Settings for the week start, and Exit; Help
 contains usage help and About with the application version.
 The Today, Week, Plans, and Activity navigation is centered below the Lists.
+The original Synthetic demo Board automatically shows the current Monday-Sunday
+ISO work week, for example 11/9-11/15 (WW46). The saved title refreshes at launch
+and within a minute of a week change while open, regardless of the week-start
+setting. Manually renaming that Board opts out; other Board names are preserved.
+Projects and Study are editable sample Boards with four Lists and eight Cards
+each, including Notes, labels, and checklists. Select one and open Plans to
+explore it. They are added once without changing your selected Board. Existing
+Boards with either name, and renamed or edited sample Boards, are left intact.
+Boards > Delete current board asks for confirmation before permanently deleting
+the selected Board and its Lists, Cards, and Notes. Cancel is the default.
+The app selects the first remaining Board and records the deletion in Activity.
+The last Board cannot be deleted; deleted demo Boards do not return at launch.
 
 To rebuild, run Build.bat from this repository. It replaces Plenact.exe and
 BuildReport.txt. The build requires the Visual Studio C++ and Windows App SDK
