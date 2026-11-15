@@ -146,6 +146,39 @@ int wmain(int argc, wchar_t** argv)
                 "Weekday migration must preserve existing user Lists and Cards.");
 
         demo::Workspace sampleBoards{demoBoard.id, {demoBoard}};
+        auto todayBoard = board;
+        auto existingQueue = demo::createList(L"In the Queue");
+        existingQueue.cards.push_back(demo::createCard(L"Keep this idea", L"My existing Notes."));
+        auto const queueId = existingQueue.id;
+        todayBoard.lists.push_back(std::move(existingQueue));
+        require(demo::ensureTodayLists(todayBoard) && todayBoard.lists.size() == 4
+                    && todayBoard.lists[0].cards[0].id == card.id
+                    && todayBoard.lists[1].id == queueId
+                    && todayBoard.lists[1].cards[0].description == L"My existing Notes."
+                    && todayBoard.lists[2].title == L"On the Table"
+                    && todayBoard.lists[2].cards.empty()
+                    && todayBoard.lists[3].title == L"Scheduled"
+                    && todayBoard.lists[3].cards.empty(),
+                "Today migration must add only missing empty Lists and preserve existing content.");
+        demo::Workspace todayWorkspace{todayBoard.id, {todayBoard}};
+        auto const todayJson = demo::serializeWorkspaceStore(todayWorkspace);
+        auto restoredToday = demo::parseWorkspaceStore(todayJson);
+        require(!demo::ensureTodayLists(restoredToday.boards[0])
+                    && demo::serializeWorkspaceStore(restoredToday) == todayJson,
+                "Today List identities and content must persist without duplication on reload.");
+        auto newTodayBoard = demo::createBoard(L"New Board");
+        require(demo::ensureTodayLists(newTodayBoard) && newTodayBoard.lists.size() == 3
+                    && newTodayBoard.lists[0].title == L"On the Table"
+                    && newTodayBoard.lists[1].title == L"In the Queue"
+                    && newTodayBoard.lists[2].title == L"Scheduled"
+                    && !demo::ensureTodayLists(newTodayBoard),
+                "A new Board must receive all three permanent Today Lists exactly once.");
+        todayBoard.lists[2].cards.push_back(demo::createCard(L"Ready to do", L"Keep the detail."));
+        require(demo::moveCard(todayBoard, 2, 0, 1, 1)
+                    && todayBoard.lists[1].cards.back().description == L"Keep the detail."
+                    && todayBoard.lists[2].cards.empty()
+                    && !demo::ensureTodayLists(todayBoard),
+                "Moving Cards between Today Lists must preserve details without refilling empty Lists.");
         sampleBoards.weekStartsOnSunday = true;
         sampleBoards.activity.push_back({demo::createId(), L"2026-11-15 09:00:00",
                                         L"An existing change"});

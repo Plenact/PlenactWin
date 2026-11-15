@@ -8,16 +8,20 @@ Select a Board from the upper-right Board picker or the header menu. Create and 
 and rename Lists, and create or edit Cards and their Notes. Drag List headers to reorder Lists and
 drag Cards within or between Lists shown together. Use a Card's context menu to move it to a List in
 another tab. Changes are saved locally and restored when the app is reopened. Today shows the
-selected Board's List named Today; Plans shows the Board's other Lists.
+selected Board's List named Today, when present, followed by On the Table, In the Queue, and
+Scheduled. These three permanent Lists are added empty to every existing and new Board, preserving
+any same-named Lists and their Cards. They cannot be renamed and are hidden from Plans, which shows
+the Board's other non-weekday Lists. Cards remain editable and movable between Lists.
+Scheduled is a holding List; placing a Card there does not assign dates or create reminders.
 Week shows the selected Board's seven weekday Lists and sample Cards in order. Change the week
 start between Sunday and Monday from System > Settings in the header menu; the preference is saved locally.
 Older workspaces receive missing sample weekday Lists on the Synthetic demo Board only; custom
-Boards and their Lists and Cards remain unchanged.
+Boards receive only the permanent Today Lists; existing Lists and Cards remain unchanged.
 The original Synthetic demo Board is titled for the current Monday-Sunday ISO work week, such as
 `11/9-11/15 (WW46)` on November 15, 2026. Its title is saved and refreshes at launch and within a
 minute of a week change while open, independently of the weekday-order setting. Renaming it
 manually opts out of automatic titles; other Board names are preserved.
-The demo also adds editable Projects and Study Boards, each with four Lists and eight Cards
+The demo also adds editable Projects and Study Boards, each with four Plans Lists and eight Cards
 containing Notes, labels, and sample checklists. Browse them in Plans after selecting a Board.
 They are added once at launch without changing your selected Board. Existing Boards named
 Projects or Study are left untouched, and renamed or edited sample Boards are not reseeded.

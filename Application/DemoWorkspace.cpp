@@ -691,6 +691,27 @@ std::vector<std::wstring> demo::weekDayTitles(bool weekStartsOnSunday)
     return {L"Monday", L"Tuesday", L"Wednesday", L"Thursday", L"Friday", L"Saturday", L"Sunday"};
 }
 
+std::vector<std::wstring> demo::todayListTitles()
+{
+    return {L"Today", L"On the Table", L"In the Queue", L"Scheduled"};
+}
+
+bool demo::ensureTodayLists(Board& board)
+{
+    auto const titles = todayListTitles();
+    bool changed = false;
+    for (std::size_t index = 1; index < titles.size(); ++index) {
+        auto const& title = titles[index];
+        auto found = std::find_if(board.lists.begin(), board.lists.end(),
+            [&title](auto const& list) { return list.title == title; });
+        if (found == board.lists.end()) {
+            board.lists.push_back(createList(title));
+            changed = true;
+        }
+    }
+    return changed;
+}
+
 bool demo::ensureDemoWeekLists(Board& board)
 {
     std::vector<List> samples{

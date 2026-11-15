@@ -13,7 +13,7 @@ The original Synthetic demo Board automatically shows the current Monday-Sunday
 ISO work week, for example 11/9-11/15 (WW46). The saved title refreshes at launch
 and within a minute of a week change while open, regardless of the week-start
 setting. Manually renaming that Board opts out; other Board names are preserved.
-Projects and Study are editable sample Boards with four Lists and eight Cards
+Projects and Study are editable sample Boards with four Plans Lists and eight Cards
 each, including Notes, labels, and checklists. Select one and open Plans to
 explore it. They are added once without changing your selected Board. Existing
 Boards with either name, and renamed or edited sample Boards, are left intact.
@@ -32,6 +32,11 @@ List headers to reorder Lists and Cards within or between visible Lists. Use a
 Card's context menu to move it to a List in another tab. Changes are
 saved locally at %LOCALAPPDATA%\Plenact\workspace.json and are not synchronized.
 The checked-in synthetic fixture is not modified. The demo does not access a
-website or service. Today shows the selected Board's List named Today; Week shows
+website or service. Today shows the selected Board's Today List, when present,
+followed by On the Table, In the Queue, and Scheduled. These three permanent
+Lists are added empty to every existing and new Board without changing existing
+Cards or same-named Lists. They cannot be renamed and are hidden from Plans.
+Scheduled does not assign dates or create reminders. Week shows
 the Board's seven weekday Lists and sample Cards. Older workspaces are updated
-additively on the Synthetic demo Board only; custom Boards and their content remain unchanged.
+additively on the Synthetic demo Board; custom Boards receive only the permanent
+Today Lists, preserving their existing content.

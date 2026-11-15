@@ -71,6 +71,8 @@ namespace demo
     Board makeDemoBoard(Board board);
     bool ensureDemoWeekLists(Board& board);
     bool ensureDemoBoards(Workspace& workspace);
+    std::vector<std::wstring> todayListTitles();
+    bool ensureTodayLists(Board& board);
     SYSTEMTIME calendarDayOffset(SYSTEMTIME date, int days);
     std::wstring currentWeekTitle(SYSTEMTIME date);
     bool updateWeekBoardTitles(Workspace& workspace, SYSTEMTIME date);

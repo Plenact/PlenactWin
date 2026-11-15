@@ -248,6 +248,9 @@ namespace winrt::Plenact::implementation
             SYSTEMTIME today{};
             GetLocalTime(&today);
             changed = demo::ensureDemoBoards(updated) || changed;
+            for (auto& board : updated.boards) {
+                changed = demo::ensureTodayLists(board) || changed;
+            }
             changed = demo::updateWeekBoardTitles(updated, today) || changed;
             if (changed) {
                 demo::saveWorkspaceStore(m_workspacePath, updated);
@@ -363,7 +366,9 @@ namespace winrt::Plenact::implementation
         ContentDialog dialog;
         dialog.XamlRoot(Root().XamlRoot());
         dialog.Title(box_value(L"How to use this demo"));
-        dialog.Content(label(L"Today shows the selected Board's Today List. Week shows a column "
+        dialog.Content(label(L"Today shows the selected Board's Today List, when present, alongside "
+                             L"On the Table, In the Queue, and Scheduled. These three Lists are always "
+                             L"available on every Board. Scheduled does not assign dates or reminders. Week shows a column "
                              L"for each weekday with sample Cards. Choose whether the week starts "
                              L"on Sunday or Monday in System > Settings. Plans shows the Board's "
                              L"other Lists; Activity shows local changes. Create, rename, or delete Boards "
@@ -442,6 +447,9 @@ namespace winrt::Plenact::implementation
 
     void MainWindow::commitWorkspace(demo::Workspace workspace, std::wstring activity)
     {
+        for (auto& board : workspace.boards) {
+            demo::ensureTodayLists(board);
+        }
         SYSTEMTIME today{};
         GetLocalTime(&today);
         demo::updateWeekBoardTitles(workspace, today);
@@ -912,6 +920,7 @@ namespace winrt::Plenact::implementation
         bool plansView = m_currentView == WorkspaceView::Plans;
         auto const& board = currentBoard();
         auto weekdayTitles = demo::weekDayTitles(m_workspace.weekStartsOnSunday);
+        auto todayTitles = demo::todayListTitles();
         std::vector<std::size_t> renderOrder;
         std::vector<bool> appended(board.lists.size());
         auto appendList = [&renderOrder, &appended](std::size_t index) {
@@ -921,9 +930,11 @@ namespace winrt::Plenact::implementation
             }
         };
         if (todayView) {
-            for (std::size_t index = 0; index < board.lists.size(); ++index) {
-                if (board.lists[index].title == L"Today") {
-                    appendList(index);
+            for (auto const& title : todayTitles) {
+                for (std::size_t index = 0; index < board.lists.size(); ++index) {
+                    if (board.lists[index].title == title) {
+                        appendList(index);
+                    }
                 }
             }
         } else if (weekView) {
@@ -939,7 +950,8 @@ namespace winrt::Plenact::implementation
                 auto const& title = board.lists[index].title;
                 bool isWeekday = std::find(weekdayTitles.begin(), weekdayTitles.end(), title)
                     != weekdayTitles.end();
-                if (title != L"Today" && !isWeekday) {
+                if (std::find(todayTitles.begin(), todayTitles.end(), title) == todayTitles.end()
+                    && !isWeekday) {
                     appendList(index);
                 }
             }
@@ -997,16 +1009,16 @@ namespace winrt::Plenact::implementation
         auto daysFromWeekStart = m_workspace.weekStartsOnSunday
             ? static_cast<int>(today.wDayOfWeek)
             : static_cast<int>((today.wDayOfWeek + 6) % 7);
-        bool foundTodayList = false;
         std::vector<bool> foundWeekdays(weekdayTitles.size());
         for (auto listIndex : renderOrder) {
             auto const& list = board.lists[listIndex];
-            bool isTodayList = list.title == L"Today";
+            bool isTodayList = std::find(todayTitles.begin(), todayTitles.end(), list.title)
+                != todayTitles.end();
+            bool isDefaultTodayList = isTodayList && list.title != L"Today";
             auto weekday = std::find(weekdayTitles.begin(), weekdayTitles.end(), list.title);
             bool isWeekdayList = weekday != weekdayTitles.end();
             bool isVisible = todayView ? isTodayList
                 : weekView ? isWeekdayList : !isTodayList && !isWeekdayList;
-            foundTodayList = foundTodayList || isTodayList;
             if (isWeekdayList) {
                 foundWeekdays[static_cast<std::size_t>(weekday - weekdayTitles.begin())] = true;
             }
@@ -1038,8 +1050,9 @@ namespace winrt::Plenact::implementation
             ToolTipService::SetToolTip(listHeader, box_value(
                 plansView ? L"Right-click to rename; drag to reorder this List"
                     : weekView ? L"Cards for this weekday"
+                    : isDefaultTodayList ? L"A permanent Today List"
                     : L"Right-click to rename this List"));
-            if (!weekView) {
+            if (!weekView && !isDefaultTodayList) {
                 MenuFlyout listMenu;
                 MenuFlyoutItem renameListItem;
                 renameListItem.Text(L"Rename List...");
@@ -1189,9 +1202,6 @@ namespace winrt::Plenact::implementation
             columns.Append(column);
         }
 
-        if (todayView && !foundTodayList) {
-            columns.Append(label(L"No List named Today on this Board yet. Add one from Plans.", 14));
-        }
         if (weekView && std::find(foundWeekdays.begin(), foundWeekdays.end(), false)
                             != foundWeekdays.end()) {
             std::wstring missing = L"Add the missing weekday Lists from Plans: ";
