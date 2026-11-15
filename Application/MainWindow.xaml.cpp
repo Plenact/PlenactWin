@@ -250,6 +250,7 @@ namespace winrt::Plenact::implementation
             changed = demo::ensureDemoBoards(updated) || changed;
             for (auto& board : updated.boards) {
                 changed = demo::ensureTodayLists(board) || changed;
+                changed = demo::ensureCurrentDayList(board, today) || changed;
             }
             changed = demo::updateWeekBoardTitles(updated, today) || changed;
             if (changed) {
@@ -366,7 +367,7 @@ namespace winrt::Plenact::implementation
         ContentDialog dialog;
         dialog.XamlRoot(Root().XamlRoot());
         dialog.Title(box_value(L"How to use this demo"));
-        dialog.Content(label(L"Today shows the selected Board's Today List, when present, alongside "
+        dialog.Content(label(L"Today shares the current weekday List with Week, alongside "
                              L"On the Table, In the Queue, and Scheduled. These three Lists are always "
                              L"available on every Board. Scheduled does not assign dates or reminders. Week shows a column "
                              L"for each weekday with sample Cards. Choose whether the week starts "
@@ -374,7 +375,7 @@ namespace winrt::Plenact::implementation
                              L"other Lists; Activity shows local changes. Create, rename, or delete Boards "
                              L"from the menu. Deleting a Board also deletes its Lists and Cards; "
                              L"at least one Board must remain. Add Lists from Plans and Cards in any view. Right-click "
-                             L"a List header to rename it, and right-click a Card to move it to "
+                             L"a List header to rename it, and right-click a Card to delete it or move it to "
                              L"another List. Open a Card and choose Edit to change its title, dates, "
                              L"or Notes. Drag Lists and Cards to reorder them. Changes are saved "
                              L"locally on this PC."));
@@ -433,7 +434,8 @@ namespace winrt::Plenact::implementation
             SYSTEMTIME today{};
             GetLocalTime(&today);
             auto updated = m_workspace;
-            if (demo::updateWeekBoardTitles(updated, today)) {
+            if (demo::updateWeekBoardTitles(updated, today)
+                || m_displayedDate != formatDate(today)) {
                 commitWorkspace(std::move(updated));
             }
         } catch (hresult_error const& error) {
@@ -447,11 +449,12 @@ namespace winrt::Plenact::implementation
 
     void MainWindow::commitWorkspace(demo::Workspace workspace, std::wstring activity)
     {
-        for (auto& board : workspace.boards) {
-            demo::ensureTodayLists(board);
-        }
         SYSTEMTIME today{};
         GetLocalTime(&today);
+        for (auto& board : workspace.boards) {
+            demo::ensureTodayLists(board);
+            demo::ensureCurrentDayList(board, today);
+        }
         demo::updateWeekBoardTitles(workspace, today);
         if (!activity.empty()) {
             workspace.activity.insert(workspace.activity.begin(),
@@ -615,6 +618,9 @@ namespace winrt::Plenact::implementation
 
     void MainWindow::showCurrentView()
     {
+        SYSTEMTIME today{};
+        GetLocalTime(&today);
+        m_displayedDate = formatDate(today);
         updateViewNavigation();
         switch (m_currentView) {
         case WorkspaceView::Today:
@@ -913,6 +919,56 @@ namespace winrt::Plenact::implementation
         dialog.ShowAsync();
     }
 
+    void MainWindow::deleteCard(std::wstring const& boardId, std::wstring const& listId,
+                                std::wstring const& cardId)
+    {
+        auto const& board = boardById(m_workspace, boardId);
+        auto list = std::find_if(board.lists.begin(), board.lists.end(),
+            [&listId](auto const& value) { return value.id == listId; });
+        if (list == board.lists.end()) {
+            showError(L"The List could not be found.");
+            return;
+        }
+        auto card = std::find_if(list->cards.begin(), list->cards.end(),
+            [&cardId](auto const& value) { return value.id == cardId; });
+        if (card == list->cards.end()) {
+            showError(L"The Card could not be found.");
+            return;
+        }
+        ContentDialog dialog;
+        dialog.XamlRoot(Root().XamlRoot());
+        dialog.Title(box_value(L"Delete Card?"));
+        dialog.PrimaryButtonText(L"Delete");
+        dialog.CloseButtonText(L"Cancel");
+        dialog.DefaultButton(ContentDialogButton::Close);
+        StackPanel content;
+        content.Spacing(12);
+        content.Children().Append(label(L"Delete \"" + card->title
+            + L"\" and its Notes and checklist details? This cannot be undone."));
+        auto errorText = label(L"");
+        errorText.Foreground(color(164, 52, 45));
+        errorText.Visibility(Visibility::Collapsed);
+        content.Children().Append(errorText);
+        dialog.Content(content);
+        dialog.PrimaryButtonClick([this, boardId, listId, cardId, errorText](
+            ContentDialog const&, ContentDialogButtonClickEventArgs const& args) {
+                try {
+                    auto updated = m_workspace;
+                    auto title = demo::deleteCard(boardById(updated, boardId), listId, cardId);
+                    commitWorkspace(std::move(updated), L"Deleted Card: " + title);
+                } catch (hresult_error const& error) {
+                    errorText.Text(error.message());
+                    errorText.Visibility(Visibility::Visible);
+                    args.Cancel(true);
+                } catch (std::exception const& error) {
+                    errorText.Text(to_hstring(error.what()));
+                    errorText.Visibility(Visibility::Visible);
+                    args.Cancel(true);
+                }
+            });
+        dialog.ShowAsync();
+    }
+
     void MainWindow::showBoard()
     {
         bool todayView = m_currentView == WorkspaceView::Today;
@@ -921,6 +977,9 @@ namespace winrt::Plenact::implementation
         auto const& board = currentBoard();
         auto weekdayTitles = demo::weekDayTitles(m_workspace.weekStartsOnSunday);
         auto todayTitles = demo::todayListTitles();
+        SYSTEMTIME today{};
+        GetLocalTime(&today);
+        todayTitles[0] = demo::currentDayTitle(today);
         std::vector<std::size_t> renderOrder;
         std::vector<bool> appended(board.lists.size());
         auto appendList = [&renderOrder, &appended](std::size_t index) {
@@ -1004,8 +1063,6 @@ namespace winrt::Plenact::implementation
             args.Handled(true);
         });
 
-        SYSTEMTIME today{};
-        GetLocalTime(&today);
         auto daysFromWeekStart = m_workspace.weekStartsOnSunday
             ? static_cast<int>(today.wDayOfWeek)
             : static_cast<int>((today.wDayOfWeek + 6) % 7);
@@ -1014,7 +1071,7 @@ namespace winrt::Plenact::implementation
             auto const& list = board.lists[listIndex];
             bool isTodayList = std::find(todayTitles.begin(), todayTitles.end(), list.title)
                 != todayTitles.end();
-            bool isDefaultTodayList = isTodayList && list.title != L"Today";
+            bool isDefaultTodayList = isTodayList && list.title != todayTitles[0];
             auto weekday = std::find(weekdayTitles.begin(), weekdayTitles.end(), list.title);
             bool isWeekdayList = weekday != weekdayTitles.end();
             bool isVisible = todayView ? isTodayList
@@ -1052,7 +1109,7 @@ namespace winrt::Plenact::implementation
                     : weekView ? L"Cards for this weekday"
                     : isDefaultTodayList ? L"A permanent Today List"
                     : L"Right-click to rename this List"));
-            if (!weekView && !isDefaultTodayList) {
+            if (!weekView && !isDefaultTodayList && !isWeekdayList) {
                 MenuFlyout listMenu;
                 MenuFlyoutItem renameListItem;
                 renameListItem.Text(L"Rename List...");
@@ -1081,7 +1138,7 @@ namespace winrt::Plenact::implementation
             StackPanel titleContent;
             titleContent.Spacing(2);
             titleContent.Children().Append(heading(list.title, 15));
-            if (weekView && isWeekdayList) {
+            if ((weekView || todayView) && isWeekdayList) {
                 auto dayIndex = static_cast<std::size_t>(weekday - weekdayTitles.begin());
                 auto dayDate = dateOffset(today, -daysFromWeekStart + static_cast<int>(dayIndex));
                 auto dateLabel = label(dayDate, 11);
@@ -1332,6 +1389,13 @@ namespace winrt::Plenact::implementation
             auto boardId = currentBoard().id;
             auto sourceListId = list.id;
             auto cardId = card.id;
+            MenuFlyoutItem deleteItem;
+            deleteItem.Text(L"Delete Card...");
+            deleteItem.Click([this, boardId, sourceListId, cardId](auto const&, RoutedEventArgs const&) {
+                deleteCard(boardId, sourceListId, cardId);
+            });
+            moveMenu.Items().Append(deleteItem);
+            moveMenu.Items().Append(MenuFlyoutSeparator());
             for (auto const& targetList : currentBoard().lists) {
                 if (targetList.id == sourceListId) {
                     continue;

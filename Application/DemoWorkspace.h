@@ -48,6 +48,7 @@ namespace demo
         std::vector<List> lists;
         std::wstring id;
         bool followsCurrentWeek{};
+        bool todayUsesWeekday{};
     };
 
     struct ActivityEntry
@@ -73,6 +74,10 @@ namespace demo
     bool ensureDemoBoards(Workspace& workspace);
     std::vector<std::wstring> todayListTitles();
     bool ensureTodayLists(Board& board);
+    std::wstring currentDayTitle(SYSTEMTIME date);
+    bool ensureCurrentDayList(Board& board, SYSTEMTIME date);
+    std::wstring deleteCard(Board& board, std::wstring const& listId,
+                            std::wstring const& cardId);
     SYSTEMTIME calendarDayOffset(SYSTEMTIME date, int days);
     std::wstring currentWeekTitle(SYSTEMTIME date);
     bool updateWeekBoardTitles(Workspace& workspace, SYSTEMTIME date);

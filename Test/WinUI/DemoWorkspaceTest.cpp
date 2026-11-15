@@ -146,6 +146,62 @@ int wmain(int argc, wchar_t** argv)
                 "Weekday migration must preserve existing user Lists and Cards.");
 
         demo::Workspace sampleBoards{demoBoard.id, {demoBoard}};
+        auto sharedDayBoard = demoBoard;
+        auto const sundayId = sharedDayBoard.lists[11].id;
+        auto const sundayFirstCard = sharedDayBoard.lists[11].cards[0].id;
+        require(demo::ensureCurrentDayList(sharedDayBoard, calendarDate(2026, 11, 15))
+                    && sharedDayBoard.todayUsesWeekday
+                    && sharedDayBoard.lists.size() == 11
+                    && demo::currentDayTitle(calendarDate(2026, 11, 15)) == L"Sunday",
+                "Today must use the actual local weekday and migrate the old Today List.");
+        auto dayIndex = [&sharedDayBoard](std::wstring const& title) {
+            auto found = std::find_if(sharedDayBoard.lists.begin(), sharedDayBoard.lists.end(),
+                [&title](auto const& value) { return value.title == title; });
+            require(found != sharedDayBoard.lists.end(), "The shared weekday List must exist.");
+            return static_cast<std::size_t>(found - sharedDayBoard.lists.begin());
+        };
+        auto sundayIndex = dayIndex(L"Sunday");
+        require(sharedDayBoard.lists[sundayIndex].id == sundayId
+                    && sharedDayBoard.lists[sundayIndex].cards.size() == 4
+                    && sharedDayBoard.lists[sundayIndex].cards.front().id == sundayFirstCard
+                    && sharedDayBoard.lists[sundayIndex].cards.back().id == card.id
+                    && sharedDayBoard.lists[sundayIndex].cards.back().checklists.size()
+                        == card.checklists.size()
+                    && !demo::ensureCurrentDayList(sharedDayBoard, calendarDate(2026, 11, 15)),
+                "Migration must append old Today Cards in order without copying or replacing "
+                "weekday identities and details.");
+        auto addedDayCard = demo::createCard(L"Shared addition", L"Visible in both views.");
+        auto addedDayCardId = addedDayCard.id;
+        sharedDayBoard.lists[sundayIndex].cards.push_back(std::move(addedDayCard));
+        require(demo::moveCard(sharedDayBoard, sundayIndex, 4, sundayIndex, 0)
+                    && sharedDayBoard.lists[sundayIndex].cards.front().id == addedDayCardId,
+                "The shared List must support additions and persistent Card ordering.");
+        require(demo::deleteCard(sharedDayBoard, sundayId, addedDayCardId) == L"Shared addition"
+                    && sharedDayBoard.lists[sundayIndex].cards.size() == 4
+                    && sharedDayBoard.lists[sundayIndex].cards.front().id == sundayFirstCard,
+                "Deleting a shared Card must preserve the remaining Card order.");
+        requireFailure([&] { demo::deleteCard(sharedDayBoard, sundayId, addedDayCardId); },
+                       "Deleting a missing Card must fail.");
+        requireFailure([&] { demo::deleteCard(sharedDayBoard, L"missing-list", card.id); },
+                       "Deleting from a missing List must fail.");
+        demo::Workspace sharedDayWorkspace{sharedDayBoard.id, {sharedDayBoard}};
+        auto sharedDayJson = demo::serializeWorkspaceStore(sharedDayWorkspace);
+        auto sharedReload = demo::parseWorkspaceStore(sharedDayJson);
+        require(sharedReload.boards[0].todayUsesWeekday
+                    && !demo::ensureCurrentDayList(sharedReload.boards[0], calendarDate(2026, 11, 15))
+                    && demo::serializeWorkspaceStore(sharedReload) == sharedDayJson,
+                "Shared weekday membership, migration, deletion, and ordering must survive reload.");
+        require(!demo::ensureCurrentDayList(sharedDayBoard, calendarDate(2026, 11, 16))
+                    && demo::currentDayTitle(calendarDate(2026, 11, 16)) == L"Monday"
+                    && sharedDayBoard.lists[dayIndex(L"Monday")].cards.size() == 3
+                    && sharedDayBoard.lists[sundayIndex].cards.size() == 4,
+                "Day rollover must change the viewed weekday without carrying Sunday Cards to Monday.");
+        auto emptyDayBoard = demo::createBoard(L"New shared Board");
+        require(demo::ensureCurrentDayList(emptyDayBoard, calendarDate(2026, 11, 15))
+                    && emptyDayBoard.lists.size() == 1 && emptyDayBoard.lists[0].title == L"Sunday"
+                    && demo::ensureCurrentDayList(emptyDayBoard, calendarDate(2026, 11, 16))
+                    && emptyDayBoard.lists.size() == 2 && emptyDayBoard.lists[1].title == L"Monday",
+                "Boards missing a current weekday must receive an empty shared List on each new day.");
         auto todayBoard = board;
         auto existingQueue = demo::createList(L"In the Queue");
         existingQueue.cards.push_back(demo::createCard(L"Keep this idea", L"My existing Notes."));

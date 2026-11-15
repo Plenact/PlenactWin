@@ -8,11 +8,17 @@ Select a Board from the upper-right Board picker or the header menu. Create and 
 and rename Lists, and create or edit Cards and their Notes. Drag List headers to reorder Lists and
 drag Cards within or between Lists shown together. Use a Card's context menu to move it to a List in
 another tab. Changes are saved locally and restored when the app is reopened. Today shows the
-selected Board's List named Today, when present, followed by On the Table, In the Queue, and
+selected Board's current weekday List (the same List shown in Week), followed by On the Table, In the Queue, and
 Scheduled. These three permanent Lists are added empty to every existing and new Board, preserving
 any same-named Lists and their Cards. They cannot be renamed and are hidden from Plans, which shows
 the Board's other non-weekday Lists. Cards remain editable and movable between Lists.
 Scheduled is a holding List; placing a Card there does not assign dates or create reminders.
+The former Today List is migrated once: its Cards are appended to the current weekday in their
+existing order, preserving IDs and details, and the empty old List is removed. Additions, edits,
+drag reordering, and confirmed Card deletion share the same saved data in Today and Week.
+Right-click a Card for Delete Card; deletion cannot be undone and Cancel is the default.
+The current weekday refreshes within a minute of a local day change; Cards stay on their original
+weekday. Missing current-day Lists are created empty on existing and new Boards.
 Week shows the selected Board's seven weekday Lists and sample Cards in order. Change the week
 start between Sunday and Monday from System > Settings in the header menu; the preference is saved locally.
 Older workspaces receive missing sample weekday Lists on the Synthetic demo Board only; custom

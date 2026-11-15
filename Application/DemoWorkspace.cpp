@@ -444,6 +444,9 @@ demo::Workspace demo::parseWorkspaceStore(std::string const& json)
         if (boardObject.HasKey(L"follows_current_week")) {
             board.followsCurrentWeek = boardObject.GetNamedBoolean(L"follows_current_week");
         }
+        if (boardObject.HasKey(L"today_uses_weekday")) {
+            board.todayUsesWeekday = boardObject.GetNamedBoolean(L"today_uses_weekday");
+        }
         for (auto const& listValue : boardObject.GetNamedArray(L"lists")) {
             auto listObject = listValue.GetObject();
             List list{text(listObject, L"id"), text(listObject, L"title"), {}};
@@ -484,6 +487,8 @@ std::string demo::serializeWorkspaceStore(Workspace const& workspace)
         setString(boardObject, L"title", board.title);
         boardObject.SetNamedValue(L"follows_current_week",
                                  JsonValue::CreateBooleanValue(board.followsCurrentWeek));
+        boardObject.SetNamedValue(L"today_uses_weekday",
+                                 JsonValue::CreateBooleanValue(board.todayUsesWeekday));
 
         JsonArray lists;
         for (auto const& list : board.lists) {
@@ -710,6 +715,57 @@ bool demo::ensureTodayLists(Board& board)
         }
     }
     return changed;
+}
+
+std::wstring demo::currentDayTitle(SYSTEMTIME date)
+{
+    auto const day = calendarDayOffset(date, 0);
+    return weekDayTitles(true).at(day.wDayOfWeek);
+}
+
+bool demo::ensureCurrentDayList(Board& board, SYSTEMTIME date)
+{
+    auto const title = currentDayTitle(date);
+    auto found = std::find_if(board.lists.begin(), board.lists.end(),
+        [&title](auto const& list) { return list.title == title; });
+    bool changed = false;
+    if (found == board.lists.end()) {
+        board.lists.push_back(createList(title));
+        found = std::prev(board.lists.end());
+        changed = true;
+    }
+    if (!board.todayUsesWeekday) {
+        for (auto& list : board.lists) {
+            if (list.title == L"Today") {
+                found->cards.insert(found->cards.end(),
+                    std::make_move_iterator(list.cards.begin()),
+                    std::make_move_iterator(list.cards.end()));
+            }
+        }
+        board.lists.erase(std::remove_if(board.lists.begin(), board.lists.end(),
+            [](auto const& list) { return list.title == L"Today"; }), board.lists.end());
+        board.todayUsesWeekday = true;
+        changed = true;
+    }
+    return changed;
+}
+
+std::wstring demo::deleteCard(Board& board, std::wstring const& listId,
+                              std::wstring const& cardId)
+{
+    auto list = std::find_if(board.lists.begin(), board.lists.end(),
+        [&listId](auto const& value) { return value.id == listId; });
+    if (list == board.lists.end()) {
+        throw std::out_of_range("The List could not be found.");
+    }
+    auto card = std::find_if(list->cards.begin(), list->cards.end(),
+        [&cardId](auto const& value) { return value.id == cardId; });
+    if (card == list->cards.end()) {
+        throw std::out_of_range("The Card could not be found.");
+    }
+    auto title = card->title;
+    list->cards.erase(card);
+    return title;
 }
 
 bool demo::ensureDemoWeekLists(Board& board)

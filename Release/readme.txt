@@ -32,7 +32,7 @@ List headers to reorder Lists and Cards within or between visible Lists. Use a
 Card's context menu to move it to a List in another tab. Changes are
 saved locally at %LOCALAPPDATA%\Plenact\workspace.json and are not synchronized.
 The checked-in synthetic fixture is not modified. The demo does not access a
-website or service. Today shows the selected Board's Today List, when present,
+website or service. Today shares the selected Board's current weekday List with Week,
 followed by On the Table, In the Queue, and Scheduled. These three permanent
 Lists are added empty to every existing and new Board without changing existing
 Cards or same-named Lists. They cannot be renamed and are hidden from Plans.
@@ -40,3 +40,9 @@ Scheduled does not assign dates or create reminders. Week shows
 the Board's seven weekday Lists and sample Cards. Older workspaces are updated
 additively on the Synthetic demo Board; custom Boards receive only the permanent
 Today Lists, preserving their existing content.
+The former Today List's Cards are appended once to the current weekday, retaining
+their order and details; the empty old List is removed. Adding, editing, dragging,
+and deleting Cards updates the same List in both views. Right-click a Card for
+confirmed deletion; Cancel is the default and deletion cannot be undone.
+Today refreshes within a minute of a local day change without moving existing
+weekday Cards. Missing current-day Lists are created empty.

@@ -51,6 +51,7 @@ namespace winrt::Plenact::implementation
         WorkspaceView m_currentView = WorkspaceView::Plans;
         bool m_loaded = false;
         std::wstring_view m_displayedSlogan;
+        std::wstring m_displayedDate;
         winrt::Microsoft::UI::Dispatching::DispatcherQueueTimer m_sloganTimer{nullptr};
         void updateSlogan();
         void updateWeekTitle();
@@ -97,6 +98,8 @@ namespace winrt::Plenact::implementation
         void createList();
         void renameList(std::wstring const& listId);
         void createCard(std::wstring const& listId);
+        void deleteCard(std::wstring const& boardId, std::wstring const& listId,
+                        std::wstring const& cardId);
         void editCard(std::wstring const& boardId, std::wstring const& listId,
                       std::wstring const& cardId);
         void showBoard();
