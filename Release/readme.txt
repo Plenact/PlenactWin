@@ -5,6 +5,7 @@ application, its runtime, and the synthetic demo workspace. It extracts them
 to a temporary folder while running and removes that folder after exit.
 The executable uses the Plenact coral, ivory, and plum icon.
 The running window uses it in the title bar and taskbar as well.
+The header menu shows the current board, demo status, usage help, and an Exit command.
 
 To rebuild, run Build.bat from this repository. It replaces Plenact.exe and
 BuildReport.txt. The build requires the Visual Studio C++ and Windows App SDK

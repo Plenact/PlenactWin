@@ -14,6 +14,12 @@ namespace winrt::Plenact::implementation
                          winrt::Microsoft::UI::Xaml::RoutedEventArgs const&);
         void Board_SizeChanged(winrt::Windows::Foundation::IInspectable const&,
                                winrt::Microsoft::UI::Xaml::SizeChangedEventArgs const&);
+        void Exit_Click(winrt::Windows::Foundation::IInspectable const&,
+                        winrt::Microsoft::UI::Xaml::RoutedEventArgs const&);
+        void ShowSystemStatus_Click(winrt::Windows::Foundation::IInspectable const&,
+                                    winrt::Microsoft::UI::Xaml::RoutedEventArgs const&);
+        void ShowDemoHelp_Click(winrt::Windows::Foundation::IInspectable const&,
+                                winrt::Microsoft::UI::Xaml::RoutedEventArgs const&);
 
     private:
         demo::Board m_board;

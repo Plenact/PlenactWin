@@ -132,6 +132,8 @@ namespace winrt::Plenact::implementation
         }
         m_loaded = true;
         try {
+            ExtendsContentIntoTitleBar(true);
+            SetTitleBar(TitleBar());
             updateSlogan();
             auto const dispatcher =
                 Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread();
@@ -148,6 +150,36 @@ namespace winrt::Plenact::implementation
             BoardColumns().Children().Clear();
             BoardColumns().Children().Append(label(std::wstring(to_hstring(error.what()))));
         }
+    }
+
+    void MainWindow::Exit_Click(Windows::Foundation::IInspectable const&, RoutedEventArgs const&)
+    {
+        Application::Current().Exit();
+    }
+
+    void MainWindow::ShowSystemStatus_Click(Windows::Foundation::IInspectable const&,
+                                           RoutedEventArgs const&)
+    {
+        ContentDialog dialog;
+        dialog.XamlRoot(Root().XamlRoot());
+        dialog.Title(box_value(L"System status"));
+        dialog.Content(label(L"Plenact is a local demo with synthetic sample content. "
+                             L"Changes are session-only; nothing is saved or synchronized."));
+        dialog.CloseButtonText(L"Close");
+        dialog.ShowAsync();
+    }
+
+    void MainWindow::ShowDemoHelp_Click(Windows::Foundation::IInspectable const&,
+                                       RoutedEventArgs const&)
+    {
+        ContentDialog dialog;
+        dialog.XamlRoot(Root().XamlRoot());
+        dialog.Title(box_value(L"How to use this demo"));
+        dialog.Content(label(L"Drag List headers to reorder Lists. Drag Cards within or between "
+                             L"Lists. Select a Card to view its read-only details. Changes reset "
+                             L"when Plenact closes."));
+        dialog.CloseButtonText(L"Close");
+        dialog.ShowAsync();
     }
 
     void MainWindow::updateSlogan()
