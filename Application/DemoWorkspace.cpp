@@ -5,11 +5,21 @@
 #include <winrt/Windows.Data.Json.h>
 
 #include <algorithm>
+#include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <objbase.h>
+#include <optional>
 #include <stdexcept>
+#include <system_error>
 #include <unordered_map>
 #include <unordered_set>
+#include <utility>
+#include <windows.h>
+
+#ifdef GetObject
+#undef GetObject
+#endif
 
 using namespace winrt;
 using namespace Windows::Data::Json;
@@ -168,6 +178,126 @@ namespace
         }
         return found->second;
     }
+
+    void setString(JsonObject const& object, wchar_t const* key, std::wstring const& value)
+    {
+        object.SetNamedValue(key, JsonValue::CreateStringValue(value));
+    }
+
+    JsonArray stringArray(std::vector<std::wstring> const& values)
+    {
+        JsonArray result;
+        for (auto const& value : values) {
+            result.Append(JsonValue::CreateStringValue(value));
+        }
+        return result;
+    }
+
+    std::vector<std::wstring> readStringArray(JsonArray const& values)
+    {
+        std::vector<std::wstring> result;
+        result.reserve(values.Size());
+        for (auto const& value : values) {
+            result.emplace_back(value.GetString());
+        }
+        return result;
+    }
+
+    void validateWorkspace(demo::Workspace const& workspace)
+    {
+        if (workspace.boards.empty()) {
+            throw std::runtime_error("The local workspace must contain at least one Board.");
+        }
+
+        std::unordered_set<std::wstring> ids;
+        bool selectedBoardFound = false;
+        for (auto const& board : workspace.boards) {
+            if (board.id.empty() || board.title.empty() || !ids.insert(board.id).second) {
+                throw std::runtime_error("The local workspace contains an invalid Board.");
+            }
+            selectedBoardFound = selectedBoardFound || board.id == workspace.selectedBoardId;
+            for (auto const& list : board.lists) {
+                if (list.id.empty() || list.title.empty() || !ids.insert(list.id).second) {
+                    throw std::runtime_error("The local workspace contains an invalid List.");
+                }
+                for (auto const& card : list.cards) {
+                    if (card.id.empty() || card.title.empty() || !ids.insert(card.id).second) {
+                        throw std::runtime_error("The local workspace contains an invalid Card.");
+                    }
+                }
+            }
+        }
+        for (auto const& entry : workspace.activity) {
+            if (entry.id.empty() || entry.timestamp.empty() || entry.description.empty()
+                || !ids.insert(entry.id).second) {
+                throw std::runtime_error("The local workspace contains an invalid Activity entry.");
+            }
+        }
+        if (!selectedBoardFound) {
+            throw std::runtime_error("The selected Board is missing from the local workspace.");
+        }
+    }
+
+    JsonObject serializeCard(demo::Card const& card)
+    {
+        JsonObject result;
+        setString(result, L"id", card.id);
+        setString(result, L"title", card.title);
+        setString(result, L"notes", card.description);
+        setString(result, L"location", card.location);
+        setString(result, L"start", card.start);
+        setString(result, L"due", card.due);
+        result.SetNamedValue(L"labels", stringArray(card.labels));
+
+        JsonArray checklists;
+        for (auto const& checklist : card.checklists) {
+            JsonObject checklistObject;
+            setString(checklistObject, L"title", checklist.title);
+            JsonArray items;
+            for (auto const& item : checklist.items) {
+                JsonObject itemObject;
+                setString(itemObject, L"title", item.title);
+                setString(itemObject, L"kind", item.kind);
+                itemObject.SetNamedValue(L"completed",
+                                         JsonValue::CreateBooleanValue(item.completed));
+                items.Append(itemObject);
+            }
+            checklistObject.SetNamedValue(L"items", items);
+            checklists.Append(checklistObject);
+        }
+        result.SetNamedValue(L"checklists", checklists);
+        return result;
+    }
+
+    demo::Card parseStoredCard(JsonObject const& object)
+    {
+        demo::Card result{text(object, L"id"), text(object, L"title"), text(object, L"notes"),
+                          text(object, L"location"), text(object, L"start"), text(object, L"due"),
+                          readStringArray(object.GetNamedArray(L"labels")), {}};
+        for (auto const& checklistValue : object.GetNamedArray(L"checklists")) {
+            auto checklistObject = checklistValue.GetObject();
+            demo::Checklist checklist{text(checklistObject, L"title"), {}};
+            for (auto const& itemValue : checklistObject.GetNamedArray(L"items")) {
+                auto item = itemValue.GetObject();
+                checklist.items.push_back({text(item, L"title"), text(item, L"kind"),
+                                           item.GetNamedBoolean(L"completed")});
+            }
+            result.checklists.push_back(std::move(checklist));
+        }
+        return result;
+    }
+
+    std::optional<std::wstring> scheduledDate(std::wstring const& value)
+    {
+        if (value.empty() || value.size() < 10 || value[4] != L'-') {
+            return std::nullopt;
+        }
+        auto date = value.substr(0, 10);
+        if (!validDate(date)) {
+            throw std::runtime_error("The local workspace contains an invalid Card date.");
+        }
+        return date;
+    }
 }
 
 demo::Board demo::loadWorkspace(std::wstring const& path)
@@ -216,7 +346,7 @@ demo::Board demo::parseWorkspace(std::string const& json)
         throw std::runtime_error("The Synthetic board was not found in the demo workspace.");
     }
 
-    Board board{text(boardPayload, L"title"), {}};
+    Board board{text(boardPayload, L"title"), {}, boardId};
     for (auto const& listId : references(boardPayload.GetNamedArray(L"list_ids"))) {
         auto const& listPayload = resolve(lists, listId);
         if (text(listPayload, L"collection_id") != boardId
@@ -264,6 +394,283 @@ demo::Board demo::parseWorkspace(std::string const& json)
     return board;
 }
 
+demo::Workspace demo::loadOrCreateWorkspace(std::wstring const& path, Board initialBoard)
+{
+    std::error_code error;
+    bool exists = std::filesystem::exists(std::filesystem::path(path), error);
+    if (error) {
+        throw std::filesystem::filesystem_error(
+            "Could not inspect the local workspace file.", std::filesystem::path(path), error);
+    }
+    if (exists) {
+        return loadWorkspaceStore(path);
+    }
+
+    Workspace workspace{initialBoard.id, {std::move(initialBoard)}};
+    saveWorkspaceStore(path, workspace);
+    return workspace;
+}
+
+demo::Workspace demo::loadWorkspaceStore(std::wstring const& path)
+{
+    std::ifstream file(std::filesystem::path(path), std::ios::binary);
+    if (!file) {
+        throw std::runtime_error("Could not open the local workspace file.");
+    }
+    std::string json{std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
+    if (file.bad()) {
+        throw std::runtime_error("Could not read the local workspace file.");
+    }
+    return parseWorkspaceStore(json);
+}
+
+demo::Workspace demo::parseWorkspaceStore(std::string const& json)
+{
+    auto root = JsonObject::Parse(to_hstring(json));
+    if (root.GetNamedNumber(L"store_version") != 1) {
+        throw std::runtime_error("The local workspace uses an unsupported format version.");
+    }
+
+    Workspace result{text(root, L"selected_board_id"), {}, {}, false};
+    if (root.HasKey(L"week_starts_on_sunday")) {
+        result.weekStartsOnSunday = root.GetNamedBoolean(L"week_starts_on_sunday");
+    }
+    for (auto const& boardValue : root.GetNamedArray(L"boards")) {
+        auto boardObject = boardValue.GetObject();
+        Board board{text(boardObject, L"title"), {}, text(boardObject, L"id")};
+        for (auto const& listValue : boardObject.GetNamedArray(L"lists")) {
+            auto listObject = listValue.GetObject();
+            List list{text(listObject, L"id"), text(listObject, L"title"), {}};
+            for (auto const& cardValue : listObject.GetNamedArray(L"cards")) {
+                list.cards.push_back(parseStoredCard(cardValue.GetObject()));
+            }
+            board.lists.push_back(std::move(list));
+        }
+        result.boards.push_back(std::move(board));
+    }
+    if (root.HasKey(L"activity")) {
+        for (auto const& activityValue : root.GetNamedArray(L"activity")) {
+            auto activityObject = activityValue.GetObject();
+            result.activity.push_back({text(activityObject, L"id"),
+                                       text(activityObject, L"timestamp"),
+                                       text(activityObject, L"description")});
+        }
+    }
+    validateWorkspace(result);
+    return result;
+}
+
+std::string demo::serializeWorkspaceStore(Workspace const& workspace)
+{
+    validateWorkspace(workspace);
+    JsonObject root;
+    root.SetNamedValue(L"store_version", JsonValue::CreateNumberValue(1));
+    setString(root, L"selected_board_id", workspace.selectedBoardId);
+    root.SetNamedValue(L"week_starts_on_sunday",
+                       JsonValue::CreateBooleanValue(workspace.weekStartsOnSunday));
+
+    JsonArray boards;
+    for (auto const& board : workspace.boards) {
+        JsonObject boardObject;
+        setString(boardObject, L"id", board.id);
+        setString(boardObject, L"title", board.title);
+
+        JsonArray lists;
+        for (auto const& list : board.lists) {
+            JsonObject listObject;
+            setString(listObject, L"id", list.id);
+            setString(listObject, L"title", list.title);
+            JsonArray cards;
+            for (auto const& card : list.cards) {
+                cards.Append(serializeCard(card));
+            }
+            listObject.SetNamedValue(L"cards", cards);
+            lists.Append(listObject);
+        }
+        boardObject.SetNamedValue(L"lists", lists);
+        boards.Append(boardObject);
+    }
+    root.SetNamedValue(L"boards", boards);
+
+    JsonArray activity;
+    for (auto const& entry : workspace.activity) {
+        JsonObject activityObject;
+        setString(activityObject, L"id", entry.id);
+        setString(activityObject, L"timestamp", entry.timestamp);
+        setString(activityObject, L"description", entry.description);
+        activity.Append(activityObject);
+    }
+    root.SetNamedValue(L"activity", activity);
+    return to_string(root.Stringify());
+}
+
+void demo::saveWorkspaceStore(std::wstring const& path, Workspace const& workspace)
+{
+    auto const destination = std::filesystem::path(path);
+    auto const parent = destination.parent_path();
+    if (!parent.empty()) {
+        std::error_code error;
+        std::filesystem::create_directories(parent, error);
+        if (error) {
+            throw std::filesystem::filesystem_error(
+                "Could not create the local workspace directory.", parent, error);
+        }
+    }
+
+    auto temporary = destination;
+    temporary += L"." + createId() + L".tmp";
+    auto const json = serializeWorkspaceStore(workspace);
+    std::ofstream file(temporary, std::ios::binary | std::ios::trunc);
+    if (!file) {
+        throw std::runtime_error("Could not create a temporary local workspace file.");
+    }
+    file.write(json.data(), static_cast<std::streamsize>(json.size()));
+    file.flush();
+    if (!file) {
+        throw std::runtime_error("Could not write the local workspace file.");
+    }
+    file.close();
+    if (!file) {
+        throw std::runtime_error("Could not finish writing the local workspace file.");
+    }
+
+    if (!MoveFileExW(temporary.c_str(), destination.c_str(),
+                     MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
+        throw std::system_error(static_cast<int>(GetLastError()), std::system_category(),
+                                "Could not replace the local workspace file.");
+    }
+}
+
+bool demo::cardScheduledBetween(Card const& card, std::wstring const& firstDate,
+                                std::wstring const& lastDate)
+{
+    if (!validDate(firstDate) || !validDate(lastDate) || firstDate > lastDate) {
+        throw std::invalid_argument("Invalid schedule date range.");
+    }
+    auto start = scheduledDate(card.start);
+    auto due = scheduledDate(card.due);
+    if (start && due) {
+        return *start <= lastDate && *due >= firstDate;
+    }
+    auto const& date = start ? start : due;
+    return date && *date >= firstDate && *date <= lastDate;
+}
+
+bool demo::isValidCalendarDate(std::wstring const& value)
+{
+    return validDate(value);
+}
+
+std::wstring demo::createId()
+{
+    GUID id{};
+    if (FAILED(CoCreateGuid(&id))) {
+        throw std::runtime_error("Could not create a local workspace record ID.");
+    }
+    wchar_t textValue[40]{};
+    if (StringFromGUID2(id, textValue, static_cast<int>(std::size(textValue))) == 0) {
+        throw std::runtime_error("Could not format a local workspace record ID.");
+    }
+    return textValue;
+}
+
+demo::Board demo::createBoard(std::wstring title)
+{
+    return {std::move(title), {}, createId()};
+}
+
+demo::List demo::createList(std::wstring title)
+{
+    return {createId(), std::move(title), {}};
+}
+
+demo::Card demo::createCard(std::wstring title, std::wstring notes)
+{
+    return {createId(), std::move(title), std::move(notes), {}, {}, {}, {}, {}};
+}
+
+std::vector<std::wstring> demo::weekDayTitles(bool weekStartsOnSunday)
+{
+    if (weekStartsOnSunday) {
+        return {L"Sunday", L"Monday", L"Tuesday", L"Wednesday", L"Thursday", L"Friday", L"Saturday"};
+    }
+    return {L"Monday", L"Tuesday", L"Wednesday", L"Thursday", L"Friday", L"Saturday", L"Sunday"};
+}
+
+bool demo::ensureDemoWeekLists(Board& board)
+{
+    std::vector<List> samples{
+        {L"demo-day-monday", L"Monday", {
+            {L"demo-day-monday-1", L"Choose a focus for the week", L"Pick a few things that matter most.",
+             L"", L"", L"", {L"Planning"}, {}},
+            {L"demo-day-monday-2", L"Make progress on one priority", L"Give the most important task a clear first step.",
+             L"", L"", L"", {}, {}},
+            {L"demo-day-monday-3", L"Reset the workspace", L"Leave tomorrow a little easier to begin.",
+             L"", L"", L"", {}, {}}
+        }},
+        {L"demo-day-tuesday", L"Tuesday", {
+            {L"demo-day-tuesday-1", L"Check today's plan", L"Adjust the day to match what matters now.",
+             L"", L"", L"", {}, {}},
+            {L"demo-day-tuesday-2", L"Try one creative step", L"Make a little room to explore an idea.",
+             L"", L"", L"", {L"Personal"}, {}},
+            {L"demo-day-tuesday-3", L"Take a proper break", L"Step away and return with a bit more space.",
+             L"", L"", L"", {}, {}}
+        }},
+        {L"demo-day-wednesday", L"Wednesday", {
+            {L"demo-day-wednesday-1", L"Pause for a midweek check-in", L"Notice what's working and what can wait.",
+             L"", L"", L"", {L"Planning"}, {}},
+            {L"demo-day-wednesday-2", L"Clear a small task", L"Choose one finishable item and close the loop.",
+             L"", L"", L"", {}, {}},
+            {L"demo-day-wednesday-3", L"Get outside for a walk", L"Make room for fresh air between plans.",
+             L"", L"", L"", {}, {}}
+        }},
+        {L"demo-day-thursday", L"Thursday", {
+            {L"demo-day-thursday-1", L"Make room for deep work", L"Protect a calm block for focused progress.",
+             L"", L"", L"", {}, {}},
+            {L"demo-day-thursday-2", L"Handle one lingering task", L"Keep the next step small and clear.",
+             L"", L"", L"", {}, {}},
+            {L"demo-day-thursday-3", L"Leave space for creativity", L"Follow a thought without rushing it.",
+             L"", L"", L"", {L"Personal"}, {}}
+        }},
+        {L"demo-day-friday", L"Friday", {
+            {L"demo-day-friday-1", L"Close the loop on priorities", L"Finish, reschedule, or consciously set aside each item.",
+             L"", L"", L"", {L"Planning"}, {}},
+            {L"demo-day-friday-2", L"Capture what worked", L"Save a note that will help next week.",
+             L"", L"", L"", {}, {}},
+            {L"demo-day-friday-3", L"Choose a restful weekend plan", L"Keep the plan gentle and flexible.",
+             L"", L"", L"", {}, {}}
+        }},
+        {L"demo-day-saturday", L"Saturday", {
+            {L"demo-day-saturday-1", L"Start with a slower morning", L"Let the day begin without a rush.",
+             L"", L"", L"", {}, {}},
+            {L"demo-day-saturday-2", L"Spend a little time outdoors", L"Choose a nearby place that feels easy.",
+             L"", L"", L"", {}, {}},
+            {L"demo-day-saturday-3", L"Make time for people", L"Reach out or enjoy an unhurried visit.",
+             L"", L"", L"", {L"Personal"}, {}}
+        }},
+        {L"demo-day-sunday", L"Sunday", {
+            {L"demo-day-sunday-1", L"Review the week gently", L"Notice progress without turning it into a score.",
+             L"", L"", L"", {L"Planning"}, {}},
+            {L"demo-day-sunday-2", L"Prepare one thing for Monday", L"Make the next beginning a little easier.",
+             L"", L"", L"", {}, {}},
+            {L"demo-day-sunday-3", L"Rest without a checklist", L"Leave room for whatever helps you recharge.",
+             L"", L"", L"", {}, {}}
+        }}
+    };
+    bool changed = false;
+    for (auto& sample : samples) {
+        auto existing = std::find_if(board.lists.begin(), board.lists.end(),
+            [&sample](auto const& list) {
+                return list.id == sample.id || list.title == sample.title;
+            });
+        if (existing == board.lists.end()) {
+            board.lists.push_back(std::move(sample));
+            changed = true;
+        }
+    }
+    return changed;
+}
+
 demo::Board demo::makeDemoBoard(Board board)
 {
     board.lists.push_back({L"demo-next", L"Next up", {
@@ -303,6 +710,7 @@ demo::Board demo::makeDemoBoard(Board board)
         {L"demo-later-2", L"Gather favorite photos", L"Collect a few moments worth remembering.",
          L"", L"", L"", {}, {}}
     }});
+    ensureDemoWeekLists(board);
     return board;
 }
 

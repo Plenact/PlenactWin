@@ -41,11 +41,41 @@ namespace demo
     {
         std::wstring title;
         std::vector<List> lists;
+        std::wstring id;
+    };
+
+    struct ActivityEntry
+    {
+        std::wstring id;
+        std::wstring timestamp;
+        std::wstring description;
+    };
+
+    struct Workspace
+    {
+        std::wstring selectedBoardId;
+        std::vector<Board> boards;
+        std::vector<ActivityEntry> activity;
+        bool weekStartsOnSunday{};
     };
 
     Board loadWorkspace(std::wstring const& path);
     Board parseWorkspace(std::string const& json);
     Board makeDemoBoard(Board board);
+    bool ensureDemoWeekLists(Board& board);
+    std::vector<std::wstring> weekDayTitles(bool weekStartsOnSunday);
+    Workspace loadOrCreateWorkspace(std::wstring const& path, Board initialBoard);
+    Workspace loadWorkspaceStore(std::wstring const& path);
+    Workspace parseWorkspaceStore(std::string const& json);
+    std::string serializeWorkspaceStore(Workspace const& workspace);
+    void saveWorkspaceStore(std::wstring const& path, Workspace const& workspace);
+    bool isValidCalendarDate(std::wstring const& value);
+    bool cardScheduledBetween(Card const& card, std::wstring const& firstDate,
+                              std::wstring const& lastDate);
+    std::wstring createId();
+    Board createBoard(std::wstring title);
+    List createList(std::wstring title);
+    Card createCard(std::wstring title, std::wstring notes);
     bool moveCard(Board& board, std::size_t sourceList, std::size_t sourceCard,
                   std::size_t targetList, std::size_t insertionIndex);
     bool moveList(Board& board, std::size_t sourceList, std::size_t insertionIndex);

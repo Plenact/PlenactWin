@@ -3,6 +3,7 @@
 #include "MainWindow.g.h"
 #include "DemoWorkspace.h"
 #include <winrt/Microsoft.UI.Dispatching.h>
+#include <functional>
 #include <optional>
 #include <string_view>
 
@@ -20,9 +21,30 @@ namespace winrt::Plenact::implementation
                                     winrt::Microsoft::UI::Xaml::RoutedEventArgs const&);
         void ShowDemoHelp_Click(winrt::Windows::Foundation::IInspectable const&,
                                 winrt::Microsoft::UI::Xaml::RoutedEventArgs const&);
+        void WeekStartsMonday_Click(winrt::Windows::Foundation::IInspectable const&,
+                                    winrt::Microsoft::UI::Xaml::RoutedEventArgs const&);
+        void WeekStartsSunday_Click(winrt::Windows::Foundation::IInspectable const&,
+                                    winrt::Microsoft::UI::Xaml::RoutedEventArgs const&);
+        void Today_Click(winrt::Windows::Foundation::IInspectable const&,
+                         winrt::Microsoft::UI::Xaml::RoutedEventArgs const&);
+        void Week_Click(winrt::Windows::Foundation::IInspectable const&,
+                        winrt::Microsoft::UI::Xaml::RoutedEventArgs const&);
+        void Plans_Click(winrt::Windows::Foundation::IInspectable const&,
+                         winrt::Microsoft::UI::Xaml::RoutedEventArgs const&);
+        void Activity_Click(winrt::Windows::Foundation::IInspectable const&,
+                            winrt::Microsoft::UI::Xaml::RoutedEventArgs const&);
 
     private:
-        demo::Board m_board;
+        enum class WorkspaceView
+        {
+            Today,
+            Week,
+            Plans,
+            Activity
+        };
+        demo::Workspace m_workspace;
+        std::wstring m_workspacePath;
+        WorkspaceView m_currentView = WorkspaceView::Plans;
         bool m_loaded = false;
         std::wstring_view m_displayedSlogan;
         winrt::Microsoft::UI::Dispatching::DispatcherQueueTimer m_sloganTimer{nullptr};
@@ -47,6 +69,27 @@ namespace winrt::Plenact::implementation
         std::vector<winrt::Microsoft::UI::Xaml::Controls::TextBlock> m_emptyLabels;
         std::vector<winrt::Microsoft::UI::Xaml::Controls::TextBlock> m_cardCounts;
         std::vector<winrt::Microsoft::UI::Xaml::Controls::Border> m_columns;
+        std::vector<std::size_t> m_visibleColumnIndices;
+        demo::Board& currentBoard();
+        demo::Board const& currentBoard() const;
+        void commitWorkspace(demo::Workspace workspace, std::wstring activity = {});
+        void updateBoardsMenu();
+        void updateWeekStartMenu();
+        void setWeekStart(bool sunday);
+        void showTextPrompt(std::wstring title, std::wstring placeholder,
+                            std::wstring initialValue,
+                            std::function<void(std::wstring const&)> const& save);
+        void showError(std::wstring const& message);
+        void showCurrentView();
+        void showActivityView();
+        void updateViewNavigation();
+        void createBoard();
+        void renameBoard();
+        void createList();
+        void renameList(std::wstring const& listId);
+        void createCard(std::wstring const& listId);
+        void editCard(std::wstring const& boardId, std::wstring const& listId,
+                      std::wstring const& cardId);
         void showBoard();
         std::size_t listIndex(std::wstring const& id) const;
         std::size_t listDropIndex(winrt::Microsoft::UI::Xaml::DragEventArgs const& args);
@@ -56,7 +99,8 @@ namespace winrt::Plenact::implementation
         std::size_t dropIndex(std::size_t listIndex,
                               winrt::Microsoft::UI::Xaml::DragEventArgs const& args);
         void showDropPosition(std::size_t listIndex, std::optional<std::size_t> position);
-        void showCard(std::size_t listIndex, std::size_t cardIndex);
+        void showCard(std::wstring const& boardId, std::wstring const& listId,
+                      std::wstring const& cardId);
     };
 }
 
