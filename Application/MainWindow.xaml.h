@@ -37,6 +37,8 @@ namespace winrt::Plenact::implementation
                          winrt::Microsoft::UI::Xaml::RoutedEventArgs const&);
         void Activity_Click(winrt::Windows::Foundation::IInspectable const&,
                             winrt::Microsoft::UI::Xaml::RoutedEventArgs const&);
+        void AddView_Click(winrt::Windows::Foundation::IInspectable const&,
+                           winrt::Microsoft::UI::Xaml::RoutedEventArgs const&);
 
     private:
         enum class WorkspaceView
@@ -44,7 +46,8 @@ namespace winrt::Plenact::implementation
             Today,
             Week,
             Plans,
-            Activity
+            Activity,
+            Custom
         };
         demo::Workspace m_workspace;
         std::wstring m_workspacePath;
@@ -52,6 +55,8 @@ namespace winrt::Plenact::implementation
         bool m_loaded = false;
         std::wstring_view m_displayedSlogan;
         std::wstring m_displayedDate;
+        std::wstring m_customViewId;
+        std::wstring m_viewBoardId;
         winrt::Microsoft::UI::Dispatching::DispatcherQueueTimer m_sloganTimer{nullptr};
         void updateSlogan();
         void updateWeekTitle();

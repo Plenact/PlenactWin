@@ -240,6 +240,10 @@ namespace winrt::Plenact::implementation
             bool changed = false;
             if (demoBoard != updated.boards.end()) {
                 changed = demo::ensureDemoWeekLists(*demoBoard);
+                if (!demoBoard->isWeekBoard) {
+                    demoBoard->isWeekBoard = true;
+                    changed = true;
+                }
                 if (demoBoard->title == L"Synthetic board" && !demoBoard->followsCurrentWeek) {
                     demoBoard->followsCurrentWeek = true;
                     changed = true;
@@ -249,8 +253,10 @@ namespace winrt::Plenact::implementation
             GetLocalTime(&today);
             changed = demo::ensureDemoBoards(updated) || changed;
             for (auto& board : updated.boards) {
-                changed = demo::ensureTodayLists(board) || changed;
-                changed = demo::ensureCurrentDayList(board, today) || changed;
+                if (board.isWeekBoard) {
+                    changed = demo::ensureTodayLists(board) || changed;
+                    changed = demo::ensureCurrentDayList(board, today) || changed;
+                }
             }
             changed = demo::updateWeekBoardTitles(updated, today) || changed;
             if (changed) {
@@ -367,9 +373,12 @@ namespace winrt::Plenact::implementation
         ContentDialog dialog;
         dialog.XamlRoot(Root().XamlRoot());
         dialog.Title(box_value(L"How to use this demo"));
-        dialog.Content(label(L"Today shares the current weekday List with Week, alongside "
+        dialog.Content(label(L"Week Boards offer Today and Week. Other Boards offer Plans, Activity, "
+                             L"and + Add view to save a named selection of their existing Lists. "
+                             L"Plans on non-week Boards shows all Lists. "
+                             L"Today shares the current weekday List with Week, alongside "
                              L"On the Table, In the Queue, and Scheduled. These three Lists are always "
-                             L"available on every Board. Scheduled does not assign dates or reminders. Week shows a column "
+                             L"available on week Boards. Scheduled does not assign dates or reminders. Week shows a column "
                              L"for each weekday with sample Cards. Choose whether the week starts "
                              L"on Sunday or Monday in System > Settings. Plans shows the Board's "
                              L"other Lists; Activity shows local changes. Create, rename, or delete Boards "
@@ -452,8 +461,10 @@ namespace winrt::Plenact::implementation
         SYSTEMTIME today{};
         GetLocalTime(&today);
         for (auto& board : workspace.boards) {
-            demo::ensureTodayLists(board);
-            demo::ensureCurrentDayList(board, today);
+            if (board.isWeekBoard) {
+                demo::ensureTodayLists(board);
+                demo::ensureCurrentDayList(board, today);
+            }
         }
         demo::updateWeekBoardTitles(workspace, today);
         if (!activity.empty()) {
@@ -618,6 +629,18 @@ namespace winrt::Plenact::implementation
 
     void MainWindow::showCurrentView()
     {
+        auto const& board = currentBoard();
+        if (m_viewBoardId != board.id) {
+            if (m_currentView == WorkspaceView::Custom) {
+                m_currentView = WorkspaceView::Plans;
+            }
+            m_customViewId.clear();
+            m_viewBoardId = board.id;
+        }
+        if (!board.isWeekBoard
+            && (m_currentView == WorkspaceView::Today || m_currentView == WorkspaceView::Week)) {
+            m_currentView = WorkspaceView::Plans;
+        }
         SYSTEMTIME today{};
         GetLocalTime(&today);
         m_displayedDate = formatDate(today);
@@ -630,6 +653,7 @@ namespace winrt::Plenact::implementation
             showBoard();
             break;
         case WorkspaceView::Plans:
+        case WorkspaceView::Custom:
             showBoard();
             break;
         case WorkspaceView::Activity:
@@ -640,10 +664,112 @@ namespace winrt::Plenact::implementation
 
     void MainWindow::updateViewNavigation()
     {
+        auto const& board = currentBoard();
+        TodayView().Visibility(board.isWeekBoard ? Visibility::Visible : Visibility::Collapsed);
+        WeekView().Visibility(board.isWeekBoard ? Visibility::Visible : Visibility::Collapsed);
+        AddViewButton().Visibility(board.isWeekBoard ? Visibility::Collapsed : Visibility::Visible);
+        ViewNavigationContainer().HorizontalAlignment(board.isWeekBoard
+            ? HorizontalAlignment::Center : HorizontalAlignment::Right);
+        ViewNavigationContainer().Margin(board.isWeekBoard ? Thickness{0} : Thickness{24, 0, 24, 0});
+        auto buttons = CustomViewButtons().Children();
+        buttons.Clear();
+        for (auto const& view : board.views) {
+            Primitives::ToggleButton button;
+            button.Content(box_value(view.title));
+            button.Background(color(255, 253, 249));
+            button.BorderThickness(Thickness{0});
+            button.Padding(Thickness{14, 7, 14, 7});
+            button.IsChecked(m_currentView == WorkspaceView::Custom && m_customViewId == view.id);
+            auto const id = view.id;
+            button.Click([this, id](auto const&, RoutedEventArgs const&) {
+                m_customViewId = id;
+                m_currentView = WorkspaceView::Custom;
+                showCurrentView();
+            });
+            buttons.Append(button);
+        }
         TodayView().IsChecked(m_currentView == WorkspaceView::Today);
         WeekView().IsChecked(m_currentView == WorkspaceView::Week);
         PlansView().IsChecked(m_currentView == WorkspaceView::Plans);
         ActivityView().IsChecked(m_currentView == WorkspaceView::Activity);
+    }
+
+    void MainWindow::AddView_Click(Windows::Foundation::IInspectable const&, RoutedEventArgs const&)
+    {
+        auto const& board = currentBoard();
+        if (board.isWeekBoard) {
+            showError(L"Custom views are available on non-week Boards.");
+            return;
+        }
+        if (board.lists.empty()) {
+            showError(L"Add a List in Plans before creating a view.");
+            return;
+        }
+        auto const boardId = board.id;
+        ContentDialog dialog;
+        dialog.XamlRoot(Root().XamlRoot());
+        dialog.Title(box_value(L"Add a Board view"));
+        dialog.PrimaryButtonText(L"Create");
+        dialog.CloseButtonText(L"Cancel");
+        dialog.DefaultButton(ContentDialogButton::Primary);
+        StackPanel content;
+        content.Spacing(12);
+        TextBox name;
+        name.PlaceholderText(L"View name");
+        name.MaxLength(120);
+        content.Children().Append(name);
+        content.Children().Append(label(L"Select Lists to show. Cards stay in their original Lists "
+                                        L"and share updates with Plans.", 13));
+        StackPanel choices;
+        choices.Spacing(4);
+        std::vector<std::pair<std::wstring, CheckBox>> selectedLists;
+        for (auto const& list : board.lists) {
+            CheckBox choice;
+            choice.Content(box_value(list.title));
+            choices.Children().Append(choice);
+            selectedLists.emplace_back(list.id, choice);
+        }
+        ScrollViewer scroll;
+        scroll.MaxHeight(260);
+        scroll.VerticalScrollBarVisibility(ScrollBarVisibility::Auto);
+        scroll.Content(choices);
+        content.Children().Append(scroll);
+        auto errorText = label(L"");
+        errorText.Foreground(color(164, 52, 45));
+        errorText.Visibility(Visibility::Collapsed);
+        content.Children().Append(errorText);
+        dialog.Content(content);
+        dialog.PrimaryButtonClick([this, boardId, name, selectedLists, errorText](
+            ContentDialog const&, ContentDialogButtonClickEventArgs const& args) {
+                try {
+                    std::vector<std::wstring> listIds;
+                    for (auto const& [id, choice] : selectedLists) {
+                        if (choice.IsChecked().Value()) {
+                            listIds.push_back(id);
+                        }
+                    }
+                    auto updated = m_workspace;
+                    auto& board = boardById(updated, boardId);
+                    auto view = demo::createBoardView(board, trimmed(std::wstring(name.Text())),
+                                                      std::move(listIds));
+                    auto const title = view.title;
+                    auto const id = view.id;
+                    board.views.push_back(std::move(view));
+                    commitWorkspace(std::move(updated), L"Created Board view: " + title);
+                    m_customViewId = id;
+                    m_currentView = WorkspaceView::Custom;
+                    showCurrentView();
+                } catch (hresult_error const& error) {
+                    errorText.Text(error.message());
+                    errorText.Visibility(Visibility::Visible);
+                    args.Cancel(true);
+                } catch (std::exception const& error) {
+                    errorText.Text(to_hstring(error.what()));
+                    errorText.Visibility(Visibility::Visible);
+                    args.Cancel(true);
+                }
+            });
+        dialog.ShowAsync();
     }
 
     void MainWindow::showActivityView()
@@ -974,6 +1100,7 @@ namespace winrt::Plenact::implementation
         bool todayView = m_currentView == WorkspaceView::Today;
         bool weekView = m_currentView == WorkspaceView::Week;
         bool plansView = m_currentView == WorkspaceView::Plans;
+        bool customView = m_currentView == WorkspaceView::Custom;
         auto const& board = currentBoard();
         auto weekdayTitles = demo::weekDayTitles(m_workspace.weekStartsOnSunday);
         auto todayTitles = demo::todayListTitles();
@@ -988,7 +1115,13 @@ namespace winrt::Plenact::implementation
                 appended[index] = true;
             }
         };
-        if (todayView) {
+        auto customIndices = customView ? demo::viewListIndices(board, m_customViewId)
+                                       : std::vector<std::size_t>{};
+        if (customView) {
+            for (auto index : customIndices) {
+                appendList(index);
+            }
+        } else if (todayView) {
             for (auto const& title : todayTitles) {
                 for (std::size_t index = 0; index < board.lists.size(); ++index) {
                     if (board.lists[index].title == title) {
@@ -1009,8 +1142,9 @@ namespace winrt::Plenact::implementation
                 auto const& title = board.lists[index].title;
                 bool isWeekday = std::find(weekdayTitles.begin(), weekdayTitles.end(), title)
                     != weekdayTitles.end();
-                if (std::find(todayTitles.begin(), todayTitles.end(), title) == todayTitles.end()
-                    && !isWeekday) {
+                if (!board.isWeekBoard
+                    || (std::find(todayTitles.begin(), todayTitles.end(), title) == todayTitles.end()
+                        && !isWeekday)) {
                     appendList(index);
                 }
             }
@@ -1071,11 +1205,13 @@ namespace winrt::Plenact::implementation
             auto const& list = board.lists[listIndex];
             bool isTodayList = std::find(todayTitles.begin(), todayTitles.end(), list.title)
                 != todayTitles.end();
-            bool isDefaultTodayList = isTodayList && list.title != todayTitles[0];
+            bool isDefaultTodayList = board.isWeekBoard && isTodayList && list.title != todayTitles[0];
             auto weekday = std::find(weekdayTitles.begin(), weekdayTitles.end(), list.title);
             bool isWeekdayList = weekday != weekdayTitles.end();
-            bool isVisible = todayView ? isTodayList
-                : weekView ? isWeekdayList : !isTodayList && !isWeekdayList;
+            bool isVisible = customView
+                ? std::find(customIndices.begin(), customIndices.end(), listIndex) != customIndices.end()
+                : todayView ? isTodayList : weekView ? isWeekdayList
+                : !board.isWeekBoard || (!isTodayList && !isWeekdayList);
             if (isWeekdayList) {
                 foundWeekdays[static_cast<std::size_t>(weekday - weekdayTitles.begin())] = true;
             }
@@ -1109,7 +1245,7 @@ namespace winrt::Plenact::implementation
                     : weekView ? L"Cards for this weekday"
                     : isDefaultTodayList ? L"A permanent Today List"
                     : L"Right-click to rename this List"));
-            if (!weekView && !isDefaultTodayList && !isWeekdayList) {
+            if (!weekView && !isDefaultTodayList && !(board.isWeekBoard && isWeekdayList)) {
                 MenuFlyout listMenu;
                 MenuFlyoutItem renameListItem;
                 renameListItem.Text(L"Rename List...");
@@ -1287,7 +1423,7 @@ namespace winrt::Plenact::implementation
         addList.BorderThickness(Thickness{1, 1, 1, 1});
         addList.CornerRadius(CornerRadius{10, 10, 10, 10});
         addList.Click([this](auto const&, RoutedEventArgs const&) { createList(); });
-        addList.Visibility(todayView || weekView ? Visibility::Collapsed : Visibility::Visible);
+        addList.Visibility(plansView ? Visibility::Visible : Visibility::Collapsed);
         columns.Append(addList);
     }
 
@@ -1480,7 +1616,8 @@ namespace winrt::Plenact::implementation
     {
         if (!m_loaded || (m_currentView != WorkspaceView::Plans
                           && m_currentView != WorkspaceView::Today
-                          && m_currentView != WorkspaceView::Week)) {
+                          && m_currentView != WorkspaceView::Week
+                          && m_currentView != WorkspaceView::Custom)) {
             return;
         }
         auto height = (std::max)(160.0, static_cast<double>(args.NewSize().Height) - 24);

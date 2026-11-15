@@ -42,6 +42,13 @@ namespace demo
         std::vector<Card> cards;
     };
 
+    struct BoardView
+    {
+        std::wstring id;
+        std::wstring title;
+        std::vector<std::wstring> listIds;
+    };
+
     struct Board
     {
         std::wstring title;
@@ -49,6 +56,8 @@ namespace demo
         std::wstring id;
         bool followsCurrentWeek{};
         bool todayUsesWeekday{};
+        bool isWeekBoard{};
+        std::vector<BoardView> views;
     };
 
     struct ActivityEntry
@@ -76,6 +85,9 @@ namespace demo
     bool ensureTodayLists(Board& board);
     std::wstring currentDayTitle(SYSTEMTIME date);
     bool ensureCurrentDayList(Board& board, SYSTEMTIME date);
+    BoardView createBoardView(Board const& board, std::wstring title,
+                              std::vector<std::wstring> listIds);
+    std::vector<std::size_t> viewListIndices(Board const& board, std::wstring const& viewId);
     std::wstring deleteCard(Board& board, std::wstring const& listId,
                             std::wstring const& cardId);
     SYSTEMTIME calendarDayOffset(SYSTEMTIME date, int days);

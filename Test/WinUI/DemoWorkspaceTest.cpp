@@ -113,6 +113,84 @@ int wmain(int argc, wchar_t** argv)
         require(card.checklists[0].items[2].kind == L"Action detail", "Checklist kind mismatch.");
 
         auto demoBoard = demo::makeDemoBoard(board);
+        auto renamedWeek = demoBoard;
+        renamedWeek.title = L"My weekly routine";
+        renamedWeek.followsCurrentWeek = false;
+        demo::Workspace renamedWeekStore{renamedWeek.id, {renamedWeek}};
+        require(demo::parseWorkspaceStore(demo::serializeWorkspaceStore(renamedWeekStore))
+                    .boards[0].isWeekBoard,
+                "Renaming a week Board must preserve its saved week identity.");
+        auto customViewBoard = demo::createBoard(L"View examples");
+        auto firstViewList = demo::createList(L"First");
+        firstViewList.cards.push_back(demo::createCard(L"Shared Card", L"Keep these Notes."));
+        firstViewList.cards.push_back(demo::createCard(L"Another Card", L""));
+        auto secondViewList = demo::createList(L"Second");
+        auto firstViewListId = firstViewList.id;
+        auto secondViewListId = secondViewList.id;
+        customViewBoard.lists = {firstViewList, secondViewList};
+        auto view = demo::createBoardView(customViewBoard, L"Focus",
+                                         {secondViewListId, firstViewListId});
+        auto viewId = view.id;
+        customViewBoard.views.push_back(std::move(view));
+        require(!customViewBoard.isWeekBoard
+                    && demo::viewListIndices(customViewBoard, viewId)
+                        == std::vector<std::size_t>{1, 0},
+                "Custom views must select only their referenced Lists in the saved order.");
+        customViewBoard.lists[0].title = L"Renamed First";
+        demo::moveList(customViewBoard, 0, 2);
+        require(demo::viewListIndices(customViewBoard, viewId)
+                    == std::vector<std::size_t>{0, 1},
+                "Renaming or reordering source Lists must not break custom view identity.");
+        auto sourceIndex = demo::viewListIndices(customViewBoard, viewId)[1];
+        demo::moveCard(customViewBoard, sourceIndex, 0, sourceIndex, 2);
+        require(customViewBoard.lists[sourceIndex].cards.back().title == L"Shared Card"
+                    && customViewBoard.lists[sourceIndex].cards.back().description == L"Keep these Notes.",
+                "Custom views must resolve the same source Card order and details as Plans.");
+        customViewBoard.lists[sourceIndex].cards.push_back(demo::createCard(L"Added", L""));
+        demo::deleteCard(customViewBoard, firstViewListId,
+                        customViewBoard.lists[sourceIndex].cards.front().id);
+        demo::Workspace customViewStore{customViewBoard.id, {customViewBoard, demoBoard}};
+        auto restoredViews = demo::parseWorkspaceStore(demo::serializeWorkspaceStore(customViewStore));
+        require(restoredViews.boards[0].views[0].id == viewId
+                    && restoredViews.boards[0].views[0].title == L"Focus"
+                    && demo::viewListIndices(restoredViews.boards[0], viewId)
+                        == std::vector<std::size_t>{0, 1}
+                    && restoredViews.boards[0].lists[1].cards.size() == 2
+                    && restoredViews.boards[0].lists[1].cards[0].title == L"Shared Card"
+                    && restoredViews.boards[1].views.empty(),
+                "Board-specific views and shared Card changes must survive persistence "
+                "without adding views to other Boards.");
+        requireFailure([&] { demo::createBoardView(customViewBoard, L"focus", {firstViewListId}); },
+                       "Duplicate view names must fail without case sensitivity.");
+        requireFailure([&] { demo::createBoardView(customViewBoard, L"Plans", {firstViewListId}); },
+                       "Built-in view names must not be reused.");
+        requireFailure([&] { demo::createBoardView(customViewBoard, L" ", {firstViewListId}); },
+                       "Blank view names must fail.");
+        requireFailure([&] { demo::createBoardView(customViewBoard, L"Empty", {}); },
+                       "A custom view must select at least one List.");
+        requireFailure([&] {
+            demo::createBoardView(customViewBoard, L"Duplicate Lists", {firstViewListId, firstViewListId});
+        }, "Repeated List references must fail.");
+        requireFailure([&] {
+            demo::createBoardView(customViewBoard, L"Other Board", {demoBoard.lists[0].id});
+        }, "A view must not reference another Board's Lists.");
+        requireFailure([&] { demo::createBoardView(demoBoard, L"Week custom", {demoBoard.lists[0].id}); },
+                       "Week Boards must not create non-week custom views.");
+        requireFailure([&] { demo::viewListIndices(demoBoard, viewId); },
+                       "A custom view must not resolve on another Board.");
+        auto invalidViewStore = restoredViews;
+        invalidViewStore.boards[0].views[0].listIds.push_back(L"missing-list");
+        requireFailure([&] { demo::serializeWorkspaceStore(invalidViewStore); },
+                       "Invalid persisted view references must fail explicitly.");
+        auto legacyViewStore = JsonObject::Parse(to_hstring(demo::serializeWorkspaceStore(customViewStore)));
+        for (auto const& value : legacyViewStore.GetNamedArray(L"boards")) {
+            value.GetObject().Remove(L"is_week_board");
+            value.GetObject().Remove(L"views");
+        }
+        auto loadedLegacyViews = demo::parseWorkspaceStore(to_string(legacyViewStore.Stringify()));
+        require(!loadedLegacyViews.boards[0].isWeekBoard && loadedLegacyViews.boards[0].views.empty()
+                    && loadedLegacyViews.boards[1].isWeekBoard,
+                "Older stores must infer existing automatic week identity and default to no custom views.");
         require(board.lists.size() == 1, "The fixture Board must remain unchanged.");
         require(demoBoard.lists.size() == 12 && demoBoard.lists[0].cards[0].id == card.id,
                 "The demo must preserve fixture membership and add sample Lists.");

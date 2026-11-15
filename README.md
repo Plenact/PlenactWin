@@ -9,7 +9,7 @@ and rename Lists, and create or edit Cards and their Notes. Drag List headers to
 drag Cards within or between Lists shown together. Use a Card's context menu to move it to a List in
 another tab. Changes are saved locally and restored when the app is reopened. Today shows the
 selected Board's current weekday List (the same List shown in Week), followed by On the Table, In the Queue, and
-Scheduled. These three permanent Lists are added empty to every existing and new Board, preserving
+Scheduled. These three permanent Lists are added empty to week Boards, preserving
 any same-named Lists and their Cards. They cannot be renamed and are hidden from Plans, which shows
 the Board's other non-weekday Lists. Cards remain editable and movable between Lists.
 Scheduled is a holding List; placing a Card there does not assign dates or create reminders.
@@ -18,15 +18,24 @@ existing order, preserving IDs and details, and the empty old List is removed. A
 drag reordering, and confirmed Card deletion share the same saved data in Today and Week.
 Right-click a Card for Delete Card; deletion cannot be undone and Cancel is the default.
 The current weekday refreshes within a minute of a local day change; Cards stay on their original
-weekday. Missing current-day Lists are created empty on existing and new Boards.
+weekday. Missing current-day Lists are created empty on week Boards.
 Week shows the selected Board's seven weekday Lists and sample Cards in order. Change the week
 start between Sunday and Monday from System > Settings in the header menu; the preference is saved locally.
 Older workspaces receive missing sample weekday Lists on the Synthetic demo Board only; custom
-Boards receive only the permanent Today Lists; existing Lists and Cards remain unchanged.
+Boards and their existing Lists and Cards remain unchanged.
 The original Synthetic demo Board is titled for the current Monday-Sunday ISO work week, such as
 `11/9-11/15 (WW46)` on November 15, 2026. Its title is saved and refreshes at launch and within a
 minute of a week change while open, independently of the weekday-order setting. Renaming it
-manually opts out of automatic titles; other Board names are preserved.
+manually opts out of automatic titles but retains its week Board identity; other Board names are preserved.
+Non-week Boards (including Projects, Study, and newly created Boards) show Plans and Activity,
+followed by + Add view in the bottom-right navigation. Today and Week are not offered.
+Plans shows every List on these Boards, including any Today or weekday Lists retained from earlier
+demos. No retained content is deleted, and new calendar or Today Lists are not added to non-week Boards.
+Add view saves a unique name and one or more existing Lists from the current Board, in their displayed
+List order. Its navigation button appears only on that Board; definitions survive restart. Views refer to
+List IDs rather than copies, so renaming Lists and adding, editing, deleting, or reordering their
+Cards shares changes with Plans. Add or reorder source Lists in Plans; custom views keep their saved
+List selection and order. Switching Boards from a custom view returns to Plans.
 The demo also adds editable Projects and Study Boards, each with four Plans Lists and eight Cards
 containing Notes, labels, and sample checklists. Browse them in Plans after selecting a Board.
 They are added once at launch without changing your selected Board. Existing Boards named
@@ -35,7 +44,7 @@ Use Boards > Delete current board to delete the selected Board after confirmatio
 Lists, Cards, and Notes. Deletion cannot be undone; Cancel is the default. The app switches to the
 first remaining Board and records the deletion in Activity. The last Board cannot be deleted.
 Deleted demo Boards stay deleted after restarting.
-The Today, Week, Plans, and Activity navigation is centered below the Lists. Activity shows the
+Week Board navigation remains centered below the Lists. Activity shows the
 100 most recent local changes. Card details also show location, labels, and
 read-only checklist progress. Comments are not available. Attachment media is not displayed
 because the fixture has no verified original bytes.

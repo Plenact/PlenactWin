@@ -226,6 +226,21 @@ namespace
                     }
                 }
             }
+            std::unordered_set<std::wstring> viewTitles;
+            for (auto const& view : board.views) {
+                if (view.id.empty() || view.title.empty() || !ids.insert(view.id).second
+                    || !viewTitles.insert(view.title).second || view.listIds.empty()) {
+                    throw std::runtime_error("The local workspace contains an invalid Board view.");
+                }
+                std::unordered_set<std::wstring> listIds;
+                for (auto const& listId : view.listIds) {
+                    if (!listIds.insert(listId).second
+                        || std::none_of(board.lists.begin(), board.lists.end(),
+                            [&listId](auto const& list) { return list.id == listId; })) {
+                        throw std::runtime_error("A Board view references an invalid List.");
+                    }
+                }
+            }
         }
         for (auto const& entry : workspace.activity) {
             if (entry.id.empty() || entry.timestamp.empty() || entry.description.empty()
@@ -447,6 +462,15 @@ demo::Workspace demo::parseWorkspaceStore(std::string const& json)
         if (boardObject.HasKey(L"today_uses_weekday")) {
             board.todayUsesWeekday = boardObject.GetNamedBoolean(L"today_uses_weekday");
         }
+        board.isWeekBoard = boardObject.HasKey(L"is_week_board")
+            ? boardObject.GetNamedBoolean(L"is_week_board") : board.followsCurrentWeek;
+        if (boardObject.HasKey(L"views")) {
+            for (auto const& viewValue : boardObject.GetNamedArray(L"views")) {
+                auto viewObject = viewValue.GetObject();
+                board.views.push_back({text(viewObject, L"id"), text(viewObject, L"title"),
+                                       readStringArray(viewObject.GetNamedArray(L"list_ids"))});
+            }
+        }
         for (auto const& listValue : boardObject.GetNamedArray(L"lists")) {
             auto listObject = listValue.GetObject();
             List list{text(listObject, L"id"), text(listObject, L"title"), {}};
@@ -489,6 +513,17 @@ std::string demo::serializeWorkspaceStore(Workspace const& workspace)
                                  JsonValue::CreateBooleanValue(board.followsCurrentWeek));
         boardObject.SetNamedValue(L"today_uses_weekday",
                                  JsonValue::CreateBooleanValue(board.todayUsesWeekday));
+        boardObject.SetNamedValue(L"is_week_board",
+                                 JsonValue::CreateBooleanValue(board.isWeekBoard));
+        JsonArray views;
+        for (auto const& view : board.views) {
+            JsonObject viewObject;
+            setString(viewObject, L"id", view.id);
+            setString(viewObject, L"title", view.title);
+            viewObject.SetNamedValue(L"list_ids", stringArray(view.listIds));
+            views.Append(viewObject);
+        }
+        boardObject.SetNamedValue(L"views", views);
 
         JsonArray lists;
         for (auto const& list : board.lists) {
@@ -750,6 +785,56 @@ bool demo::ensureCurrentDayList(Board& board, SYSTEMTIME date)
     return changed;
 }
 
+demo::BoardView demo::createBoardView(Board const& board, std::wstring title,
+                                std::vector<std::wstring> listIds)
+{
+    if (board.isWeekBoard) {
+        throw std::invalid_argument("Custom views are available on non-week Boards.");
+    }
+    if (title.empty() || title.find_first_not_of(L" \t\r\n") == std::wstring::npos) {
+        throw std::invalid_argument("Enter a view name.");
+    }
+    if (_wcsicmp(title.c_str(), L"Plans") == 0 || _wcsicmp(title.c_str(), L"Activity") == 0) {
+        throw std::invalid_argument("Choose a name other than Plans or Activity.");
+    }
+    for (auto const& view : board.views) {
+        if (_wcsicmp(title.c_str(), view.title.c_str()) == 0) {
+            throw std::invalid_argument("This Board already has a view with that name.");
+        }
+    }
+    if (listIds.empty()) {
+        throw std::invalid_argument("Select at least one List for the view.");
+    }
+    std::unordered_set<std::wstring> seen;
+    for (auto const& id : listIds) {
+        if (!seen.insert(id).second
+            || std::none_of(board.lists.begin(), board.lists.end(),
+                [&id](auto const& list) { return list.id == id; })) {
+            throw std::invalid_argument("Select existing Lists from this Board only.");
+        }
+    }
+    return {createId(), std::move(title), std::move(listIds)};
+}
+
+std::vector<std::size_t> demo::viewListIndices(Board const& board, std::wstring const& viewId)
+{
+    auto view = std::find_if(board.views.begin(), board.views.end(),
+        [&viewId](auto const& value) { return value.id == viewId; });
+    if (view == board.views.end()) {
+        throw std::out_of_range("The Board view could not be found.");
+    }
+    std::vector<std::size_t> result;
+    for (auto const& id : view->listIds) {
+        auto list = std::find_if(board.lists.begin(), board.lists.end(),
+            [&id](auto const& value) { return value.id == id; });
+        if (list == board.lists.end()) {
+            throw std::runtime_error("The Board view references a missing List.");
+        }
+        result.push_back(static_cast<std::size_t>(list - board.lists.begin()));
+    }
+    return result;
+}
+
 std::wstring demo::deleteCard(Board& board, std::wstring const& listId,
                               std::wstring const& cardId)
 {
@@ -976,6 +1061,7 @@ bool demo::ensureDemoBoards(Workspace& workspace)
 
 demo::Board demo::makeDemoBoard(Board board)
 {
+    board.isWeekBoard = true;
     board.followsCurrentWeek = true;
     board.lists.push_back({L"demo-next", L"Next up", {
         {L"demo-next-1", L"Plan a creative afternoon", L"Make a little room for a project you enjoy.",
