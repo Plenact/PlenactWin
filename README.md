@@ -49,6 +49,15 @@ Week Board navigation remains centered below the Lists. Activity shows the
 read-only checklist progress. Comments are not available. Attachment media is not displayed
 because the fixture has no verified original bytes.
 
+Plans opens a directory of the current Board's planning Lists and other Boards. Select a List to
+open it directly, or use **Open Board** for the existing side-by-side List layout and drag and drop.
+From either screen, **Back to Plans** returns to the directory.
+
+Activity opens **Saved**, with recently viewed and bookmarked Cards from across the workspace.
+Use **Bookmark** or **Remove bookmark** in Card details. **Due soon** includes overdue Cards and
+Cards due before the start of the seventh day from today. **By label** groups Cards by their labels,
+and **Recent changes** shows the existing local change history. Select a Card to open its details.
+
 The app does not connect to a website or service, authenticate, or synchronize data.
 
 ## Development requirements

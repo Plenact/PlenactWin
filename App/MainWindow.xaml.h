@@ -46,9 +46,13 @@ namespace winrt::Plenact::implementation
 
         void BoardPickerButton_Click(winrt::Windows::Foundation::IInspectable const&, winrt::Microsoft::UI::Xaml::RoutedEventArgs const&);
 
+        void Search_Click(winrt::Windows::Foundation::IInspectable const&, winrt::Microsoft::UI::Xaml::RoutedEventArgs const&);
+
         void WeekStartsMonday_Click(winrt::Windows::Foundation::IInspectable const&, winrt::Microsoft::UI::Xaml::RoutedEventArgs const&);
 
         void WeekStartsSunday_Click(winrt::Windows::Foundation::IInspectable const&, winrt::Microsoft::UI::Xaml::RoutedEventArgs const&);
+
+        void Logo_Click(winrt::Windows::Foundation::IInspectable const&, winrt::Microsoft::UI::Xaml::RoutedEventArgs const&);
 
         void Today_Click(winrt::Windows::Foundation::IInspectable const&, winrt::Microsoft::UI::Xaml::RoutedEventArgs const&);
 
@@ -67,9 +71,12 @@ namespace winrt::Plenact::implementation
             Today,
             Week,
             Plans,
+            PlanLists,
             Activity,
             Custom
         };
+
+        enum class ActivityFilter : int32_t { Saved, DueSoon, Labels, Changes };
 
         //Workspace State
         demo::Workspace m_workspace;                                                    /* live workspace model mirrored to disk         */
@@ -78,6 +85,8 @@ namespace winrt::Plenact::implementation
         bool m_loaded               = false;                                            /* guards one-time Root_Loaded initialization    */
         std::wstring_view m_displayedSlogan;                                            /* slogan currently shown in the header          */
         std::wstring m_displayedDate;                                                   /* date last rendered, for day-change detection  */
+        std::wstring m_planListId;                                                     /* focused Plans List, empty for all Lists        */
+        ActivityFilter m_activityFilter = ActivityFilter::Saved;                                                  /* selected Activity category                    */
         std::wstring m_customViewId;                                                    /* ID of the active custom view, when any        */
         std::wstring m_viewBoardId;                                                     /* Board the navigation state belongs to         */
         winrt::Microsoft::UI::Dispatching::DispatcherQueueTimer m_sloganTimer{nullptr}; /* minute timer for slogans and week titles      */
@@ -134,7 +143,10 @@ namespace winrt::Plenact::implementation
 
         //View Presentation
         void showCurrentView();
+        void prepareDirectoryView();
+        void showPlansView();
         void showActivityView();
+        void toggleBookmark(std::wstring const& boardId, std::wstring const& listId, std::wstring const& cardId);
         void updateViewNavigation();
 
         //Editing Commands

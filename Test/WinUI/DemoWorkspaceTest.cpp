@@ -485,6 +485,25 @@ int wmain(int argc, wchar_t** argv)
                     && restored.activity.size() == 1 && restored.activity[0].description == L"Created Board: Personal plans",
                 "Workspace content, selected Board, and Activity must survive reload.");
 
+        auto activityWorkspace = restored;
+        auto& visitedCard = activityWorkspace.boards[1].lists[0].cards[0];
+        require(!visitedCard.bookmarked && visitedCard.lastViewed.empty(),
+                "Existing Cards without Activity fields must load with empty defaults.");
+        visitedCard.bookmarked = true;
+        visitedCard.lastViewed = L"2026-11-16 09:30:00";
+        auto& activityBoard = activityWorkspace.boards[1];
+        activityBoard.lists.push_back(demo::createList(L"Revisit"));
+        require(demo::moveCard(activityBoard, 0, 0, 1, 0), "Move the bookmarked Card to another List.");
+        auto activityReload = demo::parseWorkspaceStore(demo::serializeWorkspaceStore(activityWorkspace));
+        auto const& movedVisit = activityReload.boards[1].lists[1].cards[0];
+        require(movedVisit.bookmarked && movedVisit.lastViewed == L"2026-11-16 09:30:00",
+                "A Card must keep its bookmark and last visit when moved and reloaded.");
+        activityReload.boards[1].lists[1].cards[0].bookmarked = false;
+        auto unbookmarked = demo::parseWorkspaceStore(demo::serializeWorkspaceStore(activityReload));
+        require(!unbookmarked.boards[1].lists[1].cards[0].bookmarked
+                    && unbookmarked.boards[1].lists[1].cards[0].lastViewed == movedVisit.lastViewed,
+                "Removing a bookmark must preserve the Card's visit history.");
+
         auto roundTrip = demo::parseWorkspaceStore(demo::serializeWorkspaceStore(restored));
 
         require(roundTrip.boards[0].lists[0].cards[0].checklists[0].items.size() == board.lists[0].cards[0].checklists[0].items.size()

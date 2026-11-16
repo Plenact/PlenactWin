@@ -56,6 +56,8 @@ namespace demo
         std::wstring due;                  /* due date or date-time text                                                                 */
         std::vector<std::wstring> labels;  /* label names in display order                                                               */
         std::vector<Checklist> checklists; /* read-only checklists with progress                                                         */
+        bool bookmarked{};                /* local Saved status */
+        std::wstring lastViewed{};         /* local timestamp of the most recent visit */
     };
 
     //An ordered List of Cards; id is stable so views can reference it

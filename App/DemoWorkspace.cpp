@@ -500,6 +500,12 @@ namespace
         setString(result, L"start", card.start);
         setString(result, L"due", card.due);
         result.SetNamedValue(L"labels", stringArray(card.labels));
+        if (card.bookmarked) {
+            result.SetNamedValue(L"bookmarked", JsonValue::CreateBooleanValue(true));
+        }
+        if (!card.lastViewed.empty()) {
+            setString(result, L"last_viewed", card.lastViewed);
+        }
 
         JsonArray checklists;
 
@@ -548,7 +554,9 @@ namespace
                           text(object, L"start"),
                           text(object, L"due"),
                           readStringArray(object.GetNamedArray(L"labels")),
-                          {}};
+                          {},
+                          object.GetNamedBoolean(L"bookmarked", false),
+                          object.GetNamedString(L"last_viewed", L"").c_str()};
 
         for (auto const& checklistValue : object.GetNamedArray(L"checklists")) {
             auto checklistObject = checklistValue.GetObject();

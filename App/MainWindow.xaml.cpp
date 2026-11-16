@@ -32,6 +32,8 @@
 #include <cwctype>
 #include <filesystem>
 #include <iomanip>
+#include <map>
+#include <memory>
 #include <sstream>
 #include <stdexcept>
 #include <utility>
@@ -333,6 +335,25 @@ namespace
     }
 
     /**********************************************************************************************/
+    /** @fcn        demo::Card& workspaceCard(demo::Workspace&, std::wstring const&, std::wstring const&, std::wstring const&)
+     *  @brief      Resolves a mutable Card through its owning Board and List
+     */
+    /**********************************************************************************************/
+    demo::Card& workspaceCard(demo::Workspace& workspace, std::wstring const& boardId, std::wstring const& listId,
+                              std::wstring const& cardId)
+    {
+        auto& lists = boardById(workspace, boardId).lists;
+        auto list = std::find_if(lists.begin(), lists.end(), [&listId](auto const& item) { return item.id == listId; });
+        if (list != lists.end()) {
+            auto card = std::find_if(list->cards.begin(), list->cards.end(), [&cardId](auto const& item) { return item.id == cardId; });
+            if (card != list->cards.end()) {
+                return *card;
+            }
+        }
+        throw std::logic_error("The Card could not be found.");
+    }
+
+    /**********************************************************************************************/
     /** @fcn        std::wstring formatDate(SYSTEMTIME const& date)
      *  @brief      Formats a date as zero-padded YYYY-MM-DD
      *
@@ -462,6 +483,33 @@ namespace winrt::Plenact::implementation
         try {
             ExtendsContentIntoTitleBar(true);
             SetTitleBar(TitleBar());
+            BoardScroll().DragOver([this](auto const&, DragEventArgs const& args) {
+                if (!m_dragList) {
+                    return;
+                }
+
+                showListDropPosition(listDropIndex(args));
+                args.AcceptedOperation(Windows::ApplicationModel::DataTransfer::DataPackageOperation::Move);
+                args.DragUIOverride().Caption(L"Reorder List");
+                args.Handled(true);
+            });
+
+            BoardScroll().DragLeave([this](auto const&, DragEventArgs const&) {
+                if (m_dragList) {
+                    showListDropPosition(std::nullopt);
+                }
+            });
+
+            BoardScroll().Drop([this](auto const&, DragEventArgs const& args) {
+                if (!m_dragList) {
+                    return;
+                }
+
+                m_pendingListPosition = listDropIndex(args);
+                showListDropPosition(std::nullopt);
+                args.AcceptedOperation(Windows::ApplicationModel::DataTransfer::DataPackageOperation::Move);
+                args.Handled(true);
+            });
             updateSlogan();
 
             auto const dispatcher = Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread();
@@ -642,6 +690,114 @@ namespace winrt::Plenact::implementation
     }
 
     /**********************************************************************************************/
+    /** @fcn        void MainWindow::Search_Click(IInspectable const&, RoutedEventArgs const&)
+     *  @brief      Finds Card titles and Notes across local Boards and opens existing Card details
+     */
+    /**********************************************************************************************/
+    void MainWindow::Search_Click(Windows::Foundation::IInspectable const&, RoutedEventArgs const&)
+    {
+        if (!m_loaded) {
+            return;
+        }
+
+        struct CardMatch
+        {
+            std::wstring boardId; /* Board owning the result */
+            std::wstring listId;  /* List owning the result */
+            std::wstring cardId;  /* Card to open */
+        };
+
+        ContentDialog dialog;
+        dialog.XamlRoot(Root().XamlRoot());
+        dialog.Title(box_value(L"Search workspace"));
+        dialog.CloseButtonText(L"Close");
+
+        TextBox query;
+        query.PlaceholderText(L"Search Card titles and Notes");
+        Microsoft::UI::Xaml::Automation::AutomationProperties::SetName(query, L"Search Card titles and Notes");
+
+        TextBlock status;
+        status.Text(L"Search across all local Boards.");
+        status.TextWrapping(TextWrapping::Wrap);
+
+        StackPanel results;
+        results.Spacing(4);
+
+        ScrollViewer scroller;
+        scroller.MaxHeight(320);
+        scroller.VerticalScrollBarVisibility(ScrollBarVisibility::Auto);
+        scroller.Content(results);
+
+        StackPanel content;
+        content.Spacing(8);
+        content.Children().Append(query);
+        content.Children().Append(status);
+        content.Children().Append(scroller);
+        dialog.Content(content);
+
+        auto selected = std::make_shared<std::optional<CardMatch>>();
+        auto weakDialog = make_weak(dialog);
+        query.TextChanged([this, weakDialog, results, status, selected](IInspectable const& sender, TextChangedEventArgs const&) {
+            const auto text = std::wstring(sender.as<TextBox>().Text());
+            const auto start = text.find_first_not_of(L" \t\r\n");
+
+            results.Children().Clear();
+            if (start == std::wstring::npos) {
+                status.Text(L"Search across all local Boards.");
+                return;
+            }
+
+            const auto term = text.substr(start, text.find_last_not_of(L" \t\r\n") - start + 1);
+            auto contains = [&term](std::wstring const& value) {
+                return !value.empty() && FindNLSStringEx(LOCALE_NAME_USER_DEFAULT, FIND_FROMSTART | NORM_IGNORECASE,
+                                                       value.c_str(), -1, term.c_str(), -1,
+                                                       nullptr, nullptr, nullptr, 0) >= 0;
+            };
+
+            for (auto const& board : m_workspace.boards) {
+                for (auto const& list : board.lists) {
+                    for (auto const& card : list.cards) {
+                        if (!contains(card.title) && !contains(card.description)) {
+                            continue;
+                        }
+
+                        Button result;
+                        result.HorizontalAlignment(HorizontalAlignment::Stretch);
+
+                        TextBlock label;
+                        label.Text(card.title + L"\n" + board.title + L" / " + list.title);
+                        label.TextWrapping(TextWrapping::Wrap);
+                        result.Content(label);
+
+                        result.Click([weakDialog, selected, match = CardMatch{board.id, list.id, card.id}]
+                                     (IInspectable const&, RoutedEventArgs const&) {
+                            if (auto openDialog = weakDialog.get()) {
+                                *selected = match;
+                                openDialog.Hide();
+                            }
+                        });
+                        results.Children().Append(result);
+                    }
+                }
+            }
+
+            status.Text(results.Children().Size() == 0 ? L"No matching Cards." : L"Select a Card to open it.");
+        });
+
+        dialog.Opened([query](ContentDialog const&, ContentDialogOpenedEventArgs const&) {
+            query.Focus(FocusState::Programmatic);
+        });
+
+        auto operation = dialog.ShowAsync();
+        operation.Completed([weak = get_weak(), selected](auto const&, Windows::Foundation::AsyncStatus completion) {
+            if (auto self = weak.get(); self && completion == Windows::Foundation::AsyncStatus::Completed && *selected) {
+                const auto& match = **selected;
+                self->showCard(match.boardId, match.listId, match.cardId);
+            }
+        });
+    }
+
+    /**********************************************************************************************/
     /** @fcn        void MainWindow::setWeekStart(bool sunday)
      *  @brief      Saves the week-start preference and refreshes the UI
      *  @details    No-ops (beyond re-checking the menu) when the preference is unchanged
@@ -703,6 +859,42 @@ namespace winrt::Plenact::implementation
     }
 
     /**********************************************************************************************/
+    /** @fcn        void MainWindow::Logo_Click(IInspectable const&, RoutedEventArgs const&)
+     *  @brief      Opens Today on the current weekly Board, even from a regular Board
+     */
+    /**********************************************************************************************/
+    void MainWindow::Logo_Click(Windows::Foundation::IInspectable const& sender, RoutedEventArgs const& args)
+    {
+        if (m_workspace.boards.empty()) {
+            return;
+        }
+
+        auto const& boards = m_workspace.boards;
+        auto weekly = std::find_if(boards.begin(), boards.end(), [](auto const& board) {
+            return board.isWeekBoard && board.followsCurrentWeek;
+        });
+        if (weekly == boards.end()) {
+            weekly = std::find_if(boards.begin(), boards.end(), [](auto const& board) { return board.isWeekBoard; });
+        }
+        if (weekly == boards.end()) {
+            ContentDialog dialog;
+            dialog.XamlRoot(Root().XamlRoot());
+            dialog.Title(box_value(L"Today"));
+            dialog.Content(label(L"This workspace has no weekly Board."));
+            dialog.CloseButtonText(L"Close");
+            dialog.ShowAsync();
+            return;
+        }
+
+        auto const id = weekly->id;
+        selectBoard(id);
+        if (m_workspace.selectedBoardId == id) {
+            Today_Click(sender, args);
+            BoardScroll().ChangeView(0.0, 0.0, nullptr, true);
+        }
+    }
+
+    /**********************************************************************************************/
     /** @fcn        void MainWindow::Today_Click(IInspectable const&, RoutedEventArgs const&)
      *  @brief      Switches to the Today view
      */
@@ -731,6 +923,7 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     void MainWindow::Plans_Click(Windows::Foundation::IInspectable const&, RoutedEventArgs const&)
     {
+        m_planListId.clear();
         m_currentView = WorkspaceView::Plans;
         showCurrentView();
     }
@@ -988,6 +1181,8 @@ namespace winrt::Plenact::implementation
     {
         WeekStartsMonday().IsChecked(!m_workspace.weekStartsOnSunday);
         WeekStartsSunday().IsChecked(m_workspace.weekStartsOnSunday);
+        AccountWeekStartsMonday().IsChecked(!m_workspace.weekStartsOnSunday);
+        AccountWeekStartsSunday().IsChecked(m_workspace.weekStartsOnSunday);
     }
 
     /**********************************************************************************************/
@@ -1094,9 +1289,11 @@ namespace winrt::Plenact::implementation
         auto const& board = currentBoard();
 
         if (m_viewBoardId != board.id) {
-            if (m_currentView == WorkspaceView::Custom) {
+            if (m_currentView == WorkspaceView::Custom || m_currentView == WorkspaceView::PlanLists) {
                 m_currentView = WorkspaceView::Plans;
             }
+
+            m_planListId.clear();
 
             m_customViewId.clear();
             m_viewBoardId = board.id;
@@ -1120,6 +1317,9 @@ namespace winrt::Plenact::implementation
             showBoard();
             break;
         case WorkspaceView::Plans:
+            showPlansView();
+            break;
+        case WorkspaceView::PlanLists:
         case WorkspaceView::Custom:
             showBoard();
             break;
@@ -1172,7 +1372,7 @@ namespace winrt::Plenact::implementation
 
         TodayView().IsChecked(m_currentView == WorkspaceView::Today);
         WeekView().IsChecked(m_currentView == WorkspaceView::Week);
-        PlansView().IsChecked(m_currentView == WorkspaceView::Plans);
+        PlansView().IsChecked(m_currentView == WorkspaceView::Plans || m_currentView == WorkspaceView::PlanLists);
         ActivityView().IsChecked(m_currentView == WorkspaceView::Activity);
     }
 
@@ -1288,17 +1488,41 @@ namespace winrt::Plenact::implementation
     }
 
     /**********************************************************************************************/
-    /** @fcn        void MainWindow::showActivityView()
-     *  @brief      Renders the Activity view listing the most recent local changes
-     *  @details    Switches the Board area to a vertical scroll of up to 100 timestamped entries,
-     *              or a friendly placeholder when there is no history yet
+    /** @fcn        Button directoryEntry(std::wstring const&, std::wstring const&)
+     *  @brief      Builds a navigation row with a title and optional location or count
      */
     /**********************************************************************************************/
-    void MainWindow::showActivityView()
+    static Button directoryEntry(std::wstring const& title, std::wstring const& subtitle = {})
     {
-        auto columns = BoardColumns().Children();
+        StackPanel content;
+        content.Spacing(3);
+        content.Children().Append(heading(title, 15));
+        if (!subtitle.empty()) {
+            auto detail = label(subtitle, 12);
+            detail.Foreground(color(103, 116, 108));
+            content.Children().Append(detail);
+        }
 
-        columns.Clear();
+        Button entry;
+        entry.HorizontalAlignment(HorizontalAlignment::Stretch);
+        entry.HorizontalContentAlignment(HorizontalAlignment::Left);
+        entry.Padding(Thickness{14, 9, 14, 9});
+        entry.Background(color(255, 253, 249));
+        entry.BorderBrush(color(222, 227, 221));
+        entry.BorderThickness(Thickness{1, 1, 1, 1});
+        entry.CornerRadius(CornerRadius{8, 8, 8, 8});
+        entry.Content(content);
+        return entry;
+    }
+
+    /**********************************************************************************************/
+    /** @fcn        void MainWindow::prepareDirectoryView()
+     *  @brief      Switches the shared Board area to vertical browsing and clears column caches
+     */
+    /**********************************************************************************************/
+    void MainWindow::prepareDirectoryView()
+    {
+        BoardColumns().Children().Clear();
         m_cardLists.clear();
         m_cardItems.clear();
         m_emptyLabels.clear();
@@ -1312,36 +1536,269 @@ namespace winrt::Plenact::implementation
         BoardScroll().HorizontalScrollBarVisibility(ScrollBarVisibility::Disabled);
         BoardScroll().VerticalScrollMode(ScrollMode::Enabled);
         BoardScroll().VerticalScrollBarVisibility(ScrollBarVisibility::Auto);
-        columns.Append(heading(L"Recent changes", 18));
+    }
 
-        if (m_workspace.activity.empty()) {
-            columns.Append(label(L"Your local changes will appear here.", 14));
+    /**********************************************************************************************/
+    /** @fcn        void MainWindow::showPlansView()
+     *  @brief      Browses planning Lists and Boards using their existing workspace identities
+     */
+    /**********************************************************************************************/
+    void MainWindow::showPlansView()
+    {
+        prepareDirectoryView();
 
-            return;
+        StackPanel directory;
+        directory.MaxWidth(720);
+        directory.Spacing(8);
+        BoardColumns().Children().Append(directory);
+        auto rows = directory.Children();
+        rows.Append(heading(L"Plans", 24));
+
+        auto const& board = currentBoard();
+        rows.Append(heading(L"Lists in " + board.title, 16));
+
+        StackPanel actions;
+        actions.Orientation(Orientation::Horizontal);
+        actions.Spacing(8);
+        Button openBoard;
+        openBoard.Content(box_value(L"Open Board"));
+        openBoard.Click([this](auto const&, RoutedEventArgs const&) {
+            m_planListId.clear();
+            m_currentView = WorkspaceView::PlanLists;
+            showCurrentView();
+            BoardScroll().ChangeView(0.0, 0.0, nullptr, true);
+        });
+        actions.Children().Append(openBoard);
+        Button addList;
+        addList.Content(box_value(L"+ Add a List"));
+        addList.Click([this](auto const&, RoutedEventArgs const&) { createList(); });
+        actions.Children().Append(addList);
+        rows.Append(actions);
+
+        auto const weekdays = demo::weekDayTitles(m_workspace.weekStartsOnSunday);
+        auto const todayLists = demo::todayListTitles();
+        bool hasPlanningLists = false;
+        for (auto const& list : board.lists) {
+            if (board.isWeekBoard && (std::find(weekdays.begin(), weekdays.end(), list.title) != weekdays.end()
+                                     || std::find(todayLists.begin() + 1, todayLists.end(), list.title) != todayLists.end())) {
+                continue;
+            }
+
+            hasPlanningLists = true;
+            auto count = std::to_wstring(list.cards.size()) + (list.cards.size() == 1 ? L" Card" : L" Cards");
+            auto entry = directoryEntry(list.title, count);
+            entry.Click([this, id = list.id](auto const&, RoutedEventArgs const&) {
+                m_planListId = id;
+                m_currentView = WorkspaceView::PlanLists;
+                showCurrentView();
+                BoardScroll().ChangeView(0.0, 0.0, nullptr, true);
+            });
+            rows.Append(entry);
         }
 
-        for (auto const& entry : m_workspace.activity) {
-            StackPanel content;
+        if (!hasPlanningLists) {
+            rows.Append(label(L"Add a List to start planning.", 14));
+        }
 
-            content.Spacing(4);
-            content.Children().Append(heading(entry.description, 14));
+        rows.Append(heading(L"Boards", 16));
+        for (auto const& available : m_workspace.boards) {
+            auto const selected = available.id == board.id;
+            auto entry = directoryEntry(available.title, selected ? L"Current Board" : L"");
+            entry.IsEnabled(!selected);
+            entry.Click([this, id = available.id](auto const&, RoutedEventArgs const&) {
+                selectBoard(id);
+                BoardScroll().ChangeView(0.0, 0.0, nullptr, true);
+            });
+            rows.Append(entry);
+        }
+    }
 
-            auto timestamp = label(entry.timestamp, 12);
+    /**********************************************************************************************/
+    /** @fcn        void MainWindow::showActivityView()
+     *  @brief      Browses recently viewed and bookmarked Cards, due dates, labels, and changes
+     */
+    /**********************************************************************************************/
+    void MainWindow::showActivityView()
+    {
+        prepareDirectoryView();
 
-            timestamp.Foreground(color(103, 116, 108));
-            content.Children().Append(timestamp);
+        StackPanel directory;
+        directory.MaxWidth(720);
+        directory.Spacing(8);
+        BoardColumns().Children().Append(directory);
+        auto rows = directory.Children();
+        rows.Append(heading(L"Activity", 24));
 
-            Border row;
+        ComboBox filter;
+        filter.Header(box_value(L"Show"));
+        filter.Items().Append(box_value(L"Saved"));
+        filter.Items().Append(box_value(L"Due soon"));
+        filter.Items().Append(box_value(L"By label"));
+        filter.Items().Append(box_value(L"Recent changes"));
+        filter.SelectedIndex(static_cast<int32_t>(m_activityFilter));
+        rows.Append(filter);
 
-            row.MaxWidth(720);
-            row.HorizontalAlignment(HorizontalAlignment::Left);
-            row.Background(color(255, 253, 249));
-            row.BorderBrush(color(222, 227, 221));
-            row.BorderThickness(Thickness{1, 1, 1, 1});
-            row.CornerRadius(CornerRadius{8, 8, 8, 8});
-            row.Padding(Thickness{12, 10, 12, 10});
-            row.Child(content);
-            columns.Append(row);
+        StackPanel results;
+        results.Spacing(8);
+        rows.Append(results);
+
+        auto render = [this, resultPanel = make_weak(results)] {
+            auto panel = resultPanel.get();
+            if (!panel) {
+                return;
+            }
+            auto entries = panel.Children();
+            entries.Clear();
+
+            if (m_activityFilter == ActivityFilter::Changes) {
+                if (m_workspace.activity.empty()) {
+                    entries.Append(label(L"Your local changes will appear here.", 14));
+                }
+
+                for (auto const& change : m_workspace.activity) {
+                    StackPanel content;
+                    content.Spacing(4);
+                    content.Children().Append(heading(change.description, 14));
+                    content.Children().Append(label(change.timestamp, 12));
+                    Border row;
+                    row.Background(color(255, 253, 249));
+                    row.CornerRadius(CornerRadius{8, 8, 8, 8});
+                    row.Padding(Thickness{14, 9, 14, 9});
+                    row.Child(content);
+                    entries.Append(row);
+                }
+                return;
+            }
+
+            struct CardLocation
+            {
+                demo::Board const* board;
+                demo::List const* list;
+                demo::Card const* card;
+            };
+
+            std::vector<CardLocation> cards;
+            for (auto const& board : m_workspace.boards) {
+                for (auto const& list : board.lists) {
+                    for (auto const& card : list.cards) {
+                        cards.push_back({&board, &list, &card});
+                    }
+                }
+            }
+
+            auto appendCard = [this, entries](CardLocation const& location, std::wstring const& context = {}) {
+                auto subtitle = location.board->title + L" / " + location.list->title;
+                if (!context.empty()) {
+                    subtitle += L" · " + context;
+                }
+                auto entry = directoryEntry(location.card->title, subtitle);
+                entry.Click([this, boardId = location.board->id, listId = location.list->id, cardId = location.card->id]
+                            (auto const&, RoutedEventArgs const&) { showCard(boardId, listId, cardId); });
+                entries.Append(entry);
+            };
+
+            if (m_activityFilter == ActivityFilter::Labels) {
+                std::map<std::wstring, std::vector<CardLocation>> byLabel;
+                for (auto const& location : cards) {
+                    for (auto const& name : location.card->labels) {
+                        byLabel[name].push_back(location);
+                    }
+                }
+
+                if (byLabel.empty()) {
+                    entries.Append(label(L"No labeled Cards.", 14));
+                }
+
+                for (auto const& [name, matches] : byLabel) {
+                    entries.Append(heading(name, 16));
+                    for (auto const& match : matches) {
+                        appendCard(match);
+                    }
+                }
+                return;
+            }
+
+            if (m_activityFilter == ActivityFilter::DueSoon) {
+                SYSTEMTIME today{};
+                GetLocalTime(&today);
+                auto const day = formatDate(today);
+                auto const horizon = dateOffset(today, 7);
+                auto firstExcluded = std::remove_if(cards.begin(), cards.end(), [&horizon](CardLocation const& location) {
+                    auto due = location.card->due.substr(0, 10);
+                    return !demo::isValidCalendarDate(due) || due >= horizon;
+                });
+                cards.erase(firstExcluded, cards.end());
+                std::stable_sort(cards.begin(), cards.end(), [](CardLocation const& first, CardLocation const& second) {
+                    return first.card->due < second.card->due;
+                });
+
+                if (cards.empty()) {
+                    entries.Append(label(L"No Cards due in the next seven days or overdue.", 14));
+                }
+
+                for (auto const& match : cards) {
+                    auto const due = match.card->due.substr(0, 10);
+                    appendCard(match, (due < day ? L"Overdue " : due == day ? L"Due today · " : L"Due ") + due);
+                }
+                return;
+            }
+
+            entries.Append(heading(L"Recently viewed", 16));
+            std::stable_sort(cards.begin(), cards.end(), [](CardLocation const& first, CardLocation const& second) {
+                return first.card->lastViewed > second.card->lastViewed;
+            });
+            std::size_t recentCount = 0;
+            for (auto const& match : cards) {
+                if (match.card->lastViewed.empty() || recentCount == 20) {
+                    break;
+                }
+                appendCard(match);
+                ++recentCount;
+            }
+            if (recentCount == 0) {
+                entries.Append(label(L"Open a Card to see it here.", 14));
+            }
+
+            entries.Append(heading(L"Bookmarked", 16));
+            bool hasBookmarks = false;
+            for (auto const& match : cards) {
+                if (match.card->bookmarked) {
+                    appendCard(match);
+                    hasBookmarks = true;
+                }
+            }
+            if (!hasBookmarks) {
+                entries.Append(label(L"Bookmark a Card from its details to find it here.", 14));
+            }
+        };
+
+        filter.SelectionChanged([this, render](auto const& sender, SelectionChangedEventArgs const&) {
+            auto index = sender.template as<ComboBox>().SelectedIndex();
+            if (index >= 0) {
+                m_activityFilter = static_cast<ActivityFilter>(index);
+                render();
+            }
+        });
+
+        render();
+    }
+
+    /**********************************************************************************************/
+    /** @fcn        void MainWindow::toggleBookmark(std::wstring const&, std::wstring const&, std::wstring const&)
+     *  @brief      Saves a Card's bookmark through the normal workspace transaction
+     */
+    /**********************************************************************************************/
+    void MainWindow::toggleBookmark(std::wstring const& boardId, std::wstring const& listId, std::wstring const& cardId)
+    {
+        try {
+            auto updated = m_workspace;
+            auto& card = workspaceCard(updated, boardId, listId, cardId);
+            card.bookmarked = !card.bookmarked;
+            commitWorkspace(std::move(updated));
+        } catch (hresult_error const& error) {
+            showError(std::wstring(error.message()));
+        } catch (std::exception const& error) {
+            showError(std::wstring(to_hstring(error.what())));
         }
     }
 
@@ -1757,7 +2214,8 @@ namespace winrt::Plenact::implementation
     {
         bool todayView  = m_currentView == WorkspaceView::Today;
         bool weekView   = m_currentView == WorkspaceView::Week;
-        bool plansView  = m_currentView == WorkspaceView::Plans;
+        bool plansView  = m_currentView == WorkspaceView::PlanLists;
+        bool allPlans   = plansView && m_planListId.empty();
         bool customView = m_currentView == WorkspaceView::Custom;
 
         auto const& board = currentBoard();
@@ -1832,41 +2290,27 @@ namespace winrt::Plenact::implementation
         m_columns.resize(board.lists.size());
         BoardName().Text(board.title);
         BoardColumns().Orientation(Orientation::Horizontal);
-        BoardScroll().AllowDrop(plansView);
+        BoardScroll().AllowDrop(allPlans);
         BoardScroll().HorizontalScrollMode(ScrollMode::Enabled);
         BoardScroll().HorizontalScrollBarVisibility(ScrollBarVisibility::Visible);
         BoardScroll().VerticalScrollMode(ScrollMode::Disabled);
         BoardScroll().VerticalScrollBarVisibility(ScrollBarVisibility::Disabled);
-        BoardScroll().DragOver([this](auto const&, DragEventArgs const& args) {
-            if (!m_dragList) {
-                return;
-            }
-
-            showListDropPosition(listDropIndex(args));
-            args.AcceptedOperation(Windows::ApplicationModel::DataTransfer::DataPackageOperation::Move);
-            args.DragUIOverride().Caption(L"Reorder List");
-            args.Handled(true);
-        });
-
-        BoardScroll().DragLeave([this](auto const&, DragEventArgs const&) {
-            if (m_dragList) {
-                showListDropPosition(std::nullopt);
-            }
-        });
-
-        BoardScroll().Drop([this](auto const&, DragEventArgs const& args) {
-            if (!m_dragList) {
-                return;
-            }
-
-            m_pendingListPosition = listDropIndex(args);
-            showListDropPosition(std::nullopt);
-            args.AcceptedOperation(Windows::ApplicationModel::DataTransfer::DataPackageOperation::Move);
-            args.Handled(true);
-        });
 
         auto daysFromWeekStart =
             m_workspace.weekStartsOnSunday ? static_cast<int>(today.wDayOfWeek) : static_cast<int>((today.wDayOfWeek + 6) % 7);
+
+        if (plansView) {
+            Button back;
+            back.Content(box_value(L"Back to Plans"));
+            back.VerticalAlignment(VerticalAlignment::Top);
+            back.Click([this](auto const&, RoutedEventArgs const&) {
+                m_planListId.clear();
+                m_currentView = WorkspaceView::Plans;
+                showCurrentView();
+                BoardScroll().ChangeView(0.0, 0.0, nullptr, true);
+            });
+            columns.Append(back);
+        }
 
         std::vector<bool> foundWeekdays(weekdayTitles.size());
 
@@ -1881,7 +2325,8 @@ namespace winrt::Plenact::implementation
             bool isVisible          = customView ? std::find(customIndices.begin(), customIndices.end(), listIndex) != customIndices.end()
                                     : todayView  ? isTodayList
                                     : weekView   ? isWeekdayList
-                                                 : !board.isWeekBoard || (!isTodayList && !isWeekdayList);
+                                    : !m_planListId.empty() ? list.id == m_planListId
+                                                            : !board.isWeekBoard || (!isTodayList && !isWeekdayList);
 
             if (isWeekdayList) {
                 foundWeekdays[static_cast<std::size_t>(weekday - weekdayTitles.begin())] = true;
@@ -1916,8 +2361,8 @@ namespace winrt::Plenact::implementation
 
             listHeader.Padding(Thickness{6, 3, 6, 12});
             listHeader.Background(color(242, 244, 241));
-            listHeader.CanDrag(plansView);
-            ToolTipService::SetToolTip(listHeader, box_value(plansView            ? L"Right-click to rename; drag to reorder this List"
+            listHeader.CanDrag(allPlans);
+            ToolTipService::SetToolTip(listHeader, box_value(allPlans             ? L"Right-click to rename; drag to reorder this List"
                                                              : weekView           ? L"Cards for this weekday"
                                                              : isDefaultTodayList ? L"A permanent Today List"
                                                                                   : L"Right-click to rename this List"));
@@ -2142,7 +2587,7 @@ namespace winrt::Plenact::implementation
         addList.BorderThickness(Thickness{1, 1, 1, 1});
         addList.CornerRadius(CornerRadius{10, 10, 10, 10});
         addList.Click([this](auto const&, RoutedEventArgs const&) { createList(); });
-        addList.Visibility(plansView ? Visibility::Visible : Visibility::Collapsed);
+        addList.Visibility(allPlans ? Visibility::Visible : Visibility::Collapsed);
         columns.Append(addList);
     }
 
@@ -2452,7 +2897,7 @@ namespace winrt::Plenact::implementation
     void MainWindow::Board_SizeChanged(Windows::Foundation::IInspectable const&, SizeChangedEventArgs const& args)
     {
         if (!m_loaded
-            || (m_currentView != WorkspaceView::Plans && m_currentView != WorkspaceView::Today && m_currentView != WorkspaceView::Week
+            || (m_currentView != WorkspaceView::PlanLists && m_currentView != WorkspaceView::Today && m_currentView != WorkspaceView::Week
                 && m_currentView != WorkspaceView::Custom)) {
             return;
         }
@@ -2509,6 +2954,7 @@ namespace winrt::Plenact::implementation
         dialog.XamlRoot(Root().XamlRoot());
         Microsoft::UI::Xaml::Automation::AutomationProperties::SetName(dialog, card.title);
         dialog.PrimaryButtonText(L"Edit");
+        dialog.SecondaryButtonText(card.bookmarked ? L"Remove bookmark" : L"Bookmark");
         dialog.CloseButtonText(L"Close");
 
         auto dialogWidth = (std::min)(960.0, (std::max)(320.0, Root().ActualWidth() - 48));
@@ -2743,12 +3189,39 @@ namespace winrt::Plenact::implementation
         scroll.Content(details);
         dialog.Content(scroll);
 
+        auto const viewedAt = localTimestamp();
+        if (card.lastViewed != viewedAt) {
+            try {
+                auto updated = m_workspace;
+                auto& liveCard = workspaceCard(m_workspace, boardId, listId, cardId);
+                auto& savedCard = workspaceCard(updated, boardId, listId, cardId);
+                savedCard.lastViewed = viewedAt;
+                demo::saveWorkspaceStore(m_workspacePath, updated);
+                liveCard.lastViewed.swap(savedCard.lastViewed);
+            } catch (hresult_error const&) {
+                info.Children().Append(label(L"This visit could not be saved to Activity.", 12));
+            } catch (std::exception const&) {
+                info.Children().Append(label(L"This visit could not be saved to Activity.", 12));
+            }
+        }
+
         auto operation = dialog.ShowAsync();
 
-        operation.Completed([this, boardId, listId, cardId](Windows::Foundation::IAsyncOperation<ContentDialogResult> const& result,
-                                                            Windows::Foundation::AsyncStatus status) {
-            if (status == Windows::Foundation::AsyncStatus::Completed && result.GetResults() == ContentDialogResult::Primary) {
-                editCard(boardId, listId, cardId);
+        operation.Completed([weak = get_weak(), boardId, listId, cardId](auto const& result, Windows::Foundation::AsyncStatus status) {
+            auto self = weak.get();
+            if (!self || status != Windows::Foundation::AsyncStatus::Completed) {
+                return;
+            }
+            auto action = result.GetResults();
+            if (action == ContentDialogResult::Secondary) {
+                self->toggleBookmark(boardId, listId, cardId);
+                return;
+            }
+            if (self->m_currentView == WorkspaceView::Activity && self->m_activityFilter == ActivityFilter::Saved) {
+                self->showActivityView();
+            }
+            if (action == ContentDialogResult::Primary) {
+                self->editCard(boardId, listId, cardId);
             }
         });
     }
