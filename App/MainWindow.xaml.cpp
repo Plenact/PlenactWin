@@ -1067,6 +1067,7 @@ namespace winrt::Plenact::implementation
 
         if (!m_boardPickerFlyout) {
             m_boardPickerFlyout = MenuFlyout();
+            m_boardPickerFlyout.Placement(Primitives::FlyoutPlacementMode::BottomEdgeAlignedRight);
         }
 
         m_boardPickerFlyout.XamlRoot(Root().XamlRoot());
@@ -1074,6 +1075,12 @@ namespace winrt::Plenact::implementation
         auto pickerItems = m_boardPickerFlyout.Items();
 
         pickerItems.Clear();
+
+        MenuFlyoutItem library;
+        library.Text(L"Library");
+        library.Click([this](auto const&, RoutedEventArgs const&) { openLibrary(); });
+        pickerItems.Append(library);
+        pickerItems.Append(MenuFlyoutSeparator());
 
         MenuFlyoutItem chooseBoard;
 
@@ -1098,7 +1105,12 @@ namespace winrt::Plenact::implementation
             pickerItem.Text(board.title);
             pickerItem.GroupName(L"BoardPicker");
             pickerItem.IsChecked(board.id == m_workspace.selectedBoardId);
-            pickerItem.Click([this, id](auto const&, RoutedEventArgs const&) { selectBoard(id); });
+            pickerItem.Click([this, id](auto const& sender, RoutedEventArgs const& args) {
+                selectBoard(id);
+                if (m_currentView == WorkspaceView::Library && m_workspace.selectedBoardId == id) {
+                    Plans_Click(sender, args);
+                }
+            });
             pickerItems.Append(pickerItem);
         }
 
@@ -1309,6 +1321,10 @@ namespace winrt::Plenact::implementation
         m_displayedDate = formatDate(today);
         updateViewNavigation();
 
+        bool libraryOpen = m_currentView == WorkspaceView::Library;
+        LibraryHost().Visibility(libraryOpen ? Visibility::Visible : Visibility::Collapsed);
+        BoardScroll().Visibility(libraryOpen ? Visibility::Collapsed : Visibility::Visible);
+
         switch (m_currentView) {
         case WorkspaceView::Today:
             showBoard();
@@ -1325,6 +1341,10 @@ namespace winrt::Plenact::implementation
             break;
         case WorkspaceView::Activity:
             showActivityView();
+            break;
+        case WorkspaceView::Library:
+            BoardName().Text(L"Library");
+            showLibraryView();
             break;
         }
     }

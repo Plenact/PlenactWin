@@ -428,6 +428,20 @@ namespace
 
         std::unordered_set<std::wstring> ids;
         bool selectedBoardFound = false;
+        auto validateList = [&ids](demo::List const& list) {
+            if (list.id.empty() || list.title.empty() || !ids.insert(list.id).second) {
+                throw std::runtime_error("The local workspace contains an invalid List.");
+            }
+            for (auto const& card : list.cards) {
+                if (card.id.empty() || card.title.empty() || !ids.insert(card.id).second) {
+                    throw std::runtime_error("The local workspace contains an invalid Card.");
+                }
+            }
+        };
+        for (auto const& entry : workspace.listTemplates) {
+            validateList(entry);
+        }
+
 
         for (auto const& board : workspace.boards) {
             if (board.id.empty() || board.title.empty() || !ids.insert(board.id).second) {
@@ -437,15 +451,7 @@ namespace
             selectedBoardFound = selectedBoardFound || board.id == workspace.selectedBoardId;
 
             for (auto const& list : board.lists) {
-                if (list.id.empty() || list.title.empty() || !ids.insert(list.id).second) {
-                    throw std::runtime_error("The local workspace contains an invalid List.");
-                }
-
-                for (auto const& card : list.cards) {
-                    if (card.id.empty() || card.title.empty() || !ids.insert(card.id).second) {
-                        throw std::runtime_error("The local workspace contains an invalid Card.");
-                    }
-                }
+                validateList(list);
             }
 
             std::unordered_set<std::wstring> viewTitles;
@@ -572,6 +578,39 @@ namespace
         }
 
         return result;
+    }
+
+    /**********************************************************************************************/
+    /** @fcn        JsonObject serializeList(demo::List const&)
+     *  @brief      Writes the List and all of its Cards to the local store
+     */
+    /**********************************************************************************************/
+    JsonObject serializeList(demo::List const& list)
+    {
+        JsonObject object;
+        setString(object, L"id", list.id);
+        setString(object, L"title", list.title);
+
+        JsonArray cards;
+        for (auto const& card : list.cards) {
+            cards.Append(serializeCard(card));
+        }
+        object.SetNamedValue(L"cards", cards);
+        return object;
+    }
+
+    /**********************************************************************************************/
+    /** @fcn        demo::List parseStoredList(JsonObject const&)
+     *  @brief      Reads a List from Board or template storage
+     */
+    /**********************************************************************************************/
+    demo::List parseStoredList(JsonObject const& object)
+    {
+        demo::List list{text(object, L"id"), text(object, L"title"), {}};
+        for (auto const& value : object.GetNamedArray(L"cards")) {
+            list.cards.push_back(parseStoredCard(value.GetObject()));
+        }
+        return list;
     }
 
     /**********************************************************************************************/
@@ -874,17 +913,16 @@ demo::Workspace demo::parseWorkspaceStore(std::string const& json)
         }
 
         for (auto const& listValue : boardObject.GetNamedArray(L"lists")) {
-            auto listObject = listValue.GetObject();
-            List list{text(listObject, L"id"), text(listObject, L"title"), {}};
-
-            for (auto const& cardValue : listObject.GetNamedArray(L"cards")) {
-                list.cards.push_back(parseStoredCard(cardValue.GetObject()));
-            }
-
-            board.lists.push_back(std::move(list));
+            board.lists.push_back(parseStoredList(listValue.GetObject()));
         }
 
         result.boards.push_back(std::move(board));
+    }
+
+    if (root.HasKey(L"list_templates")) {
+        for (auto const& entry : root.GetNamedArray(L"list_templates")) {
+            result.listTemplates.push_back(parseStoredList(entry.GetObject()));
+        }
     }
 
     if (root.HasKey(L"activity")) {
@@ -952,19 +990,7 @@ std::string demo::serializeWorkspaceStore(Workspace const& workspace)
         JsonArray lists;
 
         for (auto const& list : board.lists) {
-            JsonObject listObject;
-
-            setString(listObject, L"id", list.id);
-            setString(listObject, L"title", list.title);
-
-            JsonArray cards;
-
-            for (auto const& card : list.cards) {
-                cards.Append(serializeCard(card));
-            }
-
-            listObject.SetNamedValue(L"cards", cards);
-            lists.Append(listObject);
+            lists.Append(serializeList(list));
         }
 
         boardObject.SetNamedValue(L"lists", lists);
@@ -985,6 +1011,14 @@ std::string demo::serializeWorkspaceStore(Workspace const& workspace)
     }
 
     root.SetNamedValue(L"activity", activity);
+
+    if (!workspace.listTemplates.empty()) {
+        JsonArray templates;
+        for (auto const& entry : workspace.listTemplates) {
+            templates.Append(serializeList(entry));
+        }
+        root.SetNamedValue(L"list_templates", templates);
+    }
 
     return to_string(root.Stringify());
 }
@@ -1306,6 +1340,31 @@ std::wstring demo::deleteBoard(Workspace& workspace, std::wstring const& id)
 demo::List demo::createList(std::wstring title)
 {
     return {createId(), std::move(title), {}};
+}
+
+/**************************************************************************************************/
+/** @fcn        demo::List demo::copyListForPlanning(List const&, std::wstring)
+ *  @brief      Creates an independent List with fresh identities and no carried-over dates or progress
+ */
+/**************************************************************************************************/
+demo::List demo::copyListForPlanning(List const& source, std::wstring title)
+{
+    auto list = createList(std::move(title));
+    list.cards = source.cards;
+    for (auto& card : list.cards) {
+        card.id = createId();
+        card.start.clear();
+        card.due.clear();
+        card.bookmarked = false;
+        card.lastViewed.clear();
+
+        for (auto& checklist : card.checklists) {
+            for (auto& item : checklist.items) {
+                item.completed = false;
+            }
+        }
+    }
+    return list;
 }
 
 /**************************************************************************************************/

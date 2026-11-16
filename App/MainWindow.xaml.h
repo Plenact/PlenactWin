@@ -48,6 +48,12 @@ namespace winrt::Plenact::implementation
 
         void Search_Click(winrt::Windows::Foundation::IInspectable const&, winrt::Microsoft::UI::Xaml::RoutedEventArgs const&);
 
+        void LibrarySection_Click(winrt::Windows::Foundation::IInspectable const&, winrt::Microsoft::UI::Xaml::RoutedEventArgs const&);
+
+        void LibrarySearch_Changed(winrt::Windows::Foundation::IInspectable const&, winrt::Microsoft::UI::Xaml::Controls::TextChangedEventArgs const&);
+
+        void LibraryKind_Changed(winrt::Windows::Foundation::IInspectable const&, winrt::Microsoft::UI::Xaml::Controls::SelectionChangedEventArgs const&);
+
         void WeekStartsMonday_Click(winrt::Windows::Foundation::IInspectable const&, winrt::Microsoft::UI::Xaml::RoutedEventArgs const&);
 
         void WeekStartsSunday_Click(winrt::Windows::Foundation::IInspectable const&, winrt::Microsoft::UI::Xaml::RoutedEventArgs const&);
@@ -73,8 +79,12 @@ namespace winrt::Plenact::implementation
             Plans,
             PlanLists,
             Activity,
+            Library,
             Custom
         };
+
+        enum class LibrarySection { Content, Templates, Examples, Data };
+        LibrarySection m_librarySection = LibrarySection::Content;
 
         enum class ActivityFilter : int32_t { Saved, DueSoon, Labels, Changes };
 
@@ -146,6 +156,11 @@ namespace winrt::Plenact::implementation
         void prepareDirectoryView();
         void showPlansView();
         void showActivityView();
+        void openLibrary();
+        void showLibraryView();
+        void openLibraryLocation(std::wstring const& boardId, std::wstring const& listId);
+        void showLibraryList(demo::List const& list, std::wstring const& boardId = {});
+        void addLibraryList(demo::List const& source, std::wstring const& boardId);
         void toggleBookmark(std::wstring const& boardId, std::wstring const& listId, std::wstring const& cardId);
         void updateViewNavigation();
 

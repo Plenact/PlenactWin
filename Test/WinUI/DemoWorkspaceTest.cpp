@@ -485,6 +485,29 @@ int wmain(int argc, wchar_t** argv)
                     && restored.activity.size() == 1 && restored.activity[0].description == L"Created Board: Personal plans",
                 "Workspace content, selected Board, and Activity must survive reload.");
 
+        require(restored.listTemplates.empty(), "Legacy workspaces must start with an empty template library.");
+        auto templateWorkspace = restored;
+        auto const& originalList = templateWorkspace.boards[0].lists[0];
+        auto sourceList = originalList;
+        auto& sourceCard = sourceList.cards[0];
+        sourceCard.start = L"2026-11-16";
+        sourceCard.due = L"2026-11-17";
+        sourceCard.bookmarked = true;
+        sourceCard.lastViewed = L"2026-11-16 09:30:00";
+        sourceCard.checklists[0].items[0].completed = true;
+        templateWorkspace.listTemplates.push_back(demo::copyListForPlanning(sourceList, L"Reusable plan"));
+        auto templateReload = demo::parseWorkspaceStore(demo::serializeWorkspaceStore(templateWorkspace));
+        auto const& storedTemplate = templateReload.listTemplates.at(0);
+        auto applied = demo::copyListForPlanning(storedTemplate, L"New plan");
+        require(storedTemplate.title == L"Reusable plan" && storedTemplate.id != originalList.id && applied.id != storedTemplate.id
+                    && storedTemplate.cards[0].id != sourceCard.id && applied.cards[0].id != storedTemplate.cards[0].id,
+                "Saving and applying a template must allocate independent List and Card identities.");
+        require(applied.cards[0].description == sourceCard.description && applied.cards[0].labels == sourceCard.labels
+                    && applied.cards[0].start.empty() && applied.cards[0].due.empty() && applied.cards[0].lastViewed.empty()
+                    && !applied.cards[0].bookmarked && !applied.cards[0].checklists[0].items[0].completed
+                    && sourceCard.bookmarked && sourceCard.checklists[0].items[0].completed,
+                "Template copies keep planning content, reset dates and progress, and leave the source intact.");
+
         auto activityWorkspace = restored;
         auto& visitedCard = activityWorkspace.boards[1].lists[0].cards[0];
         require(!visitedCard.bookmarked && visitedCard.lastViewed.empty(),

@@ -58,6 +58,16 @@ Use **Bookmark** or **Remove bookmark** in Card details. **Due soon** includes o
 Cards due before the start of the seventh day from today. **By label** groups Cards by their labels,
 and **Recent changes** shows the existing local change history. Select a Card to open its details.
 
+**Library** is the first item in the upper-right Board picker on every Board. **My content** browses and searches
+Boards, Lists, Cards, and Notes across the workspace. Select a result to preview it, then open its
+original. Search includes Card Notes, labels, and stored dates.
+
+**Examples** previews offline planning Lists. Choose a destination Board and **Add a copy** to
+create your own editable List. To make a reusable template from a List, select it in My content and
+choose **Save as template**. Find the saved copy in **Templates**, choose a Board, and create a new
+List from it. Copies get fresh IDs and keep Notes, labels, and checklists. Dates, checklist progress,
+bookmarks, and visits start fresh. **Workspace data** shows local counts and the workspace file path.
+
 The app does not connect to a website or service, authenticate, or synchronize data.
 
 ## Development requirements

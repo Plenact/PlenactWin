@@ -91,7 +91,7 @@
                             Click="BoardPickerButton_Click" Padding="0"
                             Background="Transparent" BorderThickness="0"
                             VerticalAlignment="Center"
-                            AutomationProperties.Name="Select board">
+                            AutomationProperties.Name="Browse Library or select Board">
                         <Border Background="#EAF1E9" CornerRadius="8" Padding="14,7">
                             <StackPanel Orientation="Horizontal" Spacing="8">
                                 <TextBlock x:Name="BoardName" Text="Synthetic board"
@@ -142,6 +142,60 @@
                         </Button.Flyout>
                     </Button>
                 </StackPanel>
+            </Grid>
+            <Grid x:Name="LibraryHost" Grid.Row="1" Margin="24,0,24,0" ColumnSpacing="14" Visibility="Collapsed">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="156" />
+                    <ColumnDefinition Width="3*" />
+                    <ColumnDefinition Width="2*" />
+                </Grid.ColumnDefinitions>
+                <Border Background="#FFFDF9" CornerRadius="12" Padding="10">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Library" FontSize="20" FontWeight="SemiBold" Margin="4,0,0,6" />
+                        <ToggleButton x:Name="LibraryContentTab" Content="My content" Tag="content"
+                                      Click="LibrarySection_Click" HorizontalAlignment="Stretch" />
+                        <ToggleButton x:Name="LibraryTemplatesTab" Content="Templates" Tag="templates"
+                                      Click="LibrarySection_Click" HorizontalAlignment="Stretch" />
+                        <ToggleButton x:Name="LibraryExamplesTab" Content="Examples" Tag="examples"
+                                      Click="LibrarySection_Click" HorizontalAlignment="Stretch" />
+                        <ToggleButton x:Name="LibraryDataTab" Content="Workspace data" Tag="data"
+                                      Click="LibrarySection_Click" HorizontalAlignment="Stretch" />
+                    </StackPanel>
+                </Border>
+                <Grid Grid.Column="1" RowSpacing="8">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <TextBlock x:Name="LibraryHeading" FontSize="22" FontWeight="SemiBold" Foreground="#233F36" />
+                    <Grid x:Name="LibraryFilters" Grid.Row="1" ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="LibrarySearch" TextChanged="LibrarySearch_Changed"
+                                 PlaceholderText="Find by title, Notes, label, or date"
+                                 AutomationProperties.Name="Search Library" />
+                        <ComboBox x:Name="LibraryKind" Grid.Column="1" AutomationProperties.Name="Content type"
+                                  SelectionChanged="LibraryKind_Changed" SelectedIndex="0">
+                            <x:String>All content</x:String>
+                            <x:String>Boards</x:String>
+                            <x:String>Lists</x:String>
+                            <x:String>Cards and Notes</x:String>
+                        </ComboBox>
+                    </Grid>
+                    <ScrollViewer Grid.Row="2" HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled"
+                                  VerticalScrollBarVisibility="Auto">
+                        <StackPanel x:Name="LibraryResults" Spacing="6" />
+                    </ScrollViewer>
+                </Grid>
+                <Border Grid.Column="2" Background="#FFFDF9" CornerRadius="12">
+                    <ScrollViewer Padding="14" HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled"
+                                  VerticalScrollBarVisibility="Auto">
+                        <StackPanel x:Name="LibraryPreview" Spacing="10" />
+                    </ScrollViewer>
+                </Border>
             </Grid>
             <ScrollViewer x:Name="BoardScroll" Grid.Row="1" SizeChanged="Board_SizeChanged"
                           HorizontalScrollMode="Enabled" HorizontalScrollBarVisibility="Visible"

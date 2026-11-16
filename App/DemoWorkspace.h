@@ -104,6 +104,7 @@ namespace demo
         std::vector<ActivityEntry> activity; /* newest-first change history, capped at 100                                               */
         bool weekStartsOnSunday{};           /* weekday display-order preference                                                         */
         bool demoBoardsSeeded{};             /* Projects and Study seeded exactly once                                                   */
+        std::vector<List> listTemplates{};  /* independent reusable Lists */
     };
 
 
@@ -154,6 +155,7 @@ namespace demo
     Board createBoard(std::wstring title);
     std::wstring deleteBoard(Workspace& workspace, std::wstring const& id);
     List createList(std::wstring title);
+    List copyListForPlanning(List const& source, std::wstring title);
     Card createCard(std::wstring title, std::wstring notes);
     bool moveCard(Board& board, std::size_t sourceList, std::size_t sourceCard, std::size_t targetList, std::size_t insertionIndex);
 
