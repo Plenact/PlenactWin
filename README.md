@@ -4,7 +4,7 @@ Plenact for Windows is a local workspace built with C++ and WinUI 3. On first la
 workspace from the checked-in Model 1.0 fixture and saves the editable copy at
 `%LOCALAPPDATA%\Plenact\workspace.json`; the fixture itself remains unchanged.
 
-Select a Board from the upper-right Board picker or the header menu. Create and rename Boards, add
+Select a Board from the upper-right Board picker or the Application menu. Create and rename Boards, add
 and rename Lists, and create or edit Cards and their Notes. Drag List headers to reorder Lists and
 drag Cards within or between Lists shown together. Use a Card's context menu to move it to a List in
 another tab. Changes are saved locally and restored when the app is reopened. Today shows the
@@ -20,15 +20,15 @@ Right-click a Card for Delete Card; deletion cannot be undone and Cancel is the 
 The current weekday refreshes within a minute of a local day change; Cards stay on their original
 weekday. Missing current-day Lists are created empty on week Boards.
 Week shows the selected Board's seven weekday Lists and sample Cards in order. Change the week
-start between Sunday and Monday from System > Settings in the header menu; the preference is saved locally.
+start between Sunday and Monday from System > Settings in the Application menu at the bottom of the left navigation; the preference is saved locally.
 Older workspaces receive missing sample weekday Lists on the Synthetic demo Board only; custom
 Boards and their existing Lists and Cards remain unchanged.
 The original Synthetic demo Board is titled for the current Monday-Sunday ISO work week, such as
 `11/9-11/15 (WW46)` on November 15, 2026. Its title is saved and refreshes at launch and within a
 minute of a week change while open, independently of the weekday-order setting. Renaming it
 manually opts out of automatic titles but retains its week Board identity; other Board names are preserved.
-Non-week Boards (including Projects, Study, and newly created Boards) show Plans and Activity,
-followed by + Add view in the bottom-right navigation. Today and Week are not offered.
+Non-week Boards (including Projects, Study, and newly created Boards) show Boards and Activity,
+followed by + Add view in the Planning context bar.
 Plans shows every List on these Boards, including any Today or weekday Lists retained from earlier
 demos. No retained content is deleted, and new calendar or Today Lists are not added to non-week Boards.
 Add view saves a unique name and one or more existing Lists from the current Board, in their displayed
@@ -44,7 +44,7 @@ Use Boards > Delete current board to delete the selected Board after confirmatio
 Lists, Cards, and Notes. Deletion cannot be undone; Cancel is the default. The app switches to the
 first remaining Board and records the deletion in Activity. The last Board cannot be deleted.
 Deleted demo Boards stay deleted after restarting.
-Week Board navigation remains centered below the Lists. Activity shows the
+Week Board navigation appears in the Planning context bar. Activity shows the
 100 most recent local changes. Card details also show location, labels, and
 read-only checklist progress. Comments are not available. Attachment media is not displayed
 because the fixture has no verified original bytes.
@@ -69,6 +69,31 @@ List from it. Copies get fresh IDs and keep Notes, labels, and checklists. Dates
 bookmarks, and visits start fresh. **Workspace data** shows local counts and the workspace file path.
 
 The app does not connect to a website or service, authenticate, or synchronize data.
+
+The user avatar at the upper left of the navigation opens **Account & Settings**. Save a local
+display name to show your first initial in the avatar, and choose Monday or Sunday as the first day of the
+week. Save commits the profile and preference together; Cancel discards the draft. Clearing the
+name returns the generic avatar when no photo is saved. These values are stored with this PC's local workspace.
+The expanded navigation shows a large circular portrait. Choose a local PNG, JPEG, or BMP in
+Account & Settings; Save stores a small PNG thumbnail with the workspace. Choose **Use initials**
+and Save to clear the photo. The compact account entry stays at the top of the collapsed navigation
+rail. Its menu also offers week-start shortcuts and local workspace status.
+
+## Desktop planning beta
+
+The app opens on **My day**. Use **Shape my day** to save a direction for the local calendar day
+and choose priorities from existing Cards. **Adjust my plan** explicitly saves changes; Cancel
+discards the draft. Priorities open the original Cards and follow moves between Lists on their
+owning Board. A deleted source shows a retained title and an unavailable message.
+
+**Commitments** shows activities whose stored date range includes today. Open a Card to edit
+its start or due date. **Open my Day** and **Review my Week** open the weekly planning Board.
+A new local day starts a separate daily plan while previous plans remain in the workspace file.
+
+The collapsible left navigation offers **My day**, **Planning**, and **Library**. Planning has a
+top context bar for **Day**, **Week**, **Boards**, and **Activity** on week Boards. Other Boards
+offer **Boards**, **Activity**, and custom views. **Boards** opens the planning List directory;
+**Open Board** enters the editable Kanban. The Plenact logo returns to My day.
 
 ## Development requirements
 

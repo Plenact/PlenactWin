@@ -483,6 +483,8 @@ namespace winrt::Plenact::implementation
         try {
             ExtendsContentIntoTitleBar(true);
             SetTitleBar(TitleBar());
+            DesktopNavigation().PaneOpening([this](auto const&, auto const&) { updateProfileLayout(true); });
+            DesktopNavigation().PaneClosed([this](auto const&, auto const&) { updateProfileLayout(false); });
             BoardScroll().DragOver([this](auto const&, DragEventArgs const& args) {
                 if (!m_dragList) {
                     return;
@@ -860,37 +862,14 @@ namespace winrt::Plenact::implementation
 
     /**********************************************************************************************/
     /** @fcn        void MainWindow::Logo_Click(IInspectable const&, RoutedEventArgs const&)
-     *  @brief      Opens Today on the current weekly Board, even from a regular Board
+     *  @brief      Returns to the desktop My day home from any Board
      */
     /**********************************************************************************************/
-    void MainWindow::Logo_Click(Windows::Foundation::IInspectable const& sender, RoutedEventArgs const& args)
+    void MainWindow::Logo_Click(Windows::Foundation::IInspectable const&, RoutedEventArgs const&)
     {
-        if (m_workspace.boards.empty()) {
-            return;
-        }
-
-        auto const& boards = m_workspace.boards;
-        auto weekly = std::find_if(boards.begin(), boards.end(), [](auto const& board) {
-            return board.isWeekBoard && board.followsCurrentWeek;
-        });
-        if (weekly == boards.end()) {
-            weekly = std::find_if(boards.begin(), boards.end(), [](auto const& board) { return board.isWeekBoard; });
-        }
-        if (weekly == boards.end()) {
-            ContentDialog dialog;
-            dialog.XamlRoot(Root().XamlRoot());
-            dialog.Title(box_value(L"Today"));
-            dialog.Content(label(L"This workspace has no weekly Board."));
-            dialog.CloseButtonText(L"Close");
-            dialog.ShowAsync();
-            return;
-        }
-
-        auto const id = weekly->id;
-        selectBoard(id);
-        if (m_workspace.selectedBoardId == id) {
-            Today_Click(sender, args);
-            BoardScroll().ChangeView(0.0, 0.0, nullptr, true);
+        if (!m_workspace.boards.empty()) {
+            m_currentView = WorkspaceView::MyDay;
+            showCurrentView();
         }
     }
 
@@ -1107,7 +1086,7 @@ namespace winrt::Plenact::implementation
             pickerItem.IsChecked(board.id == m_workspace.selectedBoardId);
             pickerItem.Click([this, id](auto const& sender, RoutedEventArgs const& args) {
                 selectBoard(id);
-                if (m_currentView == WorkspaceView::Library && m_workspace.selectedBoardId == id) {
+                if ((m_currentView == WorkspaceView::Library || m_currentView == WorkspaceView::MyDay) && m_workspace.selectedBoardId == id) {
                     Plans_Click(sender, args);
                 }
             });
@@ -1195,6 +1174,13 @@ namespace winrt::Plenact::implementation
         WeekStartsSunday().IsChecked(m_workspace.weekStartsOnSunday);
         AccountWeekStartsMonday().IsChecked(!m_workspace.weekStartsOnSunday);
         AccountWeekStartsSunday().IsChecked(m_workspace.weekStartsOnSunday);
+        auto const& name = m_workspace.profileDisplayName;
+        bool hasName = !name.empty();
+        std::size_t length = hasName && name[0] >= 0xD800 && name[0] <= 0xDBFF && name.size() > 1 ? 2 : 1;
+        UserAvatarIcon().FontFamily(Microsoft::UI::Xaml::Media::FontFamily(hasName ? L"Segoe UI" : L"Segoe MDL2 Assets"));
+        UserAvatarIcon().Glyph(hasName ? name.substr(0, length) : L"\uE77B");
+        ProfileMenuName().Text(m_workspace.profileDisplayName.empty() ? L"Local profile" : m_workspace.profileDisplayName);
+        updateProfilePortrait();
     }
 
     /**********************************************************************************************/
@@ -1326,6 +1312,9 @@ namespace winrt::Plenact::implementation
         BoardScroll().Visibility(libraryOpen ? Visibility::Collapsed : Visibility::Visible);
 
         switch (m_currentView) {
+        case WorkspaceView::MyDay:
+            showMyDayView();
+            break;
         case WorkspaceView::Today:
             showBoard();
             break;
@@ -1351,20 +1340,23 @@ namespace winrt::Plenact::implementation
 
     /**********************************************************************************************/
     /** @fcn        void MainWindow::updateViewNavigation()
-     *  @brief      Rebuilds the bottom navigation for the selected Board
-     *  @details    Week Boards show centered Today | Week | Plans | Activity; other Boards show
-     *              bottom-right Plans | Activity followed by their custom view buttons and
-     *              + Add view; checked states follow the current view
+     *  @brief      Updates the desktop navigation and Planning context bar for the selected Board
+     *  @details    Week Boards offer Day, Week, Boards, and Activity. Other Boards offer Boards,
+     *              Activity, and custom views. My day and Library use their own navigation.
      */
     /**********************************************************************************************/
     void MainWindow::updateViewNavigation()
     {
         auto const& board = currentBoard();
+        const bool home = m_currentView == WorkspaceView::MyDay;
+        const bool library = m_currentView == WorkspaceView::Library;
+        PlanningContext().Visibility(home || library ? Visibility::Collapsed : Visibility::Visible);
+        DesktopNavigation().SelectedItem(home ? MyDayNavigation() : library ? LibraryNavigation() : PlanningNavigation());
         TodayView().Visibility(board.isWeekBoard ? Visibility::Visible : Visibility::Collapsed);
         WeekView().Visibility(board.isWeekBoard ? Visibility::Visible : Visibility::Collapsed);
         AddViewButton().Visibility(board.isWeekBoard ? Visibility::Collapsed : Visibility::Visible);
-        ViewNavigationContainer().HorizontalAlignment(board.isWeekBoard ? HorizontalAlignment::Center : HorizontalAlignment::Right);
-        ViewNavigationContainer().Margin(board.isWeekBoard ? Thickness{0} : Thickness{24, 0, 24, 0});
+        ViewNavigationContainer().HorizontalAlignment(HorizontalAlignment::Left);
+        ViewNavigationContainer().Margin(Thickness{24, 0, 24, 0});
 
         auto buttons = CustomViewButtons().Children();
 

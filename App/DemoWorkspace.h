@@ -96,6 +96,22 @@ namespace demo
         std::wstring description; /* human-readable change summary                                                                       */
     };
 
+    //A daily priority refers to its original Card within its Board, including after List moves.
+    struct PriorityLink
+    {
+        std::wstring boardId;
+        std::wstring cardId;
+        std::wstring title; /* retained title when the source is unavailable */
+    };
+
+    //A saved local-day direction and its chosen priorities.
+    struct DailyPlan
+    {
+        std::wstring date;
+        std::wstring direction;
+        std::vector<PriorityLink> priorities;
+    };
+
     //The complete persisted workspace: Boards, Activity, and saved preferences
     struct Workspace
     {
@@ -104,6 +120,9 @@ namespace demo
         std::vector<ActivityEntry> activity; /* newest-first change history, capped at 100                                               */
         bool weekStartsOnSunday{};           /* weekday display-order preference                                                         */
         bool demoBoardsSeeded{};             /* Projects and Study seeded exactly once                                                   */
+        std::vector<DailyPlan> dailyPlans{}; /* saved direction and priorities by local date */
+        std::wstring profilePhoto{}; /* encoded local PNG thumbnail */
+        std::wstring profileDisplayName{}; /* optional local avatar name */
         std::vector<List> listTemplates{};  /* independent reusable Lists */
     };
 

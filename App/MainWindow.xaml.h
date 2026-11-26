@@ -40,6 +40,11 @@ namespace winrt::Plenact::implementation
 
         void ShowSystemStatus_Click(winrt::Windows::Foundation::IInspectable const&, winrt::Microsoft::UI::Xaml::RoutedEventArgs const&);
 
+        void AccountSettings_Click(winrt::Windows::Foundation::IInspectable const&, winrt::Microsoft::UI::Xaml::RoutedEventArgs const&);
+        void ProfilePortrait_Click(winrt::Windows::Foundation::IInspectable const&, winrt::Microsoft::UI::Xaml::RoutedEventArgs const&);
+        void updateProfileLayout(bool expanded);
+        void updateProfilePortrait();
+
         void ShowDemoHelp_Click(winrt::Windows::Foundation::IInspectable const&, winrt::Microsoft::UI::Xaml::RoutedEventArgs const&);
 
         void ShowAbout_Click(winrt::Windows::Foundation::IInspectable const&, winrt::Microsoft::UI::Xaml::RoutedEventArgs const&);
@@ -60,7 +65,12 @@ namespace winrt::Plenact::implementation
 
         void Logo_Click(winrt::Windows::Foundation::IInspectable const&, winrt::Microsoft::UI::Xaml::RoutedEventArgs const&);
 
+        void ToggleNavigation_Click(winrt::Windows::Foundation::IInspectable const&, winrt::Microsoft::UI::Xaml::RoutedEventArgs const&);
+
         void Today_Click(winrt::Windows::Foundation::IInspectable const&, winrt::Microsoft::UI::Xaml::RoutedEventArgs const&);
+
+        void DesktopNavigation_ItemInvoked(winrt::Microsoft::UI::Xaml::Controls::NavigationView const&,
+            winrt::Microsoft::UI::Xaml::Controls::NavigationViewItemInvokedEventArgs const&);
 
         void Week_Click(winrt::Windows::Foundation::IInspectable const&, winrt::Microsoft::UI::Xaml::RoutedEventArgs const&);
 
@@ -74,6 +84,7 @@ namespace winrt::Plenact::implementation
         //Private Types
         enum class WorkspaceView
         {
+            MyDay,
             Today,
             Week,
             Plans,
@@ -91,7 +102,7 @@ namespace winrt::Plenact::implementation
         //Workspace State
         demo::Workspace m_workspace;                                                    /* live workspace model mirrored to disk         */
         std::wstring m_workspacePath;                                                   /* save location under %LOCALAPPDATA%\Plenact    */
-        WorkspaceView m_currentView = WorkspaceView::Plans;                             /* navigation view currently shown               */
+        WorkspaceView m_currentView = WorkspaceView::MyDay;                             /* navigation view currently shown               */
         bool m_loaded               = false;                                            /* guards one-time Root_Loaded initialization    */
         std::wstring_view m_displayedSlogan;                                            /* slogan currently shown in the header          */
         std::wstring m_displayedDate;                                                   /* date last rendered, for day-change detection  */
@@ -155,6 +166,9 @@ namespace winrt::Plenact::implementation
         void showCurrentView();
         void prepareDirectoryView();
         void showPlansView();
+        void showMyDayView();
+        void editDailyPlan();
+        void openWeeklyPlanning(bool week);
         void showActivityView();
         void openLibrary();
         void showLibraryView();

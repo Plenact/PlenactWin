@@ -142,6 +142,8 @@
       <DependentUpon>App.xaml</DependentUpon>
     </ClCompile>
     <ClCompile Include="LibraryView.cpp" />
+    <ClCompile Include="MyDayView.cpp" />
+    <ClCompile Include="AccountSettings.cpp" />
     <ClCompile Include="MainWindow.xaml.cpp">
       <DependentUpon>MainWindow.xaml</DependentUpon>
     </ClCompile>

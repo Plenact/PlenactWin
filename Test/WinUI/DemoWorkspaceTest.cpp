@@ -485,6 +485,60 @@ int wmain(int argc, wchar_t** argv)
                     && restored.activity.size() == 1 && restored.activity[0].description == L"Created Board: Personal plans",
                 "Workspace content, selected Board, and Activity must survive reload.");
 
+        require(restored.profileDisplayName.empty(), "Legacy workspaces must start with a generic avatar.");
+        auto profileWorkspace = restored;
+        profileWorkspace.profileDisplayName = L"Sample Planner";
+        profileWorkspace.weekStartsOnSunday = true;
+        profileWorkspace.profilePhoto = L"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j6xkAAAAASUVORK5CYII=";
+        auto profileReload = demo::parseWorkspaceStore(demo::serializeWorkspaceStore(profileWorkspace));
+        require(profileReload.profileDisplayName == L"Sample Planner" && profileReload.weekStartsOnSunday
+                    && profileReload.profilePhoto == profileWorkspace.profilePhoto
+                    && profileReload.boards[1].lists[0].cards[0].description == restored.boards[1].lists[0].cards[0].description,
+                "The local display name and planning preferences must survive reload with existing content intact.");
+        profileReload.profileDisplayName.clear();
+        auto clearedProfile = demo::parseWorkspaceStore(demo::serializeWorkspaceStore(profileReload));
+        require(clearedProfile.profileDisplayName.empty() && clearedProfile.weekStartsOnSunday
+                    && clearedProfile.boards.size() == restored.boards.size(),
+                "Clearing the avatar name must preserve preferences and Boards.");
+        profileReload.profilePhoto.clear();
+        auto initialsProfile = demo::parseWorkspaceStore(demo::serializeWorkspaceStore(profileReload));
+        require(initialsProfile.profilePhoto.empty() && initialsProfile.weekStartsOnSunday
+                    && initialsProfile.boards.size() == restored.boards.size(),
+                "Clearing a profile photo must preserve planning preferences and Boards.");
+        auto invalidPhoto = profileWorkspace;
+        invalidPhoto.profilePhoto = L"invalid photo bytes";
+        requireFailure([&] { demo::serializeWorkspaceStore(invalidPhoto); }, "Malformed profile photo storage must fail explicitly.");
+
+        profileWorkspace.profileDisplayName.assign(121, L'X');
+        requireFailure([&] { demo::serializeWorkspaceStore(profileWorkspace); }, "Oversized local profile names must fail explicitly.");
+
+        require(restored.dailyPlans.empty(), "Existing workspaces must load without inventing a daily plan.");
+        auto dailyWorkspace = restored;
+        auto dailyBoardId = dailyWorkspace.boards[1].id;
+        auto dailyCardId = dailyWorkspace.boards[1].lists[0].cards[0].id;
+        dailyWorkspace.dailyPlans.push_back({L"2026-11-25", L"Prepare the demo", {{dailyBoardId, dailyCardId, L"Visit the coast"}}});
+        dailyWorkspace.dailyPlans.push_back({L"2026-11-26", L"Reflect and adjust", {}});
+        dailyWorkspace.boards[1].lists.push_back(demo::createList(L"Chosen next steps"));
+        require(demo::moveCard(dailyWorkspace.boards[1], 0, 0, 1, 0), "Move a linked daily priority between Lists.");
+        auto dailyReload = demo::parseWorkspaceStore(demo::serializeWorkspaceStore(dailyWorkspace));
+        require(dailyReload.dailyPlans.size() == 2 && dailyReload.dailyPlans[0].direction == L"Prepare the demo"
+                    && dailyReload.dailyPlans[0].priorities[0].cardId == dailyReload.boards[1].lists[1].cards[0].id
+                    && dailyReload.dailyPlans[1].date == L"2026-11-26",
+                "Saved directions must remain date-owned and priority references must survive List moves and reload.");
+        demo::deleteCard(dailyReload.boards[1], dailyReload.boards[1].lists[1].id, dailyCardId);
+        auto retainedPlan = demo::parseWorkspaceStore(demo::serializeWorkspaceStore(dailyReload));
+        require(retainedPlan.dailyPlans[0].priorities[0].title == L"Visit the coast",
+                "A missing priority must retain its historical title without preventing workspace saves.");
+        auto invalidPlan = dailyWorkspace;
+        invalidPlan.dailyPlans.push_back(invalidPlan.dailyPlans[0]);
+        requireFailure([&] { demo::serializeWorkspaceStore(invalidPlan); }, "Duplicate daily plan dates must fail explicitly.");
+        invalidPlan = dailyWorkspace;
+        invalidPlan.dailyPlans[0].date = L"2026-02-30";
+        requireFailure([&] { demo::serializeWorkspaceStore(invalidPlan); }, "Impossible daily plan dates must fail explicitly.");
+        invalidPlan = dailyWorkspace;
+        invalidPlan.dailyPlans[0].priorities.push_back(invalidPlan.dailyPlans[0].priorities[0]);
+        requireFailure([&] { demo::serializeWorkspaceStore(invalidPlan); }, "Duplicate priority references must fail explicitly.");
+
         require(restored.listTemplates.empty(), "Legacy workspaces must start with an empty template library.");
         auto templateWorkspace = restored;
         auto const& originalList = templateWorkspace.boards[0].lists[0];

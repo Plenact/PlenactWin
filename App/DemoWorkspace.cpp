@@ -480,6 +480,41 @@ namespace
             }
         }
 
+        if (!workspace.profilePhoto.empty()) {
+            auto const& photo = workspace.profilePhoto;
+            if (photo.size() > 512 * 1024 || photo.size() % 4 != 0 || photo.rfind(L"iVBORw0KGgo", 0) != 0) {
+                throw std::runtime_error("The local profile photo is invalid.");
+            }
+            bool padding = false;
+            for (std::size_t index = 0; index < photo.size(); ++index) {
+                auto character = photo[index];
+                if (character == L'=' && index >= photo.size() - 2) {
+                    padding = true;
+                } else if (padding || !((character >= L'A' && character <= L'Z') || (character >= L'a' && character <= L'z')
+                           || (character >= L'0' && character <= L'9') || character == L'+' || character == L'/')) {
+                    throw std::runtime_error("The local profile photo encoding is invalid.");
+                }
+            }
+        }
+
+        if (workspace.profileDisplayName.size() > 120) {
+            throw std::runtime_error("The local profile display name is too long.");
+        }
+
+        std::unordered_set<std::wstring> planDates;
+        for (auto const& plan : workspace.dailyPlans) {
+            if (!validDate(plan.date) || !planDates.insert(plan.date).second) {
+                throw std::runtime_error("The workspace contains an invalid daily plan date.");
+            }
+            std::unordered_set<std::wstring> priorityIds;
+            for (auto const& link : plan.priorities) {
+                if (link.boardId.empty() || link.cardId.empty() || link.title.empty()
+                    || !priorityIds.insert(link.boardId + L"\n" + link.cardId).second) {
+                    throw std::runtime_error("The daily plan contains an invalid priority.");
+                }
+            }
+        }
+
         if (!selectedBoardFound) {
             throw std::runtime_error("The selected Board is missing from the local workspace.");
         }
@@ -881,6 +916,14 @@ demo::Workspace demo::parseWorkspaceStore(std::string const& json)
 
     Workspace result{text(root, L"selected_board_id"), {}, {}, false};
 
+    if (root.HasKey(L"profile_photo")) {
+        result.profilePhoto = text(root, L"profile_photo");
+    }
+
+    if (root.HasKey(L"profile_display_name")) {
+        result.profileDisplayName = text(root, L"profile_display_name");
+    }
+
     if (root.HasKey(L"week_starts_on_sunday")) {
         result.weekStartsOnSunday = root.GetNamedBoolean(L"week_starts_on_sunday");
     }
@@ -934,6 +977,18 @@ demo::Workspace demo::parseWorkspaceStore(std::string const& json)
         }
     }
 
+    if (root.HasKey(L"daily_plans")) {
+        for (auto const& entry : root.GetNamedArray(L"daily_plans")) {
+            auto object = entry.GetObject();
+            demo::DailyPlan plan{text(object, L"date"), text(object, L"direction"), {}};
+            for (auto const& value : object.GetNamedArray(L"priorities")) {
+                auto priority = value.GetObject();
+                plan.priorities.push_back({text(priority, L"board_id"), text(priority, L"card_id"), text(priority, L"title")});
+            }
+            result.dailyPlans.push_back(std::move(plan));
+        }
+    }
+
     validateWorkspace(result);
 
     return result;
@@ -960,6 +1015,12 @@ std::string demo::serializeWorkspaceStore(Workspace const& workspace)
 
     root.SetNamedValue(L"store_version", JsonValue::CreateNumberValue(1));
     setString(root, L"selected_board_id", workspace.selectedBoardId);
+    if (!workspace.profilePhoto.empty()) {
+        setString(root, L"profile_photo", workspace.profilePhoto);
+    }
+    if (!workspace.profileDisplayName.empty()) {
+        setString(root, L"profile_display_name", workspace.profileDisplayName);
+    }
     root.SetNamedValue(L"week_starts_on_sunday", JsonValue::CreateBooleanValue(workspace.weekStartsOnSunday));
     root.SetNamedValue(L"demo_boards_seeded", JsonValue::CreateBooleanValue(workspace.demoBoardsSeeded));
 
@@ -1018,6 +1079,26 @@ std::string demo::serializeWorkspaceStore(Workspace const& workspace)
             templates.Append(serializeList(entry));
         }
         root.SetNamedValue(L"list_templates", templates);
+    }
+
+    if (!workspace.dailyPlans.empty()) {
+        JsonArray plans;
+        for (auto const& plan : workspace.dailyPlans) {
+            JsonObject object;
+            setString(object, L"date", plan.date);
+            setString(object, L"direction", plan.direction);
+            JsonArray priorities;
+            for (auto const& priority : plan.priorities) {
+                JsonObject link;
+                setString(link, L"board_id", priority.boardId);
+                setString(link, L"card_id", priority.cardId);
+                setString(link, L"title", priority.title);
+                priorities.Append(link);
+            }
+            object.SetNamedValue(L"priorities", priorities);
+            plans.Append(object);
+        }
+        root.SetNamedValue(L"daily_plans", plans);
     }
 
     return to_string(root.Stringify());
