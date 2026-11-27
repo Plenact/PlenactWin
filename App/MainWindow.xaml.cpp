@@ -23,6 +23,8 @@
 //Library Includes
 #include <winrt/Windows.UI.Text.h>
 #include <winrt/Windows.System.h>
+#include <winrt/Microsoft.UI.Input.h>
+#include <winrt/Windows.UI.Core.h>
 #include <winrt/Windows.UI.ViewManagement.h>
 #include <winrt/Microsoft.UI.Xaml.Input.h>
 #include <winrt/Windows.ApplicationModel.DataTransfer.h>
@@ -492,32 +494,27 @@ namespace winrt::Plenact::implementation
                 shortcut.Key(static_cast<Windows::System::VirtualKey>(static_cast<int>(Windows::System::VirtualKey::Number1) + index));
                 shortcut.Modifiers(Windows::System::VirtualKeyModifiers::Control);
                 shortcut.Invoked([this, index](auto const&, Input::KeyboardAcceleratorInvokedEventArgs const& args) {
-                    if (m_workspace.boards.empty()) {
-                        return;
-                    }
-                    // Block modal editors and flyout menus, not NavigationView's overlay pane
-                    // or tooltips (which are also implemented with Popup).
-                    std::vector<DependencyObject> pending;
-                    for (auto const& popup : VisualTreeHelper::GetOpenPopupsForXamlRoot(Root().XamlRoot())) {
-                        if (popup.Child()) {
-                            pending.push_back(popup.Child());
-                        }
-                    }
-                    while (!pending.empty()) {
-                        auto element = pending.back();
-                        pending.pop_back();
-                        if (element.try_as<ContentDialog>() || element.try_as<MenuFlyoutPresenter>()
-                            || element.try_as<FlyoutPresenter>()) {
-                            return;
-                        }
-                        for (int child = 0; child < VisualTreeHelper::GetChildrenCount(element); ++child) {
-                            pending.push_back(VisualTreeHelper::GetChild(element, child));
-                        }
-                    }
-                    args.Handled(navigateViewShortcut(index));
+                    args.Handled(tryNavigateViewShortcut(index));
                 });
                 Root().KeyboardAccelerators().Append(shortcut);
             }
+
+            // Preview runs before focused text boxes and other controls consume the chord.
+            Root().PreviewKeyDown([this](auto const&, Input::KeyRoutedEventArgs const& args) {
+                using Windows::System::VirtualKey;
+                auto down = [](VirtualKey key) {
+                    return (Microsoft::UI::Input::InputKeyboardSource::GetKeyStateForCurrentThread(key)
+                            & Windows::UI::Core::CoreVirtualKeyStates::Down) != Windows::UI::Core::CoreVirtualKeyStates::None;
+                };
+                if (!down(VirtualKey::Control) || down(VirtualKey::Shift) || down(VirtualKey::Menu)
+                    || down(VirtualKey::LeftWindows) || down(VirtualKey::RightWindows)) {
+                    return;
+                }
+                const int index = static_cast<int>(args.Key()) - static_cast<int>(VirtualKey::Number1);
+                if (index >= 0 && index < 9 && tryNavigateViewShortcut(index)) {
+                    args.Handled(true);
+                }
+            });
 
             AddViewButton().PointerEntered([this](auto const&, auto const&) {
                 m_addViewHovered = true;
@@ -1415,6 +1412,45 @@ namespace winrt::Plenact::implementation
             showLibraryView();
             break;
         }
+    }
+
+    /**********************************************************************************************/
+    /** @fcn        bool MainWindow::tryNavigateViewShortcut(int index)
+     *  @brief      Routes navigation independently of focus while protecting modal editors
+     */
+    /**********************************************************************************************/
+    bool MainWindow::tryNavigateViewShortcut(int index)
+    {
+        if (m_workspace.boards.empty()) {
+            return false;
+        }
+        auto popups = VisualTreeHelper::GetOpenPopupsForXamlRoot(Root().XamlRoot());
+        std::vector<DependencyObject> pending;
+        for (auto const& popup : popups) {
+            if (popup.Child()) {
+                pending.push_back(popup.Child());
+            }
+        }
+        while (!pending.empty()) {
+            auto element = pending.back();
+            pending.pop_back();
+            if (element.try_as<ContentDialog>()) {
+                return false;
+            }
+            for (int child = 0; child < VisualTreeHelper::GetChildrenCount(element); ++child) {
+                pending.push_back(VisualTreeHelper::GetChild(element, child));
+            }
+        }
+        if (!navigateViewShortcut(index)) {
+            return false;
+        }
+        // Navigation dismisses transient menus and notifications, preserving the new view's focus.
+        for (auto const& popup : popups) {
+            if (popup.IsOpen()) {
+                popup.IsOpen(false);
+            }
+        }
+        return true;
     }
 
     /**********************************************************************************************/
