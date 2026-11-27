@@ -27,7 +27,7 @@
                 </Grid>
             </Grid>
         </Border>
-        <NavigationView x:Name="DesktopNavigation" Grid.Row="1" PaneDisplayMode="Auto" ExpandedModeThresholdWidth="1100" CompactModeThresholdWidth="700"
+        <NavigationView x:Name="DesktopNavigation" Grid.Row="1" PaneDisplayMode="LeftMinimal"
                         OpenPaneLength="176" CompactPaneLength="52" IsPaneOpen="True"
                         IsBackButtonVisible="Collapsed" IsSettingsVisible="False" IsPaneToggleButtonVisible="False"
                         ItemInvoked="DesktopNavigation_ItemInvoked">
@@ -262,9 +262,23 @@
                         <ToggleButton x:Name="ActivityView" Content="Activity" Click="Activity_Click"
                                       Background="Transparent" BorderThickness="0" Padding="14,7" />
                         <StackPanel x:Name="CustomViewButtons" Orientation="Horizontal" Spacing="8" />
-                        <Button x:Name="AddViewButton" Content="+ Add view" Click="AddView_Click"
+                        <Button x:Name="AddViewButton" Click="AddView_Click"
                                 Visibility="Collapsed" Background="Transparent" BorderThickness="0"
-                                Padding="14,7" />
+                                Padding="10,7" AutomationProperties.Name="Add view" ToolTipService.ToolTip="Add view">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="+" FontSize="18" Width="20" TextAlignment="Center" />
+                                <ScrollViewer x:Name="AddViewLabelViewport" Width="0" IsTabStop="False"
+                                              HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Hidden"
+                                              VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Hidden">
+                                    <TextBlock x:Name="AddViewLabel" Text="Add view" Margin="6,0,2,0" Opacity="0"
+                                               VerticalAlignment="Center" TextWrapping="NoWrap">
+                                        <TextBlock.RenderTransform>
+                                            <TranslateTransform x:Name="AddViewLabelTranslation" X="-8" />
+                                        </TextBlock.RenderTransform>
+                                    </TextBlock>
+                                </ScrollViewer>
+                            </StackPanel>
+                        </Button>
                     </StackPanel>
                     </ScrollViewer>
                 </Border>

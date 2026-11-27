@@ -22,6 +22,8 @@
 
 //Library Includes
 #include <winrt/Windows.UI.Text.h>
+#include <winrt/Windows.UI.ViewManagement.h>
+#include <winrt/Microsoft.UI.Xaml.Input.h>
 #include <winrt/Windows.ApplicationModel.DataTransfer.h>
 #include <winrt/Microsoft.UI.Xaml.Automation.h>
 #include <winrt/Microsoft.UI.Xaml.Media.Imaging.h>
@@ -483,6 +485,17 @@ namespace winrt::Plenact::implementation
         try {
             ExtendsContentIntoTitleBar(true);
             SetTitleBar(TitleBar());
+            AddViewButton().PointerEntered([this](auto const&, auto const&) {
+                m_addViewHovered = true;
+                updateAddViewButton();
+            });
+            AddViewButton().PointerExited([this](auto const&, auto const&) {
+                m_addViewHovered = false;
+                updateAddViewButton();
+            });
+            AddViewButton().GotFocus([this](auto const&, auto const&) { updateAddViewButton(); });
+            AddViewButton().LostFocus([this](auto const&, auto const&) { updateAddViewButton(); });
+
             DesktopNavigation().PaneOpening([this](auto const&, auto const&) { updateProfileLayout(true); });
             DesktopNavigation().PaneClosed([this](auto const&, auto const&) { updateProfileLayout(false); });
             BoardScroll().DragOver([this](auto const&, DragEventArgs const& args) {
@@ -1389,6 +1402,51 @@ namespace winrt::Plenact::implementation
     }
 
     /**********************************************************************************************/
+    /** @fcn        void MainWindow::updateAddViewButton()
+     *  @brief      Reveals the Add view caption while hovered, keyboard-focused, or in use
+     */
+    /**********************************************************************************************/
+    void MainWindow::updateAddViewButton()
+    {
+        bool expanded = m_addViewHovered || m_addViewDialogOpen || AddViewButton().FocusState() == FocusState::Keyboard;
+        AddViewLabel().Measure(Windows::Foundation::Size{1000, 1000});
+        double targetWidth = expanded ? AddViewLabel().DesiredSize().Width : 0;
+        double width = AddViewLabelViewport().Width();
+        double opacity = AddViewLabel().Opacity();
+        double offset = AddViewLabelTranslation().X();
+        if (m_addViewAnimation) {
+            m_addViewAnimation.Stop();
+        }
+        AddViewLabelViewport().Width(targetWidth);
+        AddViewLabel().Opacity(expanded ? 1 : 0);
+        AddViewLabelTranslation().X(expanded ? 0 : -8);
+
+        if (!Windows::UI::ViewManagement::UISettings().AnimationsEnabled()) {
+            return;
+        }
+
+        using namespace Microsoft::UI::Xaml::Media::Animation;
+        m_addViewAnimation = Storyboard();
+        auto animate = [this](DependencyObject const& target, hstring const& property, double from, double to) {
+            DoubleAnimation animation;
+            animation.From(from);
+            animation.To(to);
+            animation.Duration(DurationHelper::FromTimeSpan(std::chrono::milliseconds{180}));
+            animation.EnableDependentAnimation(true);
+            CubicEase ease;
+            ease.EasingMode(EasingMode::EaseOut);
+            animation.EasingFunction(ease);
+            Storyboard::SetTarget(animation, target);
+            Storyboard::SetTargetProperty(animation, property);
+            m_addViewAnimation.Children().Append(animation);
+        };
+        animate(AddViewLabelViewport(), L"Width", width, targetWidth);
+        animate(AddViewLabel(), L"Opacity", opacity, expanded ? 1 : 0);
+        animate(AddViewLabelTranslation(), L"X", offset, expanded ? 0 : -8);
+        m_addViewAnimation.Begin();
+    }
+
+    /**********************************************************************************************/
     /** @fcn        void MainWindow::AddView_Click(IInspectable const&, RoutedEventArgs const&)
      *  @brief      Shows the Add-a-Board-view dialog and creates the validated view
      *  @details    Offers a checkbox per existing List in displayed List order; validation errors
@@ -1496,6 +1554,15 @@ namespace winrt::Plenact::implementation
                 }
             });
 
+        dialog.Opened([this](auto const&, auto const&) {
+            m_addViewDialogOpen = true;
+            updateAddViewButton();
+        });
+        dialog.Closed([this](auto const&, auto const&) {
+            m_addViewDialogOpen = false;
+            m_addViewHovered = false;
+            updateAddViewButton();
+        });
         dialog.ShowAsync();
     }
 

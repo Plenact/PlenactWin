@@ -76,8 +76,8 @@ week. Save commits the profile and preference together; Cancel discards the draf
 name returns the generic avatar when no photo is saved. These values are stored with this PC's local workspace.
 The expanded navigation shows a large circular portrait. Choose a local PNG, JPEG, or BMP in
 Account & Settings; Save stores a small PNG thumbnail with the workspace. Choose **Use initials**
-and Save to clear the photo. The compact account entry stays at the top of the collapsed navigation
-rail. Its menu also offers week-start shortcuts and local workspace status.
+and Save to clear the photo. The sidebar hides completely when collapsed. Use the top-left hamburger to reopen it.
+The account menu also offers week-start shortcuts and local workspace status.
 
 ## Desktop planning beta
 

@@ -17,6 +17,7 @@
 
 //Library Includes
 #include <winrt/Microsoft.UI.Dispatching.h>
+#include <winrt/Microsoft.UI.Xaml.Media.Animation.h>
 
 //Standard Library Includes
 #include <functional>
@@ -112,6 +113,10 @@ namespace winrt::Plenact::implementation
         std::wstring m_viewBoardId;                                                     /* Board the navigation state belongs to         */
         winrt::Microsoft::UI::Dispatching::DispatcherQueueTimer m_sloganTimer{nullptr}; /* minute timer for slogans and week titles      */
 
+        bool m_addViewHovered = false;
+        bool m_addViewDialogOpen = false;
+        winrt::Microsoft::UI::Xaml::Media::Animation::Storyboard m_addViewAnimation{nullptr};
+
         //Header Refresh
         void updateSlogan();
         void updateWeekTitle();
@@ -166,6 +171,7 @@ namespace winrt::Plenact::implementation
         void showCurrentView();
         void prepareDirectoryView();
         void showPlansView();
+        void updateAddViewButton();
         void showMyDayView();
         void editDailyPlan();
         void openWeeklyPlanning(bool week);
