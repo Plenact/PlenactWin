@@ -246,12 +246,13 @@
             </ScrollViewer>
             <Border Grid.Row="1" Background="Transparent" Margin="0,0,0,12" x:Name="PlanningContext">
                 <Border x:Name="ViewNavigationContainer" HorizontalAlignment="Center" VerticalAlignment="Center"
-                        Background="#FFFDF9" BorderBrush="#E1E6E0" BorderThickness="1"
-                        CornerRadius="12" Padding="8,4">
+                        Background="Transparent" BorderThickness="0">
                     <ScrollViewer HorizontalScrollMode="Enabled" HorizontalScrollBarVisibility="Auto"
                                   VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled"
                                   MaxWidth="1000">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
+                    <StackPanel Orientation="Horizontal">
+                        <Border Background="#FFFDF9" BorderBrush="#E1E6E0" BorderThickness="1" CornerRadius="12" Padding="8,4">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
                         <ToggleButton x:Name="TodayView" Content="Day" Click="Today_Click"
                                       Background="Transparent" BorderThickness="0" Padding="14,7" />
                         <ToggleButton x:Name="WeekView" Content="Week" Click="Week_Click"
@@ -262,7 +263,12 @@
                         <ToggleButton x:Name="ActivityView" Content="Activity" Click="Activity_Click"
                                       Background="Transparent" BorderThickness="0" Padding="14,7" />
                         <StackPanel x:Name="CustomViewButtons" Orientation="Horizontal" Spacing="8" />
-                        <Button x:Name="AddViewButton" Click="AddView_Click"
+                        </StackPanel>
+                        </Border>
+                        <Grid Visibility="{Binding Visibility, ElementName=AddViewButton}">
+                            <Border x:Name="AddViewSurface" Background="#FFFDF9" CornerRadius="0,12,12,0"
+                                    Margin="-12,0,0,0" Opacity="0" IsHitTestVisible="False" />
+                        <Button x:Name="AddViewButton" Margin="8,4,8,4" Click="AddView_Click"
                                 Visibility="Collapsed" Background="Transparent" BorderThickness="0"
                                 Padding="10,7" AutomationProperties.Name="Add view" ToolTipService.ToolTip="Add view">
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -279,6 +285,7 @@
                                 </ScrollViewer>
                             </StackPanel>
                         </Button>
+                        </Grid>
                     </StackPanel>
                     </ScrollViewer>
                 </Border>

@@ -1413,12 +1413,14 @@ namespace winrt::Plenact::implementation
         double targetWidth = expanded ? AddViewLabel().DesiredSize().Width : 0;
         double width = AddViewLabelViewport().Width();
         double opacity = AddViewLabel().Opacity();
+        double surfaceOpacity = AddViewSurface().Opacity();
         double offset = AddViewLabelTranslation().X();
         if (m_addViewAnimation) {
             m_addViewAnimation.Stop();
         }
         AddViewLabelViewport().Width(targetWidth);
         AddViewLabel().Opacity(expanded ? 1 : 0);
+        AddViewSurface().Opacity(expanded ? 1 : 0);
         AddViewLabelTranslation().X(expanded ? 0 : -8);
 
         if (!Windows::UI::ViewManagement::UISettings().AnimationsEnabled()) {
@@ -1442,6 +1444,7 @@ namespace winrt::Plenact::implementation
         };
         animate(AddViewLabelViewport(), L"Width", width, targetWidth);
         animate(AddViewLabel(), L"Opacity", opacity, expanded ? 1 : 0);
+        animate(AddViewSurface(), L"Opacity", surfaceOpacity, expanded ? 1 : 0);
         animate(AddViewLabelTranslation(), L"X", offset, expanded ? 0 : -8);
         m_addViewAnimation.Begin();
     }
