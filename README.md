@@ -58,7 +58,9 @@ Use **Bookmark** or **Remove bookmark** in Card details. **Due soon** includes o
 Cards due before the start of the seventh day from today. **By label** groups Cards by their labels,
 and **Recent changes** shows the existing local change history. Select a Card to open its details.
 
-**Library** is the first item in the upper-right Board picker on every Board. **My content** browses and searches
+The upper-right picker groups **My day** and **Library** under **Your workspace**, week Boards under
+**Weekly planning**, and other Boards under **Your Boards**, with visual dividers. Its selection marker
+tracks the screen being viewed; My day and Library do not mark an underlying Board as active. **My content** browses and searches
 Boards, Lists, Cards, and Notes across the workspace. Select a result to preview it, then open its
 original. Search includes Card Notes, labels, and stored dates.
 

@@ -1068,11 +1068,27 @@ namespace winrt::Plenact::implementation
 
         pickerItems.Clear();
 
-        MenuFlyoutItem library;
+        // Section labels are informational; destination entries remain keyboard accessible.
+        auto heading = [&pickerItems](hstring const& title) {
+            MenuFlyoutItem label;
+            label.Text(title);
+            label.IsEnabled(false);
+            pickerItems.Append(label);
+        };
+        heading(L"Your workspace");
+        RadioMenuFlyoutItem home;
+        home.Text(L"My day");
+        home.GroupName(L"BoardPicker");
+        home.IsChecked(m_currentView == WorkspaceView::MyDay);
+        home.Click([this](auto const& sender, RoutedEventArgs const& args) { Logo_Click(sender, args); });
+        pickerItems.Append(home);
+
+        RadioMenuFlyoutItem library;
         library.Text(L"Library");
+        library.GroupName(L"BoardPicker");
+        library.IsChecked(m_currentView == WorkspaceView::Library);
         library.Click([this](auto const&, RoutedEventArgs const&) { openLibrary(); });
         pickerItems.Append(library);
-        pickerItems.Append(MenuFlyoutSeparator());
 
         MenuFlyoutItem chooseBoard;
 
@@ -1092,18 +1108,36 @@ namespace winrt::Plenact::implementation
             item.Click([this, id](auto const&, RoutedEventArgs const&) { selectBoard(id); });
             items.Append(item);
 
-            RadioMenuFlyoutItem pickerItem;
+        }
 
-            pickerItem.Text(board.title);
-            pickerItem.GroupName(L"BoardPicker");
-            pickerItem.IsChecked(board.id == m_workspace.selectedBoardId);
-            pickerItem.Click([this, id](auto const& sender, RoutedEventArgs const& args) {
-                selectBoard(id);
-                if ((m_currentView == WorkspaceView::Library || m_currentView == WorkspaceView::MyDay) && m_workspace.selectedBoardId == id) {
-                    Plans_Click(sender, args);
+        const bool boardOpen = m_currentView != WorkspaceView::MyDay && m_currentView != WorkspaceView::Library;
+        for (bool weekly : {true, false}) {
+            const bool hasBoards = std::any_of(m_workspace.boards.begin(), m_workspace.boards.end(),
+                                              [weekly](auto const& board) { return board.isWeekBoard == weekly; });
+            if (!hasBoards) {
+                continue;
+            }
+            pickerItems.Append(MenuFlyoutSeparator());
+            heading(weekly ? L"Weekly planning" : L"Your Boards");
+            for (auto const& board : m_workspace.boards) {
+                if (board.isWeekBoard != weekly) {
+                    continue;
                 }
-            });
-            pickerItems.Append(pickerItem);
+                RadioMenuFlyoutItem pickerItem;
+                pickerItem.Text(board.isWeekBoard && board.followsCurrentWeek
+                                    ? L"Current week · " + board.title : board.title);
+                pickerItem.GroupName(L"BoardPicker");
+                pickerItem.IsChecked(boardOpen && board.id == m_workspace.selectedBoardId);
+                auto id = board.id;
+                pickerItem.Click([this, id](auto const& sender, RoutedEventArgs const& args) {
+                    selectBoard(id);
+                    if ((m_currentView == WorkspaceView::Library || m_currentView == WorkspaceView::MyDay)
+                        && m_workspace.selectedBoardId == id) {
+                        Plans_Click(sender, args);
+                    }
+                });
+                pickerItems.Append(pickerItem);
+            }
         }
 
         MenuFlyoutItem newBoard;
@@ -1137,10 +1171,7 @@ namespace winrt::Plenact::implementation
     void MainWindow::showBoardPicker()
     {
         try {
-            if (!m_boardPickerFlyout) {
-                throw std::logic_error("The Board picker is not ready.");
-            }
-
+            updateBoardsMenu();
             m_boardPickerFlyout.XamlRoot(Root().XamlRoot());
             m_boardPickerFlyout.ShowAt(BoardPickerButton());
         } catch (hresult_error const& error) {
