@@ -11,6 +11,10 @@
 #include <winrt/Microsoft.UI.Xaml.Automation.h>
 #include <iomanip>
 #include <sstream>
+#include <chrono>
+#include <limits>
+#include <cmath>
+#include <winrt/Windows.UI.ViewManagement.h>
 
 using namespace winrt;
 using namespace Microsoft::UI::Xaml;
@@ -119,7 +123,17 @@ namespace winrt::Plenact::implementation
      */
     void MainWindow::showMyDayView()
     {
-        prepareDirectoryView();
+        const bool opening = m_myDayClosing || MyDayOverlay().Visibility() != Visibility::Visible;
+        if (m_myDayClosing) {
+            m_myDayClosing = false;
+            m_myDayDismissAnimation.Stop();
+        }
+        MyDaySheet().Opacity(1);
+        MyDaySheetTranslation().Y(0);
+        MyDayOverlay().IsHitTestVisible(true);
+        MyDayContent().Children().Clear();
+        MyDayOverlay().Visibility(Visibility::Visible);
+        updateMyDayHeight();
         BoardName().Text(L"My day");
         auto date = dayKey();
         auto saved = std::find_if(m_workspace.dailyPlans.begin(), m_workspace.dailyPlans.end(),
@@ -128,8 +142,7 @@ namespace winrt::Plenact::implementation
         StackPanel page;
         page.MaxWidth(980);
         page.Spacing(16);
-        BoardColumns().Children().Append(page);
-        page.Children().Append(dayText(L"My day", 30));
+        MyDayContent().Children().Append(page);
         page.Children().Append(dayText(date, 13));
 
         Grid panels;
@@ -173,12 +186,14 @@ namespace winrt::Plenact::implementation
                         open.HorizontalContentAlignment(HorizontalAlignment::Left);
                         open.Content(dayText(card->title, 16));
                         open.Click([this, owner = board->id, listId = list.id, id = card->id](auto const&, RoutedEventArgs const&) {
+                            dismissMyDay();
                             showCard(owner, listId, id);
                         });
                         direction.Children().Append(open);
                         direction.Children().Append(dayText(board->title + L" / " + list.title, 12));
                         auto organize = dayAction(L"Open its Board");
                         organize.Click([this, owner = board->id](auto const&, RoutedEventArgs const&) {
+                            dismissMyDay();
                             selectBoard(owner);
                             if (m_workspace.selectedBoardId == owner) {
                                 m_planListId.clear();
@@ -210,6 +225,7 @@ namespace winrt::Plenact::implementation
                     auto open = dayAction(card.title);
                     open.Content(dayText(card.title));
                     open.Click([this, owner = board.id, listId = list.id, id = card.id](auto const&, RoutedEventArgs const&) {
+                        dismissMyDay();
                         showCard(owner, listId, id);
                     });
                     commitments.Children().Append(open);
@@ -247,6 +263,121 @@ namespace winrt::Plenact::implementation
         auto explore = dayAction(L"Explore my Library");
         explore.Click([this](auto const&, RoutedEventArgs const&) { openLibrary(); });
         page.Children().Append(explore);
+        if (opening && Windows::UI::ViewManagement::UISettings().AnimationsEnabled()) {
+            using namespace Media::Animation;
+            if (m_myDayAnimation) { m_myDayAnimation.Stop(); }
+            m_myDayAnimation = Storyboard();
+            DoubleAnimation rise;
+            rise.From(BoardScroll().ActualHeight());
+            rise.To(0.0);
+            rise.Duration(DurationHelper::FromTimeSpan(std::chrono::milliseconds{350}));
+            CubicEase ease;
+            ease.EasingMode(EasingMode::EaseOut);
+            rise.EasingFunction(ease);
+            rise.EnableDependentAnimation(true);
+            Storyboard::SetTarget(rise, MyDaySheetTranslation());
+            Storyboard::SetTargetProperty(rise, L"Y");
+            m_myDayAnimation.Children().Append(rise);
+            m_myDayAnimation.Begin();
+        }
+    }
+
+    /** @fcn        void MainWindow::updateMyDayHeight()
+     *  @brief      Keeps a saved height within the available window area
+     */
+    void MainWindow::updateMyDayHeight()
+    {
+        const double available = BoardScroll().ActualHeight();
+        const double maximum = (std::max)(0.0, available * 0.85);
+        MyDaySheet().MaxHeight(maximum);
+        MyDaySheet().Height(m_workspace.myDayHeightRatio > 0
+            ? std::clamp(available * m_workspace.myDayHeightRatio, (std::min)(180.0, maximum), maximum)
+            : std::numeric_limits<double>::quiet_NaN());
+    }
+
+    /** @fcn        void MainWindow::resizeMyDay(double height, bool save)
+     *  @brief      Resizes from the title grip and saves only completed gestures or keyboard steps
+     */
+    void MainWindow::resizeMyDay(double height, bool save)
+    {
+        const double available = BoardScroll().ActualHeight();
+        if (available <= 0 || !std::isfinite(height)) {
+            return;
+        }
+        const bool automatic = height < 0;
+        const double maximum = available * 0.85;
+        const double chosen = std::clamp(height, (std::min)(180.0, maximum), maximum);
+        MyDaySheet().Height(automatic ? std::numeric_limits<double>::quiet_NaN() : chosen);
+        if (save) {
+            try {
+                auto updated = m_workspace;
+                updated.myDayHeightRatio = automatic ? 0 : (std::min)(0.85, chosen / available);
+                demo::saveWorkspaceStore(m_workspacePath, updated);
+                m_workspace = std::move(updated);
+            } catch (std::exception const& error) {
+                updateMyDayHeight();
+                showError(std::wstring(to_hstring(error.what())));
+            } catch (hresult_error const& error) {
+                updateMyDayHeight();
+                showError(std::wstring(error.message()));
+            }
+        }
+    }
+
+    /** @fcn        void MainWindow::hideMyDaySheet()
+     *  @brief      Slides the daily panel below the window while immediately returning input to the destination
+     */
+    void MainWindow::hideMyDaySheet()
+    {
+        if (MyDayOverlay().Visibility() != Visibility::Visible || m_myDayClosing) {
+            return;
+        }
+        const double offset = MyDaySheetTranslation().Y();
+        if (m_myDayAnimation) { m_myDayAnimation.Stop(); }
+        MyDaySheetTranslation().Y(offset);
+        MyDayOverlay().IsHitTestVisible(false);
+        if (!Windows::UI::ViewManagement::UISettings().AnimationsEnabled()) {
+            MyDayOverlay().Visibility(Visibility::Collapsed);
+            MyDaySheetTranslation().Y(0);
+            return;
+        }
+        using namespace Media::Animation;
+        m_myDayClosing = true;
+        m_myDayDismissAnimation = Storyboard();
+        DoubleAnimation slide;
+        slide.From(offset);
+        slide.To((std::max)(offset, MyDayOverlay().ActualHeight()) + 32.0);
+        slide.Duration(DurationHelper::FromTimeSpan(std::chrono::milliseconds{400}));
+        slide.EnableDependentAnimation(true);
+        CubicEase ease;
+        ease.EasingMode(EasingMode::EaseInOut);
+        slide.EasingFunction(ease);
+        Storyboard::SetTarget(slide, MyDaySheetTranslation());
+        Storyboard::SetTargetProperty(slide, L"Y");
+        m_myDayDismissAnimation.Children().Append(slide);
+        m_myDayDismissAnimation.Completed([weak = get_weak()](auto const&, auto const&) {
+            if (auto self = weak.get(); self && self->m_myDayClosing) {
+                self->MyDayOverlay().Visibility(Visibility::Collapsed);
+                self->m_myDayClosing = false;
+                self->m_myDayDismissAnimation.Stop();
+                self->MyDaySheet().Opacity(1);
+                self->MyDaySheetTranslation().Y(0);
+            }
+        });
+        m_myDayDismissAnimation.Begin();
+    }
+
+    /** @fcn        void MainWindow::dismissMyDay()
+     *  @brief      Reveals Day beneath the daily planning sheet without changing saved plans
+     */
+    void MainWindow::dismissMyDay()
+    {
+        if (m_currentView != WorkspaceView::MyDay) {
+            return;
+        }
+        m_currentView = currentBoard().isWeekBoard ? WorkspaceView::Today : WorkspaceView::Plans;
+        showCurrentView();
+        TodayView().Focus(FocusState::Keyboard);
     }
 
     /** @fcn        void MainWindow::editDailyPlan()

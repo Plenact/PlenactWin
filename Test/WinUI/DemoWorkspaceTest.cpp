@@ -486,6 +486,15 @@ int wmain(int argc, wchar_t** argv)
                 "Workspace content, selected Board, and Activity must survive reload.");
 
         require(restored.profileDisplayName.empty(), "Legacy workspaces must start with a generic avatar.");
+        require(restored.myDayHeightRatio == 0, "Legacy workspaces must fit My day content automatically.");
+        auto resizedDay = restored;
+        resizedDay.myDayHeightRatio = 0.6;
+        require(demo::parseWorkspaceStore(demo::serializeWorkspaceStore(resizedDay)).myDayHeightRatio == 0.6,
+                "The preferred My day height must survive a workspace round trip.");
+        resizedDay.myDayHeightRatio = 0.9;
+        requireFailure([&] { demo::serializeWorkspaceStore(resizedDay); }, "Panel heights above the limit must fail.");
+        resizedDay.myDayHeightRatio = -0.2;
+        requireFailure([&] { demo::serializeWorkspaceStore(resizedDay); }, "Negative saved panel heights must fail.");
         auto profileWorkspace = restored;
         profileWorkspace.profileDisplayName = L"Sample Planner";
         profileWorkspace.weekStartsOnSunday = true;

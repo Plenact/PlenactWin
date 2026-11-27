@@ -174,6 +174,13 @@ namespace winrt::Plenact::implementation
         void showPlansView();
         void updateAddViewButton();
         void showMyDayView();
+        void dismissMyDay();
+        void hideMyDaySheet();
+        void updateMyDayHeight();
+        void resizeMyDay(double height, bool save);
+        bool m_myDayClosing = false;
+        winrt::Microsoft::UI::Xaml::Media::Animation::Storyboard m_myDayDismissAnimation{nullptr};
+        winrt::Microsoft::UI::Xaml::Media::Animation::Storyboard m_myDayAnimation{nullptr};
         void editDailyPlan();
         void openWeeklyPlanning(bool week);
         void showActivityView();
@@ -186,6 +193,8 @@ namespace winrt::Plenact::implementation
         void updateViewNavigation();
         bool navigateViewShortcut(int index);
         bool tryNavigateViewShortcut(int index);
+        bool hasModalEditor();
+        bool tryToggleNavigationShortcut();
 
         //Editing Commands
         void createBoard();

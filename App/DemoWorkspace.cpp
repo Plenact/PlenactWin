@@ -497,6 +497,10 @@ namespace
             }
         }
 
+        if (!(workspace.myDayHeightRatio >= 0 && workspace.myDayHeightRatio <= 0.85)) {
+            throw std::runtime_error("The saved My day panel height is invalid.");
+        }
+
         if (workspace.profileDisplayName.size() > 120) {
             throw std::runtime_error("The local profile display name is too long.");
         }
@@ -924,6 +928,10 @@ demo::Workspace demo::parseWorkspaceStore(std::string const& json)
         result.profileDisplayName = text(root, L"profile_display_name");
     }
 
+    if (root.HasKey(L"my_day_height_ratio")) {
+        result.myDayHeightRatio = root.GetNamedNumber(L"my_day_height_ratio");
+    }
+
     if (root.HasKey(L"week_starts_on_sunday")) {
         result.weekStartsOnSunday = root.GetNamedBoolean(L"week_starts_on_sunday");
     }
@@ -1021,6 +1029,7 @@ std::string demo::serializeWorkspaceStore(Workspace const& workspace)
     if (!workspace.profileDisplayName.empty()) {
         setString(root, L"profile_display_name", workspace.profileDisplayName);
     }
+    root.SetNamedValue(L"my_day_height_ratio", JsonValue::CreateNumberValue(workspace.myDayHeightRatio));
     root.SetNamedValue(L"week_starts_on_sunday", JsonValue::CreateBooleanValue(workspace.weekStartsOnSunday));
     root.SetNamedValue(L"demo_boards_seeded", JsonValue::CreateBooleanValue(workspace.demoBoardsSeeded));
 

@@ -123,6 +123,7 @@ namespace demo
         std::vector<DailyPlan> dailyPlans{}; /* saved direction and priorities by local date */
         std::wstring profilePhoto{}; /* encoded local PNG thumbnail */
         std::wstring profileDisplayName{}; /* optional local avatar name */
+        double myDayHeightRatio{}; /* zero fits content; otherwise saved fraction of the Board area */
         std::vector<List> listTemplates{};  /* independent reusable Lists */
     };
 

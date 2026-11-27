@@ -488,6 +488,38 @@ namespace winrt::Plenact::implementation
         try {
             ExtendsContentIntoTitleBar(true);
             SetTitleBar(TitleBar());
+            MyDayResizeThumb().as<IUIElementProtected>().ProtectedCursor(
+                Microsoft::UI::Input::InputSystemCursor::Create(Microsoft::UI::Input::InputSystemCursorShape::SizeNorthSouth));
+            MyDayResizeThumb().DragStarted([this](auto const&, Primitives::DragStartedEventArgs const&) {
+                MyDayResizeThumb().Focus(FocusState::Pointer);
+            });
+            MyDayResizeThumb().DragDelta([this](auto const&, Primitives::DragDeltaEventArgs const& args) {
+                resizeMyDay(MyDaySheet().ActualHeight() - args.VerticalChange(), false);
+            });
+            MyDayResizeThumb().DragCompleted([this](auto const&, Primitives::DragCompletedEventArgs const&) {
+                resizeMyDay(MyDaySheet().Height(), true);
+            });
+            MyDayResizeThumb().KeyDown([this](auto const&, Input::KeyRoutedEventArgs const& args) {
+                using Windows::System::VirtualKey;
+                if (args.Key() == VirtualKey::Up || args.Key() == VirtualKey::Down) {
+                    resizeMyDay(MyDaySheet().ActualHeight() + (args.Key() == VirtualKey::Up ? 32 : -32), true);
+                } else if (args.Key() == VirtualKey::Home) {
+                    resizeMyDay(-1, true);
+                } else if (args.Key() == VirtualKey::End) {
+                    resizeMyDay(BoardScroll().ActualHeight() * 0.85, true);
+                } else {
+                    return;
+                }
+                args.Handled(true);
+            });
+            CloseMyDayButton().Click([this](auto const&, auto const&) { dismissMyDay(); });
+            MyDayBackdrop().PointerPressed([this](auto const&, Input::PointerRoutedEventArgs const& args) {
+                dismissMyDay();
+                args.Handled(true);
+            });
+            MyDayOverlay().SizeChanged([this](auto const&, SizeChangedEventArgs const&) {
+                updateMyDayHeight();
+            });
             NotificationsFlyout().Opening([this](auto const&, auto const&) { updateNotifications(); });
             for (int index = 0; index < 9; ++index) {
                 Input::KeyboardAccelerator shortcut;
@@ -499,15 +531,33 @@ namespace winrt::Plenact::implementation
                 Root().KeyboardAccelerators().Append(shortcut);
             }
 
+            Input::KeyboardAccelerator sidebarShortcut;
+            sidebarShortcut.Key(Windows::System::VirtualKey::Space);
+            sidebarShortcut.Modifiers(Windows::System::VirtualKeyModifiers::Control);
+            sidebarShortcut.Invoked([this](auto const&, Input::KeyboardAcceleratorInvokedEventArgs const& args) {
+                args.Handled(tryToggleNavigationShortcut());
+            });
+            Root().KeyboardAccelerators().Append(sidebarShortcut);
+
             // Preview runs before focused text boxes and other controls consume the chord.
             Root().PreviewKeyDown([this](auto const&, Input::KeyRoutedEventArgs const& args) {
                 using Windows::System::VirtualKey;
+                if (args.Key() == VirtualKey::Escape && m_currentView == WorkspaceView::MyDay
+                    && VisualTreeHelper::GetOpenPopupsForXamlRoot(Root().XamlRoot()).Size() == 0) {
+                    dismissMyDay();
+                    args.Handled(true);
+                    return;
+                }
                 auto down = [](VirtualKey key) {
                     return (Microsoft::UI::Input::InputKeyboardSource::GetKeyStateForCurrentThread(key)
                             & Windows::UI::Core::CoreVirtualKeyStates::Down) != Windows::UI::Core::CoreVirtualKeyStates::None;
                 };
                 if (!down(VirtualKey::Control) || down(VirtualKey::Shift) || down(VirtualKey::Menu)
                     || down(VirtualKey::LeftWindows) || down(VirtualKey::RightWindows)) {
+                    return;
+                }
+                if (args.Key() == VirtualKey::Space) {
+                    args.Handled(tryToggleNavigationShortcut());
                     return;
                 }
                 const int index = static_cast<int>(args.Key()) - static_cast<int>(VirtualKey::Number1);
@@ -1222,6 +1272,9 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     void MainWindow::selectBoard(std::wstring const& id)
     {
+        if (m_currentView == WorkspaceView::MyDay) {
+            dismissMyDay();
+        }
         if (m_workspace.selectedBoardId == id) {
             return;
         }
@@ -1359,6 +1412,24 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     void MainWindow::showCurrentView()
     {
+        // My day always layers over today's current weekly Board, including on startup.
+        if (m_currentView == WorkspaceView::MyDay && !currentBoard().followsCurrentWeek) {
+            auto weekly = std::find_if(m_workspace.boards.begin(), m_workspace.boards.end(),
+                                      [](auto const& candidate) { return candidate.isWeekBoard && candidate.followsCurrentWeek; });
+            if (weekly == m_workspace.boards.end()) {
+                weekly = std::find_if(m_workspace.boards.begin(), m_workspace.boards.end(),
+                                     [](auto const& candidate) { return candidate.isWeekBoard; });
+            }
+            if (weekly != m_workspace.boards.end() && weekly->id != m_workspace.selectedBoardId) {
+                auto updated = m_workspace;
+                updated.selectedBoardId = weekly->id;
+                commitWorkspace(std::move(updated));
+                return;
+            }
+        }
+        if (m_currentView != WorkspaceView::MyDay) {
+            hideMyDaySheet();
+        }
         auto const& board = currentBoard();
 
         if (m_viewBoardId != board.id) {
@@ -1389,6 +1460,9 @@ namespace winrt::Plenact::implementation
 
         switch (m_currentView) {
         case WorkspaceView::MyDay:
+            m_currentView = board.isWeekBoard ? WorkspaceView::Today : WorkspaceView::PlanLists;
+            showBoard();
+            m_currentView = WorkspaceView::MyDay;
             showMyDayView();
             break;
         case WorkspaceView::Today:
@@ -1414,16 +1488,11 @@ namespace winrt::Plenact::implementation
         }
     }
 
-    /**********************************************************************************************/
-    /** @fcn        bool MainWindow::tryNavigateViewShortcut(int index)
-     *  @brief      Routes navigation independently of focus while protecting modal editors
+    /** @fcn        bool MainWindow::hasModalEditor()
+     *  @brief      Keeps global navigation shortcuts from interrupting modal editors
      */
-    /**********************************************************************************************/
-    bool MainWindow::tryNavigateViewShortcut(int index)
+    bool MainWindow::hasModalEditor()
     {
-        if (m_workspace.boards.empty()) {
-            return false;
-        }
         auto popups = VisualTreeHelper::GetOpenPopupsForXamlRoot(Root().XamlRoot());
         std::vector<DependencyObject> pending;
         for (auto const& popup : popups) {
@@ -1435,11 +1504,40 @@ namespace winrt::Plenact::implementation
             auto element = pending.back();
             pending.pop_back();
             if (element.try_as<ContentDialog>()) {
-                return false;
+                return true;
             }
             for (int child = 0; child < VisualTreeHelper::GetChildrenCount(element); ++child) {
                 pending.push_back(VisualTreeHelper::GetChild(element, child));
             }
+        }
+        return false;
+    }
+
+    /** @fcn        bool MainWindow::tryToggleNavigationShortcut()
+     *  @brief      Toggles the sidebar for Ctrl+Space regardless of focused view control
+     */
+    bool MainWindow::tryToggleNavigationShortcut()
+    {
+        if (hasModalEditor()) {
+            return false;
+        }
+        DesktopNavigation().IsPaneOpen(!DesktopNavigation().IsPaneOpen());
+        return true;
+    }
+
+    /**********************************************************************************************/
+    /** @fcn        bool MainWindow::tryNavigateViewShortcut(int index)
+     *  @brief      Routes navigation independently of focus while protecting modal editors
+     */
+    /**********************************************************************************************/
+    bool MainWindow::tryNavigateViewShortcut(int index)
+    {
+        if (m_workspace.boards.empty()) {
+            return false;
+        }
+        auto popups = VisualTreeHelper::GetOpenPopupsForXamlRoot(Root().XamlRoot());
+        if (hasModalEditor()) {
+            return false;
         }
         if (!navigateViewShortcut(index)) {
             return false;
@@ -1481,9 +1579,6 @@ namespace winrt::Plenact::implementation
                 LibraryNavigation().Focus(FocusState::Keyboard);
             }
             return true;
-        }
-        if (m_currentView == WorkspaceView::MyDay) {
-            return false;
         }
         if (m_currentView == WorkspaceView::Library) {
             std::vector<Primitives::ToggleButton> tabs{
@@ -1540,7 +1635,7 @@ namespace winrt::Plenact::implementation
         auto const& board = currentBoard();
         const bool home = m_currentView == WorkspaceView::MyDay;
         const bool library = m_currentView == WorkspaceView::Library;
-        PlanningContext().Visibility(home || library ? Visibility::Collapsed : Visibility::Visible);
+        PlanningContext().Visibility(library ? Visibility::Collapsed : Visibility::Visible);
         DesktopNavigation().SelectedItem(home ? MyDayNavigation() : library ? LibraryNavigation() : PlanningNavigation());
         TodayView().Visibility(board.isWeekBoard ? Visibility::Visible : Visibility::Collapsed);
         WeekView().Visibility(board.isWeekBoard ? Visibility::Visible : Visibility::Collapsed);
@@ -1581,7 +1676,7 @@ namespace winrt::Plenact::implementation
             buttons.Append(button);
         }
 
-        TodayView().IsChecked(m_currentView == WorkspaceView::Today);
+        TodayView().IsChecked(m_currentView == WorkspaceView::Today || m_currentView == WorkspaceView::MyDay);
         WeekView().IsChecked(m_currentView == WorkspaceView::Week);
         PlansView().IsChecked(m_currentView == WorkspaceView::Plans || m_currentView == WorkspaceView::PlanLists);
         ActivityView().IsChecked(m_currentView == WorkspaceView::Activity);
@@ -3242,7 +3337,7 @@ namespace winrt::Plenact::implementation
     void MainWindow::Board_SizeChanged(Windows::Foundation::IInspectable const&, SizeChangedEventArgs const& args)
     {
         if (!m_loaded
-            || (m_currentView != WorkspaceView::PlanLists && m_currentView != WorkspaceView::Today && m_currentView != WorkspaceView::Week
+            || (m_currentView != WorkspaceView::MyDay && m_currentView != WorkspaceView::PlanLists && m_currentView != WorkspaceView::Today && m_currentView != WorkspaceView::Week
                 && m_currentView != WorkspaceView::Custom)) {
             return;
         }

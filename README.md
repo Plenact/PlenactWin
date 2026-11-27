@@ -83,7 +83,17 @@ The account menu also offers week-start shortcuts and local workspace status.
 
 ## Desktop planning beta
 
-The app opens on **My day**. Use **Shape my day** to save a direction for the local calendar day
+The app opens on **My day**, a bottom sheet over today's **Day** view on the current weekly
+Board. The sheet meets the bottom edge with square lower corners and no bottom border.
+It fits its content up to 85% of the Board area, with internal scrolling for longer plans.
+Drag the My day title grip up or down to resize, with a 180-pixel minimum (or the available cap
+in a small window). The preferred height is saved locally as a proportion of the Board area.
+Focus the grip and use Up/Down to resize by 32 pixels, Home to fit content, or End for 85% height.
+Resizing does not dismiss the sheet.
+Click the exposed Day area, use the close button, or press Escape to reveal Day. Clicking within
+the sheet keeps it open; modal editors retain their own Escape behavior. The panel slides down off-screen on dismissal; both the rise and slide
+respect Windows' animation setting. Selecting My day again or clicking the logo reopens it.
+Use **Shape my day** to save a direction for the local calendar day
 and choose priorities from existing Cards. **Adjust my plan** explicitly saves changes; Cancel
 discards the draft. Priorities open the original Cards and follow moves between Lists on their
 owning Board. A deleted source shows a retained title and an unavailable message.
@@ -155,6 +165,9 @@ explains the shared build and debugger configuration.
 
 ### View navigation shortcuts
 
+**Ctrl+Space** opens or closes the left navigation sidebar from any view, including when
+search fields or other controls have focus. Modal editors retain control until saved or cancelled.
+
 With the sidebar open, **Ctrl+1**, **Ctrl+2**, and **Ctrl+3** open **My day**, **Planning**,
 and **Library**. The sidebar takes priority over section shortcuts; Ctrl+4–9 do not select
 content behind it. Close the sidebar to use **Ctrl+1–9** for destinations in their displayed
@@ -163,7 +176,7 @@ Library uses **Ctrl+1–4** for My content, Templates, Examples, and Workspace d
 On week Boards, Planning uses **Ctrl+1–4** for Day, Week, Boards, and Activity;
 other Boards use **Ctrl+1–2** for Boards and Activity. Custom views follow those entries,
 up to Ctrl+9. The floating Add view action is not a destination and is not numbered.
-Hover over a destination to see its shortcut. Section shortcuts do not navigate from My day with the sidebar closed.
+Hover over a destination to see its shortcut. With the sidebar closed, section shortcuts dismiss My day and navigate the underlying Planning views.
 Navigation shortcuts take priority over focused search fields, filters, result rows, and other
 controls. A successful shortcut dismisses transient menus and notification panels. Modal editing
 dialogs keep control until saved or cancelled; numbers without a destination have no effect.
