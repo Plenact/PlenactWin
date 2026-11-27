@@ -69,10 +69,13 @@
                 <NavigationViewItem x:Name="MyDayNavigation" Content="My day" Tag="day" ToolTipService.ToolTip="My day (Ctrl+1 while sidebar is open)">
                     <NavigationViewItem.Icon><SymbolIcon Symbol="Home" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
-                <NavigationViewItem x:Name="PlanningNavigation" Content="Planning" Tag="planning" ToolTipService.ToolTip="Planning (Ctrl+2 while sidebar is open)">
+                <NavigationViewItem x:Name="TodayNavigation" Content="Today" Tag="today" ToolTipService.ToolTip="Today (Ctrl+2 while sidebar is open)">
+                    <NavigationViewItem.Icon><SymbolIcon Symbol="CalendarDay" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem x:Name="PlanningNavigation" Content="Planning" Tag="planning" ToolTipService.ToolTip="Planning (Ctrl+3 while sidebar is open)">
                     <NavigationViewItem.Icon><SymbolIcon Symbol="Calendar" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
-                <NavigationViewItem x:Name="LibraryNavigation" Content="Library" Tag="library" ToolTipService.ToolTip="Library (Ctrl+3 while sidebar is open)">
+                <NavigationViewItem x:Name="LibraryNavigation" Content="Library" Tag="library" ToolTipService.ToolTip="Library (Ctrl+4 while sidebar is open)">
                     <NavigationViewItem.Icon><SymbolIcon Symbol="Library" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
             </NavigationView.MenuItems>

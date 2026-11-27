@@ -102,7 +102,9 @@ owning Board. A deleted source shows a retained title and an unavailable message
 its start or due date. **Open my Day** and **Review my Week** open the weekly planning Board.
 A new local day starts a separate daily plan while previous plans remain in the workspace file.
 
-The collapsible left navigation offers **My day**, **Planning**, and **Library**. Planning has a
+The collapsible left navigation offers **My day**, **Today**, **Planning**, and **Library**.
+**Today** opens the current weekly Board directly in its Day tab, without the My day panel.
+Planning has a
 top context bar for **Day**, **Week**, **Boards**, and **Activity** on week Boards. Other Boards
 offer **Boards**, **Activity**, and custom views. **Boards** opens the planning List directory;
 **Open Board** enters the editable Kanban. The Plenact logo returns to My day.
@@ -168,8 +170,8 @@ explains the shared build and debugger configuration.
 **Ctrl+Space** opens or closes the left navigation sidebar from any view, including when
 search fields or other controls have focus. Modal editors retain control until saved or cancelled.
 
-With the sidebar open, **Ctrl+1**, **Ctrl+2**, and **Ctrl+3** open **My day**, **Planning**,
-and **Library**. The sidebar takes priority over section shortcuts; Ctrl+4–9 do not select
+With the sidebar open, **Ctrl+1**, **Ctrl+2**, **Ctrl+3**, and **Ctrl+4** open **My day**,
+**Today**, **Planning**, and **Library**. The sidebar takes priority over section shortcuts; Ctrl+5–9 do not select
 content behind it. Close the sidebar to use **Ctrl+1–9** for destinations in their displayed
 order within Library or Planning.
 Library uses **Ctrl+1–4** for My content, Templates, Examples, and Workspace data.

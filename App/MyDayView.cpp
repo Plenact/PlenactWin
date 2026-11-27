@@ -73,7 +73,7 @@ namespace winrt::Plenact::implementation
 
 
     /** @fcn        void MainWindow::DesktopNavigation_ItemInvoked(NavigationView const&, NavigationViewItemInvokedEventArgs const&)
-     *  @brief      Routes the three desktop destinations from the collapsible navigation
+     *  @brief      Routes the desktop destinations from the collapsible navigation
      */
     void MainWindow::DesktopNavigation_ItemInvoked(NavigationView const&, NavigationViewItemInvokedEventArgs const& args)
     {
@@ -86,6 +86,8 @@ namespace winrt::Plenact::implementation
             auto flyout = Primitives::FlyoutBase::GetAttachedFlyout(AccountNavigation());
             flyout.XamlRoot(Root().XamlRoot());
             flyout.ShowAt(AccountNavigation());
+        } else if (tag == L"today") {
+            openWeeklyPlanning(false);
         } else if (tag == L"library") {
             openLibrary();
         } else {

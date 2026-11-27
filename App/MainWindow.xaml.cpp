@@ -1565,13 +1565,16 @@ namespace winrt::Plenact::implementation
         RoutedEventArgs args;
         if (DesktopNavigation().IsPaneOpen()) {
             // An open sidebar owns the numeric shortcuts; do not fall through to its content.
-            if (index >= 3) {
+            if (index >= 4) {
                 return false;
             }
             if (index == 0) {
                 Logo_Click(MyDayNavigation(), args);
                 MyDayNavigation().Focus(FocusState::Keyboard);
             } else if (index == 1) {
+                openWeeklyPlanning(false);
+                TodayNavigation().Focus(FocusState::Keyboard);
+            } else if (index == 2) {
                 Plans_Click(PlansView(), args);
                 PlanningNavigation().Focus(FocusState::Keyboard);
             } else {
@@ -1636,7 +1639,8 @@ namespace winrt::Plenact::implementation
         const bool home = m_currentView == WorkspaceView::MyDay;
         const bool library = m_currentView == WorkspaceView::Library;
         PlanningContext().Visibility(library ? Visibility::Collapsed : Visibility::Visible);
-        DesktopNavigation().SelectedItem(home ? MyDayNavigation() : library ? LibraryNavigation() : PlanningNavigation());
+        DesktopNavigation().SelectedItem(home ? MyDayNavigation() : library ? LibraryNavigation()
+            : m_currentView == WorkspaceView::Today ? TodayNavigation() : PlanningNavigation());
         TodayView().Visibility(board.isWeekBoard ? Visibility::Visible : Visibility::Collapsed);
         WeekView().Visibility(board.isWeekBoard ? Visibility::Visible : Visibility::Collapsed);
         AddViewButton().Visibility(board.isWeekBoard ? Visibility::Collapsed : Visibility::Visible);
