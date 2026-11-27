@@ -22,6 +22,7 @@
 
 //Library Includes
 #include <winrt/Windows.UI.Text.h>
+#include <winrt/Windows.System.h>
 #include <winrt/Windows.UI.ViewManagement.h>
 #include <winrt/Microsoft.UI.Xaml.Input.h>
 #include <winrt/Windows.ApplicationModel.DataTransfer.h>
@@ -485,6 +486,38 @@ namespace winrt::Plenact::implementation
         try {
             ExtendsContentIntoTitleBar(true);
             SetTitleBar(TitleBar());
+            for (int index = 0; index < 9; ++index) {
+                Input::KeyboardAccelerator shortcut;
+                shortcut.Key(static_cast<Windows::System::VirtualKey>(static_cast<int>(Windows::System::VirtualKey::Number1) + index));
+                shortcut.Modifiers(Windows::System::VirtualKeyModifiers::Control);
+                shortcut.Invoked([this, index](auto const&, Input::KeyboardAcceleratorInvokedEventArgs const& args) {
+                    if (m_workspace.boards.empty()) {
+                        return;
+                    }
+                    // Block modal editors and flyout menus, not NavigationView's overlay pane
+                    // or tooltips (which are also implemented with Popup).
+                    std::vector<DependencyObject> pending;
+                    for (auto const& popup : VisualTreeHelper::GetOpenPopupsForXamlRoot(Root().XamlRoot())) {
+                        if (popup.Child()) {
+                            pending.push_back(popup.Child());
+                        }
+                    }
+                    while (!pending.empty()) {
+                        auto element = pending.back();
+                        pending.pop_back();
+                        if (element.try_as<ContentDialog>() || element.try_as<MenuFlyoutPresenter>()
+                            || element.try_as<FlyoutPresenter>()) {
+                            return;
+                        }
+                        for (int child = 0; child < VisualTreeHelper::GetChildrenCount(element); ++child) {
+                            pending.push_back(VisualTreeHelper::GetChild(element, child));
+                        }
+                    }
+                    args.Handled(navigateViewShortcut(index));
+                });
+                Root().KeyboardAccelerators().Append(shortcut);
+            }
+
             AddViewButton().PointerEntered([this](auto const&, auto const&) {
                 m_addViewHovered = true;
                 updateAddViewButton();
@@ -1383,6 +1416,81 @@ namespace winrt::Plenact::implementation
     }
 
     /**********************************************************************************************/
+    /** @fcn        bool MainWindow::navigateViewShortcut(int index)
+     *  @brief      Opens the indexed visible Library or Planning destination for Ctrl+1 through Ctrl+9
+     *  @return     True when a destination exists and the shortcut was handled
+     */
+    /**********************************************************************************************/
+    bool MainWindow::navigateViewShortcut(int index)
+    {
+        if (index < 0 || index >= 9) {
+            return false;
+        }
+        RoutedEventArgs args;
+        if (DesktopNavigation().IsPaneOpen()) {
+            // An open sidebar owns the numeric shortcuts; do not fall through to its content.
+            if (index >= 3) {
+                return false;
+            }
+            if (index == 0) {
+                Logo_Click(MyDayNavigation(), args);
+                MyDayNavigation().Focus(FocusState::Keyboard);
+            } else if (index == 1) {
+                Plans_Click(PlansView(), args);
+                PlanningNavigation().Focus(FocusState::Keyboard);
+            } else {
+                openLibrary();
+                LibraryNavigation().Focus(FocusState::Keyboard);
+            }
+            return true;
+        }
+        if (m_currentView == WorkspaceView::MyDay) {
+            return false;
+        }
+        if (m_currentView == WorkspaceView::Library) {
+            std::vector<Primitives::ToggleButton> tabs{
+                LibraryContentTab(), LibraryTemplatesTab(), LibraryExamplesTab(), LibraryDataTab()};
+            if (index >= static_cast<int>(tabs.size())) {
+                return false;
+            }
+            LibrarySection_Click(tabs[index], args);
+            tabs[index].Focus(FocusState::Keyboard);
+            return true;
+        }
+
+        const bool weekly = currentBoard().isWeekBoard;
+        if (weekly && index < 2) {
+            if (index == 0) {
+                Today_Click(TodayView(), args);
+                TodayView().Focus(FocusState::Keyboard);
+            } else {
+                Week_Click(WeekView(), args);
+                WeekView().Focus(FocusState::Keyboard);
+            }
+            return true;
+        }
+        const int boardIndex = index - (weekly ? 2 : 0);
+        if (boardIndex == 0) {
+            Plans_Click(PlansView(), args);
+            PlansView().Focus(FocusState::Keyboard);
+        } else if (boardIndex == 1) {
+            Activity_Click(ActivityView(), args);
+            ActivityView().Focus(FocusState::Keyboard);
+        } else {
+            const int customIndex = boardIndex - 2;
+            auto const& views = currentBoard().views;
+            if (customIndex >= static_cast<int>(views.size())) {
+                return false;
+            }
+            m_customViewId = views[customIndex].id;
+            m_currentView = WorkspaceView::Custom;
+            showCurrentView();
+            CustomViewButtons().Children().GetAt(customIndex).as<Control>().Focus(FocusState::Keyboard);
+        }
+        return true;
+    }
+
+    /**********************************************************************************************/
     /** @fcn        void MainWindow::updateViewNavigation()
      *  @brief      Updates the desktop navigation and Planning context bar for the selected Board
      *  @details    Week Boards offer Day, Week, Boards, and Activity. Other Boards offer Boards,
@@ -1402,6 +1510,11 @@ namespace winrt::Plenact::implementation
         ViewNavigationContainer().HorizontalAlignment(HorizontalAlignment::Left);
         ViewNavigationContainer().Margin(Thickness{24, 0, 24, 0});
 
+        ToolTipService::SetToolTip(TodayView(), box_value(L"Day (Ctrl+1)"));
+        ToolTipService::SetToolTip(WeekView(), box_value(L"Week (Ctrl+2)"));
+        ToolTipService::SetToolTip(PlansView(), box_value(board.isWeekBoard ? L"Boards (Ctrl+3)" : L"Boards (Ctrl+1)"));
+        ToolTipService::SetToolTip(ActivityView(), box_value(board.isWeekBoard ? L"Activity (Ctrl+4)" : L"Activity (Ctrl+2)"));
+
         auto buttons = CustomViewButtons().Children();
 
         buttons.Clear();
@@ -1410,6 +1523,10 @@ namespace winrt::Plenact::implementation
             Primitives::ToggleButton button;
 
             button.Content(box_value(view.title));
+            const auto shortcutNumber = buttons.Size() + (board.isWeekBoard ? 5 : 3);
+            if (shortcutNumber <= 9) {
+                ToolTipService::SetToolTip(button, box_value(view.title + L" (Ctrl+" + std::to_wstring(shortcutNumber) + L")"));
+            }
             button.Background(color(255, 253, 249));
             button.BorderThickness(Thickness{0});
             button.Padding(Thickness{14, 7, 14, 7});

@@ -183,6 +183,7 @@ namespace winrt::Plenact::implementation
         void addLibraryList(demo::List const& source, std::wstring const& boardId);
         void toggleBookmark(std::wstring const& boardId, std::wstring const& listId, std::wstring const& cardId);
         void updateViewNavigation();
+        bool navigateViewShortcut(int index);
 
         //Editing Commands
         void createBoard();

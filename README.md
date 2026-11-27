@@ -152,3 +152,17 @@ explains the shared build and debugger configuration.
 - `Project/Vs/`: VS Code workspace and instructions
 - `Release/`: Release build script, report, and runnable application files
 - `Test/WinUI/`: fixture decoder tests
+
+### View navigation shortcuts
+
+With the sidebar open, **Ctrl+1**, **Ctrl+2**, and **Ctrl+3** open **My day**, **Planning**,
+and **Library**. The sidebar takes priority over section shortcuts; Ctrl+4–9 do not select
+content behind it. Close the sidebar to use **Ctrl+1–9** for destinations in their displayed
+order within Library or Planning.
+Library uses **Ctrl+1–4** for My content, Templates, Examples, and Workspace data.
+On week Boards, Planning uses **Ctrl+1–4** for Day, Week, Boards, and Activity;
+other Boards use **Ctrl+1–2** for Boards and Activity. Custom views follow those entries,
+up to Ctrl+9. The floating Add view action is not a destination and is not numbered.
+Hover over a destination to see its shortcut. Section shortcuts do not navigate from My day with the sidebar closed.
+Neither shortcut mode navigates while a dialog or flyout is open; numbers without a
+destination have no effect.

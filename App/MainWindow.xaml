@@ -66,13 +66,13 @@
                     </primitives:FlyoutBase.AttachedFlyout>
                 </NavigationViewItem>
 
-                <NavigationViewItem x:Name="MyDayNavigation" Content="My day" Tag="day" ToolTipService.ToolTip="My day">
+                <NavigationViewItem x:Name="MyDayNavigation" Content="My day" Tag="day" ToolTipService.ToolTip="My day (Ctrl+1 while sidebar is open)">
                     <NavigationViewItem.Icon><SymbolIcon Symbol="Home" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
-                <NavigationViewItem x:Name="PlanningNavigation" Content="Planning" Tag="planning" ToolTipService.ToolTip="Planning">
+                <NavigationViewItem x:Name="PlanningNavigation" Content="Planning" Tag="planning" ToolTipService.ToolTip="Planning (Ctrl+2 while sidebar is open)">
                     <NavigationViewItem.Icon><SymbolIcon Symbol="Calendar" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
-                <NavigationViewItem x:Name="LibraryNavigation" Content="Library" Tag="library" ToolTipService.ToolTip="Library">
+                <NavigationViewItem x:Name="LibraryNavigation" Content="Library" Tag="library" ToolTipService.ToolTip="Library (Ctrl+3 while sidebar is open)">
                     <NavigationViewItem.Icon><SymbolIcon Symbol="Library" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
             </NavigationView.MenuItems>
@@ -193,13 +193,13 @@
                 <Border Background="#FFFDF9" CornerRadius="12" Padding="10">
                     <StackPanel Spacing="6">
                         <TextBlock Text="Library" FontSize="20" FontWeight="SemiBold" Margin="4,0,0,6" />
-                        <ToggleButton x:Name="LibraryContentTab" Content="My content" Tag="content"
+                        <ToggleButton x:Name="LibraryContentTab" ToolTipService.ToolTip="My content (Ctrl+1)" Content="My content" Tag="content"
                                       Click="LibrarySection_Click" HorizontalAlignment="Stretch" />
-                        <ToggleButton x:Name="LibraryTemplatesTab" Content="Templates" Tag="templates"
+                        <ToggleButton x:Name="LibraryTemplatesTab" ToolTipService.ToolTip="Templates (Ctrl+2)" Content="Templates" Tag="templates"
                                       Click="LibrarySection_Click" HorizontalAlignment="Stretch" />
-                        <ToggleButton x:Name="LibraryExamplesTab" Content="Examples" Tag="examples"
+                        <ToggleButton x:Name="LibraryExamplesTab" ToolTipService.ToolTip="Examples (Ctrl+3)" Content="Examples" Tag="examples"
                                       Click="LibrarySection_Click" HorizontalAlignment="Stretch" />
-                        <ToggleButton x:Name="LibraryDataTab" Content="Workspace data" Tag="data"
+                        <ToggleButton x:Name="LibraryDataTab" ToolTipService.ToolTip="Workspace data (Ctrl+4)" Content="Workspace data" Tag="data"
                                       Click="LibrarySection_Click" HorizontalAlignment="Stretch" />
                     </StackPanel>
                 </Border>
