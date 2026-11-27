@@ -486,6 +486,7 @@ namespace winrt::Plenact::implementation
         try {
             ExtendsContentIntoTitleBar(true);
             SetTitleBar(TitleBar());
+            NotificationsFlyout().Opening([this](auto const&, auto const&) { updateNotifications(); });
             for (int index = 0; index < 9; ++index) {
                 Input::KeyboardAccelerator shortcut;
                 shortcut.Key(static_cast<Windows::System::VirtualKey>(static_cast<int>(Windows::System::VirtualKey::Number1) + index));
@@ -1382,6 +1383,7 @@ namespace winrt::Plenact::implementation
 
         GetLocalTime(&today);
         m_displayedDate = formatDate(today);
+        updateNotifications();
         updateViewNavigation();
 
         bool libraryOpen = m_currentView == WorkspaceView::Library;
@@ -1743,6 +1745,83 @@ namespace winrt::Plenact::implementation
         entry.CornerRadius(CornerRadius{8, 8, 8, 8});
         entry.Content(content);
         return entry;
+    }
+
+    /**********************************************************************************************/
+    /** @fcn        void MainWindow::updateNotifications()
+     *  @brief      Refreshes workspace-wide local date reminders and the bell count
+     *  @details    Each Card appears once, with overdue and due-today reminders taking priority.
+     */
+    /**********************************************************************************************/
+    void MainWindow::updateNotifications()
+    {
+        SYSTEMTIME now{};
+        GetLocalTime(&now);
+        auto today = formatDate(now);
+        auto horizon = dateOffset(now, 7);
+        struct Reminder {
+            int group;
+            std::wstring date, title, context, boardId, listId, cardId;
+        };
+        std::vector<Reminder> reminders;
+        for (auto const& board : m_workspace.boards) {
+            for (auto const& list : board.lists) {
+                for (auto const& card : list.cards) {
+                    auto due = card.due.substr(0, 10);
+                    auto start = card.start.substr(0, 10);
+                    const bool dated = demo::isValidCalendarDate(due);
+                    int group = -1;
+                    std::wstring date;
+                    if (dated && due < today) {
+                        group = 0;
+                        date = due;
+                    } else if (dated && due == today) {
+                        group = 1;
+                        date = due;
+                    } else if (demo::isValidCalendarDate(start) && start == today) {
+                        group = 2;
+                        date = start;
+                    } else if (dated && due > today && due <= horizon) {
+                        group = 3;
+                        date = due;
+                    }
+                    if (group >= 0) {
+                        reminders.push_back({group, date, card.title, board.title + L" / " + list.title,
+                                             board.id, list.id, card.id});
+                    }
+                }
+            }
+        }
+        std::stable_sort(reminders.begin(), reminders.end(), [](auto const& a, auto const& b) {
+            return a.group != b.group ? a.group < b.group : a.date < b.date;
+        });
+        auto entries = NotificationEntries().Children();
+        entries.Clear();
+        NotificationBadge().Visibility(reminders.empty() ? Visibility::Collapsed : Visibility::Visible);
+        NotificationCount().Text(reminders.size() > 99 ? L"99+" : std::to_wstring(reminders.size()));
+        auto description = L"Notifications: " + std::to_wstring(reminders.size()) + L" local reminders";
+        Automation::AutomationProperties::SetName(NotificationsButton(), description);
+        ToolTipService::SetToolTip(NotificationsButton(), box_value(description));
+        if (reminders.empty()) {
+            entries.Append(label(L"You're all caught up on dated reminders.", 14));
+            entries.Append(label(L"Set a Card's start or due date to see reminders here.", 14));
+            return;
+        }
+        const std::wstring titles[]{L"Overdue", L"Due today", L"Starting today", L"Due in the next seven days"};
+        int previous = -1;
+        for (auto const& reminder : reminders) {
+            if (reminder.group != previous) {
+                entries.Append(heading(titles[reminder.group], 15));
+                previous = reminder.group;
+            }
+            auto row = directoryEntry(reminder.title, reminder.date + L" · " + reminder.context);
+            row.Click([this, boardId = reminder.boardId, listId = reminder.listId, cardId = reminder.cardId]
+                      (auto const&, RoutedEventArgs const&) {
+                NotificationsFlyout().Hide();
+                showCard(boardId, listId, cardId);
+            });
+            entries.Append(row);
+        }
     }
 
     /**********************************************************************************************/

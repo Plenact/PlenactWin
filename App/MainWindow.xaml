@@ -169,15 +169,28 @@
                             ToolTipService.ToolTip="Search workspace">
                         <FontIcon Glyph="&#xE721;" FontFamily="Segoe MDL2 Assets" FontSize="16" Foreground="#315F54" />
                     </Button>
-                    <Button Width="36" Height="36" Padding="0" Background="#EAF1E9"
+                    <Button x:Name="NotificationsButton" Width="36" Height="36" Padding="0" Background="#EAF1E9"
                             BorderThickness="0" CornerRadius="8" AutomationProperties.Name="Notifications"
                             ToolTipService.ToolTip="Notifications">
-                        <FontIcon Glyph="&#xEA8F;" FontFamily="Segoe MDL2 Assets" FontSize="16" Foreground="#315F54" />
+                        <Grid>
+                            <FontIcon Glyph="&#xEA8F;" FontFamily="Segoe MDL2 Assets" FontSize="16" Foreground="#315F54" />
+                            <Border x:Name="NotificationBadge" Background="#315F54" CornerRadius="8"
+                                    HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-7,-9,0"
+                                    Padding="3,0" MinWidth="14" Visibility="Collapsed">
+                                <TextBlock x:Name="NotificationCount" FontSize="9" Foreground="White" TextAlignment="Center" />
+                            </Border>
+                        </Grid>
                         <Button.Flyout>
-                            <Flyout Placement="BottomEdgeAlignedRight">
-                                <StackPanel Spacing="6" MaxWidth="250">
-                                    <TextBlock Text="No notifications" FontWeight="SemiBold" />
-                                    <TextBlock Text="Notifications are unavailable in the offline Demo." TextWrapping="Wrap" />
+                            <Flyout x:Name="NotificationsFlyout" Placement="BottomEdgeAlignedRight">
+                                <StackPanel Spacing="10" Width="340">
+                                    <TextBlock Text="Notifications" FontSize="20" FontWeight="SemiBold" />
+                                    <TextBlock Text="Local reminders from all your Boards" TextWrapping="Wrap" />
+                                    <ScrollViewer MaxHeight="420" HorizontalScrollMode="Disabled"
+                                                  HorizontalScrollBarVisibility="Disabled">
+                                        <StackPanel x:Name="NotificationEntries" Spacing="8" />
+                                    </ScrollViewer>
+                                    <TextBlock Text="Based on Card dates. Open a Card to review or adjust its dates."
+                                               FontSize="12" TextWrapping="Wrap" />
                                 </StackPanel>
                             </Flyout>
                         </Button.Flyout>

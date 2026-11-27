@@ -119,6 +119,7 @@ namespace winrt::Plenact::implementation
 
         //Header Refresh
         void updateSlogan();
+        void updateNotifications();
         void updateWeekTitle();
 
         //Drag & Drop State

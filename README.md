@@ -166,3 +166,14 @@ up to Ctrl+9. The floating Add view action is not a destination and is not numbe
 Hover over a destination to see its shortcut. Section shortcuts do not navigate from My day with the sidebar closed.
 Neither shortcut mode navigates while a dialog or flyout is open; numbers without a
 destination have no effect.
+
+### Local notifications
+
+The header bell shows date reminders from Cards across every Board, grouped into **Overdue**,
+**Due today**, **Starting today**, and **Due in the next seven days**. A Card appears once,
+prioritizing overdue and due-today reminders. The badge counts matching Cards; it is not an
+unread-message count. Select a reminder to open the original Card and review or edit its dates.
+Reminders refresh when opening the bell, refreshing a view, or the running app rolls into a new day.
+Cards do not yet have a completed state, so reminders remain date-based until their dates change
+or the Card is removed. No cloud connection or Windows notification permission is required.
+These are in-app reminders, with no background delivery while Plenact is closed.
