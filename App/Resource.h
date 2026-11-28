@@ -7,4 +7,4 @@
 #pragma once
 
 //----------------------------------------- Definitions ------------------------------------------//
-#define IDI_PLENACT 101 /* Plenact application icon resource identifier                                                                  */
+#define IDI_PLENACT 101 /* Plenact application icon resource identifier */

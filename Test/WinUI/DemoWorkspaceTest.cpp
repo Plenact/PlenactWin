@@ -51,8 +51,9 @@ using namespace Windows::Data::Json;
 
 namespace
 {
+
     /**********************************************************************************************/
-    /** @fcn        void require(bool condition, char const* message)
+    /** @fn         void require(bool condition, char const* message)
      *  @brief      Fails the test run when a condition does not hold
      *
      *  @param    [in]  condition   condition that must be true
@@ -63,13 +64,16 @@ namespace
     /**********************************************************************************************/
     void require(bool condition, char const* message)
     {
+
         if (!condition) {
+
             throw std::runtime_error(message);
         }
     }
 
+
     /**********************************************************************************************/
-    /** @fcn        template<typename Function> void requireFailure(Function const& operation,
+    /** @fn         template<typename Function> void requireFailure(Function const& operation,
      *                                                              char const* message)
      *  @brief      Requires an operation to throw
      *  @details    Accepts hresult_error or std::exception as the expected failure
@@ -83,19 +87,24 @@ namespace
     template<typename Function>
     void requireFailure(Function const& operation, char const* message)
     {
+
         try {
+
             operation();
         } catch (hresult_error const&) {
+
             return;
         } catch (std::exception const&) {
+
             return;
         }
 
         throw std::runtime_error(message);
     }
 
+
     /**********************************************************************************************/
-    /** @fcn        SYSTEMTIME calendarDate(WORD year, WORD month, WORD day, WORD hour = 0)
+    /** @fn         SYSTEMTIME calendarDate(WORD year, WORD month, WORD day, WORD hour = 0)
      *  @brief      Builds a test calendar date
      *
      *  @param    [in]  year    calendar year
@@ -108,7 +117,8 @@ namespace
     /**********************************************************************************************/
     SYSTEMTIME calendarDate(WORD year, WORD month, WORD day, WORD hour = 0)
     {
-        SYSTEMTIME result{};
+
+        SYSTEMTIME result{}; /* Result accumulated for the caller of this operation */
 
         result.wYear  = year;
         result.wMonth = month;
@@ -125,7 +135,7 @@ namespace
 //************************************************************************************************//
 
 /**************************************************************************************************/
-/** @fcn        int wmain(int argc, wchar_t** argv)
+/** @fn         int wmain(int argc, wchar_t** argv)
  *  @brief      Test program entry point
  *  @details    Runs the complete model test sequence against the fixture passed as the only
  *              argument, printing the first failure; temporary store files are created under the
@@ -139,7 +149,9 @@ namespace
 /**************************************************************************************************/
 int wmain(int argc, wchar_t** argv)
 {
+
     try {
+
         require(argc == 2, "Pass the fixture path as the only argument.");
         init_apartment();
         require(demo::ui::sloganOn(calendarDate(2026, 10, 15)) == L"small steps today, bringing your plans to life",
@@ -167,20 +179,28 @@ int wmain(int argc, wchar_t** argv)
                     && demo::currentWeekTitle(calendarDate(2021, 1, 4)) == L"1/4-1/10 (WW1)"
                     && demo::currentWeekTitle(calendarDate(2025, 12, 29)) == L"12/29-1/4 (WW1)",
                 "ISO work-week numbers must use the correct week year at New Year.");
-        requireFailure([&] { demo::currentWeekTitle(calendarDate(2026, 13, 1)); }, "An invalid date must not produce a work-week title.");
+        requireFailure(
+            [&] {
+
+                demo::currentWeekTitle(calendarDate(2026, 13, 1));
+            },
+            "An invalid date must not produce a work-week title.");
 
         std::ifstream file(argv[1], std::ios::binary);
 
         require(file.is_open(), "Could not open fixture.");
 
+        /* Serialized workspace document used for decoding or persistence */
         std::string json{std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
 
-        auto board = demo::parseWorkspace(json);
+        auto board = demo::parseWorkspace(json); /* Board record owning the current Lists */
 
         require(board.title == L"Synthetic board" && board.lists.size() == 1, "Board mismatch.");
-        auto const& list = board.lists.at(0);
+        auto const& list = board.lists.at(0); /* List record or identity used to locate the selected content */
+
         require(list.title == L"Today" && list.cards.size() == 1, "List mismatch.");
-        auto const& card = list.cards.at(0);
+        auto const& card = list.cards.at(0); /* Card record being inspected or updated in this operation */
+
         require(card.title == L"Gym — synthetic sample", "Card title mismatch.");
         require(card.start == L"2026-10-24T07:00:00.000 (America/Chicago)", "Start mismatch.");
         require(card.due == L"2026-10-24", "Due mismatch.");
@@ -188,8 +208,8 @@ int wmain(int argc, wchar_t** argv)
         require(card.checklists.size() == 1 && card.checklists[0].items.size() == 4, "Checklist mismatch.");
         require(card.checklists[0].items[2].kind == L"Action detail", "Checklist kind mismatch.");
 
-        auto demoBoard   = demo::makeDemoBoard(board);
-        auto renamedWeek = demoBoard;
+        auto demoBoard   = demo::makeDemoBoard(board); /* Regression fixture for demo Board; independent of the normal user workspace */
+        auto renamedWeek = demoBoard;                  /* Regression fixture for renamed Week; independent of the normal user workspace */
 
         renamedWeek.title              = L"My weekly routine";
         renamedWeek.followsCurrentWeek = false;
@@ -199,21 +219,26 @@ int wmain(int argc, wchar_t** argv)
         require(demo::parseWorkspaceStore(demo::serializeWorkspaceStore(renamedWeekStore)).boards[0].isWeekBoard,
                 "Renaming a week Board must preserve its saved week identity.");
 
+        /* Regression fixture for custom View Board; independent of the normal user workspace */
         auto customViewBoard = demo::createBoard(L"View examples");
-        auto firstViewList   = demo::createList(L"First");
+        /* Regression fixture for first View List; independent of the normal user workspace */
+        auto firstViewList = demo::createList(L"First");
 
         firstViewList.cards.push_back(demo::createCard(L"Shared Card", L"Keep these Notes."));
         firstViewList.cards.push_back(demo::createCard(L"Another Card", L""));
 
-        auto secondViewList   = demo::createList(L"Second");
-        auto firstViewListId  = firstViewList.id;
+        /* Regression fixture for second View List; independent of the normal user workspace */
+        auto secondViewList  = demo::createList(L"Second");
+        auto firstViewListId = firstViewList.id; /* Regression fixture for first View List Id; independent of the normal user workspace */
+        /* Regression fixture for second View List Id; independent of the normal user workspace */
         auto secondViewListId = secondViewList.id;
 
         customViewBoard.lists = {firstViewList, secondViewList};
 
+        /* Custom view definition or associated navigation control */
         auto view = demo::createBoardView(customViewBoard, L"Focus", {secondViewListId, firstViewListId});
 
-        auto viewId = view.id;
+        auto viewId = view.id; /* Regression fixture for view Id; independent of the normal user workspace */
 
         customViewBoard.views.push_back(std::move(view));
         require(!customViewBoard.isWeekBoard && demo::viewListIndices(customViewBoard, viewId) == std::vector<std::size_t>{1, 0},
@@ -223,6 +248,7 @@ int wmain(int argc, wchar_t** argv)
         require(demo::viewListIndices(customViewBoard, viewId) == std::vector<std::size_t>{0, 1},
                 "Renaming or reordering source Lists must not break custom view identity.");
 
+        /* Regression fixture for source Index; independent of the normal user workspace */
         auto sourceIndex = demo::viewListIndices(customViewBoard, viewId)[1];
 
         demo::moveCard(customViewBoard, sourceIndex, 0, sourceIndex, 2);
@@ -233,6 +259,7 @@ int wmain(int argc, wchar_t** argv)
         demo::deleteCard(customViewBoard, firstViewListId, customViewBoard.lists[sourceIndex].cards.front().id);
 
         demo::Workspace customViewStore{customViewBoard.id, {customViewBoard, demoBoard}};
+        /* Regression fixture for restored Views; independent of the normal user workspace */
         auto restoredViews = demo::parseWorkspaceStore(demo::serializeWorkspaceStore(customViewStore));
 
         require(restoredViews.boards[0].views[0].id == viewId && restoredViews.boards[0].views[0].title == L"Focus"
@@ -241,32 +268,76 @@ int wmain(int argc, wchar_t** argv)
                     && restoredViews.boards[0].lists[1].cards[0].title == L"Shared Card" && restoredViews.boards[1].views.empty(),
                 "Board-specific views and shared Card changes must survive persistence "
                 "without adding views to other Boards.");
-        requireFailure([&] { demo::createBoardView(customViewBoard, L"focus", {firstViewListId}); },
-                       "Duplicate view names must fail without case sensitivity.");
-        requireFailure([&] { demo::createBoardView(customViewBoard, L"Plans", {firstViewListId}); },
-                       "Built-in view names must not be reused.");
-        requireFailure([&] { demo::createBoardView(customViewBoard, L" ", {firstViewListId}); }, "Blank view names must fail.");
-        requireFailure([&] { demo::createBoardView(customViewBoard, L"Empty", {}); }, "A custom view must select at least one List.");
-        requireFailure([&] { demo::createBoardView(customViewBoard, L"Duplicate Lists", {firstViewListId, firstViewListId}); },
-                       "Repeated List references must fail.");
-        requireFailure([&] { demo::createBoardView(customViewBoard, L"Other Board", {demoBoard.lists[0].id}); },
-                       "A view must not reference another Board's Lists.");
-        requireFailure([&] { demo::createBoardView(demoBoard, L"Week custom", {demoBoard.lists[0].id}); },
-                       "Week Boards must not create non-week custom views.");
-        requireFailure([&] { demo::viewListIndices(demoBoard, viewId); }, "A custom view must not resolve on another Board.");
+        requireFailure(
+            [&] {
 
-        auto invalidViewStore = restoredViews;
+                demo::createBoardView(customViewBoard, L"focus", {firstViewListId});
+            },
+            "Duplicate view names must fail without case sensitivity.");
+        requireFailure(
+            [&] {
+
+                demo::createBoardView(customViewBoard, L"Plans", {firstViewListId});
+            },
+            "Built-in view names must not be reused.");
+        requireFailure(
+            [&] {
+
+                demo::createBoardView(customViewBoard, L" ", {firstViewListId});
+            },
+            "Blank view names must fail.");
+        requireFailure(
+            [&] {
+
+                demo::createBoardView(customViewBoard, L"Empty", {});
+            },
+            "A custom view must select at least one List.");
+        requireFailure(
+            [&] {
+
+                demo::createBoardView(customViewBoard, L"Duplicate Lists", {firstViewListId, firstViewListId});
+            },
+            "Repeated List references must fail.");
+        requireFailure(
+            [&] {
+
+                demo::createBoardView(customViewBoard, L"Other Board", {demoBoard.lists[0].id});
+            },
+            "A view must not reference another Board's Lists.");
+        requireFailure(
+            [&] {
+
+                demo::createBoardView(demoBoard, L"Week custom", {demoBoard.lists[0].id});
+            },
+            "Week Boards must not create non-week custom views.");
+        requireFailure(
+            [&] {
+
+                demo::viewListIndices(demoBoard, viewId);
+            },
+            "A custom view must not resolve on another Board.");
+
+        auto invalidViewStore = restoredViews; /* Regression fixture for invalid View Store; independent of the normal user workspace */
 
         invalidViewStore.boards[0].views[0].listIds.push_back(L"missing-list");
-        requireFailure([&] { demo::serializeWorkspaceStore(invalidViewStore); }, "Invalid persisted view references must fail explicitly.");
+        requireFailure(
+            [&] {
 
+                demo::serializeWorkspaceStore(invalidViewStore);
+            },
+            "Invalid persisted view references must fail explicitly.");
+
+        /* Regression fixture for legacy View Store; independent of the normal user workspace */
         auto legacyViewStore = JsonObject::Parse(to_hstring(demo::serializeWorkspaceStore(customViewStore)));
 
+        /* Current value from legacyViewStore.GetNamedArray(L"boards"); iteration preserves collection order */
         for (auto const& value : legacyViewStore.GetNamedArray(L"boards")) {
+
             value.GetObject().Remove(L"is_week_board");
             value.GetObject().Remove(L"views");
         }
 
+        /* Regression fixture for loaded Legacy Views; independent of the normal user workspace */
         auto loadedLegacyViews = demo::parseWorkspaceStore(to_string(legacyViewStore.Stringify()));
 
         require(!loadedLegacyViews.boards[0].isWeekBoard && loadedLegacyViews.boards[0].views.empty()
@@ -281,45 +352,58 @@ int wmain(int argc, wchar_t** argv)
                     && demoBoard.lists[11].cards.size() == 3,
                 "The demo must add Cards to all seven weekday Lists.");
 
-        auto migratedBoard = board;
+        auto migratedBoard = board; /* Regression fixture for migrated Board; independent of the normal user workspace */
 
         require(demo::ensureDemoWeekLists(migratedBoard) && migratedBoard.lists.size() == 8 && !demo::ensureDemoWeekLists(migratedBoard)
                     && migratedBoard.lists.size() == 8,
                 "Adding weekday sample Lists to an older Board must be additive and idempotent.");
 
-        auto customizedBoard  = board;
+        auto customizedBoard = board; /* Regression fixture for customized Board; independent of the normal user workspace */
+        /* Regression fixture for personal Monday; independent of the normal user workspace */
         auto personalMonday   = demo::createList(L"Monday");
-        auto personalMondayId = personalMonday.id;
+        auto personalMondayId = personalMonday.id; /* Regression fixture for personal Monday Id; independent of the normal user workspace */
 
         personalMonday.cards.push_back(demo::createCard(L"My Monday plan", L"Keep this content."));
         customizedBoard.lists.push_back(std::move(personalMonday));
         require(demo::ensureDemoWeekLists(customizedBoard), "Missing sample weekdays must be added alongside user Lists.");
 
-        auto preservedMonday = std::find_if(customizedBoard.lists.begin(), customizedBoard.lists.end(),
-                                            [](auto const& value) { return value.title == L"Monday"; });
+        /* Regression fixture for preserved Monday; independent of the normal user workspace */
+        auto preservedMonday = std::find_if(customizedBoard.lists.begin(), customizedBoard.lists.end(), [](auto const& value) {
+
+            return value.title == L"Monday";
+        });
+
         require(preservedMonday != customizedBoard.lists.end() && preservedMonday->id == personalMondayId
                     && preservedMonday->cards.size() == 1 && preservedMonday->cards[0].title == L"My Monday plan"
                     && preservedMonday->cards[0].description == L"Keep this content.",
                 "Weekday migration must preserve existing user Lists and Cards.");
 
         demo::Workspace sampleBoards{demoBoard.id, {demoBoard}};
-        auto sharedDayBoard        = demoBoard;
-        auto const sundayId        = sharedDayBoard.lists[11].id;
+        auto sharedDayBoard = demoBoard; /* Regression fixture for shared Day Board; independent of the normal user workspace */
+        /* Regression fixture for sunday Id; independent of the normal user workspace */
+        auto const sundayId = sharedDayBoard.lists[11].id;
+        /* Regression fixture for sunday First Card; independent of the normal user workspace */
         auto const sundayFirstCard = sharedDayBoard.lists[11].cards[0].id;
 
         require(demo::ensureCurrentDayList(sharedDayBoard, calendarDate(2026, 11, 15)) && sharedDayBoard.todayUsesWeekday
                     && sharedDayBoard.lists.size() == 11 && demo::currentDayTitle(calendarDate(2026, 11, 15)) == L"Sunday",
                 "Today must use the actual local weekday and migrate the old Today List.");
 
+        /* Regression fixture for day Index; independent of the normal user workspace */
         auto dayIndex = [&sharedDayBoard](std::wstring const& title) {
-            auto found = std::find_if(sharedDayBoard.lists.begin(), sharedDayBoard.lists.end(),
-                                      [&title](auto const& value) { return value.title == title; });
+
+            /* Regression fixture for found; independent of the normal user workspace */
+            auto found = std::find_if(sharedDayBoard.lists.begin(), sharedDayBoard.lists.end(), [&title](auto const& value) {
+
+                return value.title == title;
+            });
+
             require(found != sharedDayBoard.lists.end(), "The shared weekday List must exist.");
 
             return static_cast<std::size_t>(found - sharedDayBoard.lists.begin());
         };
 
-        auto sundayIndex = dayIndex(L"Sunday");
+        auto sundayIndex = dayIndex(L"Sunday"); /* Regression fixture for sunday Index; independent of the normal user workspace */
 
         require(sharedDayBoard.lists[sundayIndex].id == sundayId && sharedDayBoard.lists[sundayIndex].cards.size() == 4
                     && sharedDayBoard.lists[sundayIndex].cards.front().id == sundayFirstCard
@@ -329,8 +413,9 @@ int wmain(int argc, wchar_t** argv)
                 "Migration must append old Today Cards in order without copying or replacing "
                 "weekday identities and details.");
 
+        /* Regression fixture for added Day Card; independent of the normal user workspace */
         auto addedDayCard   = demo::createCard(L"Shared addition", L"Visible in both views.");
-        auto addedDayCardId = addedDayCard.id;
+        auto addedDayCardId = addedDayCard.id; /* Regression fixture for added Day Card Id; independent of the normal user workspace */
 
         sharedDayBoard.lists[sundayIndex].cards.push_back(std::move(addedDayCard));
         require(demo::moveCard(sharedDayBoard, sundayIndex, 4, sundayIndex, 0)
@@ -340,12 +425,24 @@ int wmain(int argc, wchar_t** argv)
                     && sharedDayBoard.lists[sundayIndex].cards.size() == 4
                     && sharedDayBoard.lists[sundayIndex].cards.front().id == sundayFirstCard,
                 "Deleting a shared Card must preserve the remaining Card order.");
-        requireFailure([&] { demo::deleteCard(sharedDayBoard, sundayId, addedDayCardId); }, "Deleting a missing Card must fail.");
-        requireFailure([&] { demo::deleteCard(sharedDayBoard, L"missing-list", card.id); }, "Deleting from a missing List must fail.");
+        requireFailure(
+            [&] {
+
+                demo::deleteCard(sharedDayBoard, sundayId, addedDayCardId);
+            },
+            "Deleting a missing Card must fail.");
+        requireFailure(
+            [&] {
+
+                demo::deleteCard(sharedDayBoard, L"missing-list", card.id);
+            },
+            "Deleting from a missing List must fail.");
 
         demo::Workspace sharedDayWorkspace{sharedDayBoard.id, {sharedDayBoard}};
+        /* Regression fixture for shared Day Json; independent of the normal user workspace */
         auto sharedDayJson = demo::serializeWorkspaceStore(sharedDayWorkspace);
-        auto sharedReload  = demo::parseWorkspaceStore(sharedDayJson);
+        /* Regression fixture for shared Reload; independent of the normal user workspace */
+        auto sharedReload = demo::parseWorkspaceStore(sharedDayJson);
 
         require(sharedReload.boards[0].todayUsesWeekday && !demo::ensureCurrentDayList(sharedReload.boards[0], calendarDate(2026, 11, 15))
                     && demo::serializeWorkspaceStore(sharedReload) == sharedDayJson,
@@ -355,6 +452,7 @@ int wmain(int argc, wchar_t** argv)
                     && sharedDayBoard.lists[dayIndex(L"Monday")].cards.size() == 3 && sharedDayBoard.lists[sundayIndex].cards.size() == 4,
                 "Day rollover must change the viewed weekday without carrying Sunday Cards to Monday.");
 
+        /* Regression fixture for empty Day Board; independent of the normal user workspace */
         auto emptyDayBoard = demo::createBoard(L"New shared Board");
 
         require(demo::ensureCurrentDayList(emptyDayBoard, calendarDate(2026, 11, 15)) && emptyDayBoard.lists.size() == 1
@@ -362,12 +460,13 @@ int wmain(int argc, wchar_t** argv)
                     && emptyDayBoard.lists.size() == 2 && emptyDayBoard.lists[1].title == L"Monday",
                 "Boards missing a current weekday must receive an empty shared List on each new day.");
 
-        auto todayBoard    = board;
+        auto todayBoard = board; /* Regression fixture for today Board; independent of the normal user workspace */
+        /* Regression fixture for existing Queue; independent of the normal user workspace */
         auto existingQueue = demo::createList(L"In the Queue");
 
         existingQueue.cards.push_back(demo::createCard(L"Keep this idea", L"My existing Notes."));
 
-        auto const queueId = existingQueue.id;
+        auto const queueId = existingQueue.id; /* Regression fixture for queue Id; independent of the normal user workspace */
 
         todayBoard.lists.push_back(std::move(existingQueue));
         require(demo::ensureTodayLists(todayBoard) && todayBoard.lists.size() == 4 && todayBoard.lists[0].cards[0].id == card.id
@@ -377,12 +476,15 @@ int wmain(int argc, wchar_t** argv)
                 "Today migration must add only missing empty Lists and preserve existing content.");
 
         demo::Workspace todayWorkspace{todayBoard.id, {todayBoard}};
+        /* Regression fixture for today Json; independent of the normal user workspace */
         auto const todayJson = demo::serializeWorkspaceStore(todayWorkspace);
-        auto restoredToday   = demo::parseWorkspaceStore(todayJson);
+        /* Regression fixture for restored Today; independent of the normal user workspace */
+        auto restoredToday = demo::parseWorkspaceStore(todayJson);
 
         require(!demo::ensureTodayLists(restoredToday.boards[0]) && demo::serializeWorkspaceStore(restoredToday) == todayJson,
                 "Today List identities and content must persist without duplication on reload.");
 
+        /* Regression fixture for new Today Board; independent of the normal user workspace */
         auto newTodayBoard = demo::createBoard(L"New Board");
 
         require(demo::ensureTodayLists(newTodayBoard) && newTodayBoard.lists.size() == 3 && newTodayBoard.lists[0].title == L"On the Table"
@@ -402,18 +504,24 @@ int wmain(int argc, wchar_t** argv)
                 "Sample Boards must be added without changing selection, preferences, "
                 "Activity, or existing content.");
 
+        /* Traversal index index; loop continues while index < sampleBoards.boards.size() */
         for (std::size_t index = 1; index < sampleBoards.boards.size(); ++index) {
-            auto const& sample = sampleBoards.boards[index];
+
+            auto const& sample = sampleBoards.boards[index]; /* Built-in Board or Card being inspected for safe additive seeding */
+
             require(sample.lists.size() == 4 && !sample.followsCurrentWeek,
                     "Each custom demo Board must have four Lists and a stable title.");
 
-            std::size_t cardCount = 0;
-            bool hasChecklist     = false;
+            std::size_t cardCount = 0;     /* Regression fixture for card Count; independent of the normal user workspace */
+            bool hasChecklist     = false; /* Regression fixture for has Checklist; independent of the normal user workspace */
 
-            for (auto const& sampleList : sample.lists) {
+            for (auto const& sampleList : sample.lists) { /* Current sampleList from sample.lists; iteration preserves collection order */
+
                 require(!sampleList.cards.empty(), "Every sample List must have Cards to explore.");
 
+                /* Current sampleCard from sampleList.cards; iteration preserves collection order */
                 for (auto const& sampleCard : sampleList.cards) {
+
                     ++cardCount;
                     require(!sampleCard.description.empty() && !sampleCard.labels.empty(),
                             "Sample Cards must include useful Notes and labels.");
@@ -424,70 +532,142 @@ int wmain(int argc, wchar_t** argv)
             require(cardCount == 8 && hasChecklist, "Each sample Board must offer eight Cards and checklist detail.");
         }
 
+        /* Regression fixture for rich Samples; independent of the normal user workspace */
         auto richSamples = demo::Workspace{demoBoard.id, {demoBoard}};
+
         demo::ensureDemoBoards(richSamples);
+        /* Regression fixture for customized; independent of the normal user workspace */
         auto& customized = richSamples.boards[1].lists[0].cards[0];
+
         customized.description = L"My edited project Notes must survive.";
-        auto customId = customized.id;
+        auto customId          = customized.id; /* Regression fixture for custom Id; independent of the normal user workspace */
+        /* Regression fixture for removed Id; independent of the normal user workspace */
         auto removedId = richSamples.boards[2].lists[0].cards[0].id;
+
         richSamples.boards[2].lists[0].cards.erase(richSamples.boards[2].lists[0].cards.begin());
-        auto blank = demo::createCard(L"My own new Card", L"");
-        auto blankId = blank.id;
+        /* Regression fixture for blank; independent of the normal user workspace */
+        auto blank   = demo::createCard(L"My own new Card", L"");
+        auto blankId = blank.id; /* Regression fixture for blank Id; independent of the normal user workspace */
+
         richSamples.boards[1].lists[0].cards.push_back(blank);
-        auto personalTemplate = demo::createList(L"My own template"); personalTemplate.cards.push_back(demo::createCard(L"A personal template Card", L"Keep my instructions."));
+        /* Regression fixture for personal Template; independent of the normal user workspace */
+        auto personalTemplate = demo::createList(L"My own template");
+
+        personalTemplate.cards.push_back(demo::createCard(L"A personal template Card", L"Keep my instructions."));
         richSamples.listTemplates.push_back(personalTemplate);
+        /* Regression fixture for before Selection; independent of the normal user workspace */
         auto beforeSelection = richSamples.selectedBoardId;
+
         require(demo::ensureRichSampleContent(richSamples, demoBoard) && richSamples.richSampleContentSeeded
                     && richSamples.selectedBoardId == beforeSelection && richSamples.listTemplates.size() == 4,
                 "Rich sample content must seed once without changing selection and must retain custom templates.");
-        bool protectedEdit = false, protectedBlank = false, foundRemoved = false, foundRich = false;
-        for (auto const& b : richSamples.boards) { for (auto const& l : b.lists) { for (auto const& c : l.cards) {
-            if (c.id == customId) { protectedEdit = c.description == L"My edited project Notes must survive." && c.attachments.empty(); }
-            if (c.id == blankId) { protectedBlank = c.description.empty() && c.checklists.empty() && c.members.empty() && c.attachments.empty(); }
-            foundRemoved = foundRemoved || c.id == removedId;
-            if (c.id == L"demo-next-1") {
-                foundRich = !c.coverAttachmentId.empty() && c.labels.size() >= 2 && !c.members.empty()
-                    && c.checklists.back().items.size() >= 5 && !c.comments.empty() && c.comments[0].timestamp.empty()
-                    && c.comments[0].author == L"Plenact example guide" && c.description.find(L"Outcome") != std::wstring::npos;
+        /* Regression fixture for protected Edit; independent of the normal user workspace */
+        bool protectedEdit = false, /* Whether a user-edited sample was preserved */
+            protectedBlank = false, /* Whether a deliberately blank sample was preserved */
+            foundRemoved   = false, /* Whether removed sample content was recognized */
+            foundRich      = false; /* Whether enriched sample content was found */
+
+        for (auto const& b : richSamples.boards) { /* Current b from richSamples.boards; iteration preserves collection order */
+
+            for (auto const& l : b.lists) { /* Current l from b.lists; iteration preserves collection order */
+
+                for (auto const& c : l.cards) { /* Current c from l.cards; iteration preserves collection order */
+
+                    if (c.id == customId) {
+
+                        protectedEdit = c.description == L"My edited project Notes must survive." && c.attachments.empty();
+                    }
+
+                    if (c.id == blankId) {
+
+                        protectedBlank = c.description.empty() && c.checklists.empty() && c.members.empty() && c.attachments.empty();
+                    }
+
+                    foundRemoved = foundRemoved || c.id == removedId;
+
+                    if (c.id == L"demo-next-1") {
+
+                        foundRich = !c.coverAttachmentId.empty() && c.labels.size() >= 2 && !c.members.empty()
+                                 && c.checklists.back().items.size() >= 5 && !c.comments.empty() && c.comments[0].timestamp.empty()
+                                 && c.comments[0].author == L"Plenact example guide"
+                                 && c.description.find(L"Outcome") != std::wstring::npos;
+                    }
+                }
             }
-        } } }
-        require(protectedEdit && protectedBlank && !foundRemoved && foundRich
-                    && richSamples.listTemplates[0].cards[0].description == L"Keep my instructions.",
-                "Only pristine built-in Cards may be enriched; edits, deleted Cards, blank new Cards, and custom templates must be preserved.");
+        }
+
+        require(
+            protectedEdit && protectedBlank && !foundRemoved && foundRich
+                && richSamples.listTemplates[0].cards[0].description == L"Keep my instructions.",
+            "Only pristine built-in Cards may be enriched; edits, deleted Cards, blank new Cards, and custom templates must be preserved.");
+        /* Regression fixture for rich Sample Round Trip; independent of the normal user workspace */
         auto richSampleRoundTrip = demo::parseWorkspaceStore(demo::serializeWorkspaceStore(richSamples));
+        /* Regression fixture for rich Sample Json; independent of the normal user workspace */
         auto richSampleJson = demo::serializeWorkspaceStore(richSampleRoundTrip);
+
         require(!demo::ensureRichSampleContent(richSampleRoundTrip, demoBoard)
                     && demo::serializeWorkspaceStore(richSampleRoundTrip) == richSampleJson,
                 "Relaunch must not duplicate sample checklists, comments, attachments, or templates.");
-        auto examples = demo::planningExamples();
+        auto examples = demo::planningExamples(); /* Independent built-in examples used for preview and fresh copies */
+
         require(examples.size() == 3, "The rich Library catalog must include all three example collections.");
+        /* Regression fixture for bundled Media; independent of the normal user workspace */
         auto bundledMedia = std::filesystem::path(argv[1]).parent_path() / L"SampleMedia";
+        /* Regression fixture for sample Media Root; independent of the normal user workspace */
         auto sampleMediaRoot = std::filesystem::temp_directory_path() / (L"plenact-sample-media-" + demo::createId());
+        /* Regression fixture for sample Media Store; independent of the normal user workspace */
         auto sampleMediaStore = sampleMediaRoot / L"workspace.json";
+
         require(demo::installSampleMedia(sampleMediaStore.wstring(), bundledMedia.wstring()), "All bundled media must install offline.");
-        for (auto const& collection : examples) {
+
+        for (auto const& collection : examples) { /* Current collection from examples; iteration preserves collection order */
+
+            /* Current example from collection.cards; iteration preserves collection order */
             for (auto const& example : collection.cards) {
+
                 require(!example.coverAttachmentId.empty() && !example.members.empty() && !example.labels.empty()
                             && !example.comments.empty() && example.checklists.back().items.size() >= 5,
                         "Every example Card must carry a cover, tags, members, discussion, and a detailed checklist.");
+
+                /* Current attachment from example.attachments; iteration preserves collection order */
                 for (auto const& attachment : example.attachments) {
+
                     require(std::filesystem::is_regular_file(sampleMediaRoot / L"attachments" / attachment.fileName),
                             "Every example attachment must have real bundled original bytes.");
                 }
             }
         }
+
+        /* Regression fixture for retained Asset; independent of the normal user workspace */
         auto retainedAsset = sampleMediaRoot / L"attachments" / L"plenact-sample-project-v1.md";
-        { std::ofstream customizedAsset(retainedAsset); customizedAsset << "Retain the existing local bytes."; }
+
+        {
+
+            /* Regression fixture for customized Asset; independent of the normal user workspace */
+            std::ofstream customizedAsset(retainedAsset);
+            customizedAsset << "Retain the existing local bytes.";
+        }
+
         require(demo::installSampleMedia(sampleMediaStore.wstring(), bundledMedia.wstring()), "Media installation must be repeatable.");
-        { std::ifstream retainedFile(retainedAsset); std::string value; std::getline(retainedFile, value);
-          require(value == "Retain the existing local bytes.", "Sample media installation must never overwrite existing files."); }
-        std::error_code sampleMediaCleanup;
+        {
+
+            std::ifstream retainedFile(retainedAsset); /* Regression fixture for retained File; independent of the normal user workspace */
+            std::string value;                         /* Current decoded value or display object being prepared for its caller */
+
+            std::getline(retainedFile, value);
+            require(value == "Retain the existing local bytes.", "Sample media installation must never overwrite existing files.");
+        }
+
+        std::error_code sampleMediaCleanup; /* Regression fixture for sample Media Cleanup; independent of the normal user workspace */
+        /* Regression fixture for resolved Sample Media Root; independent of the normal user workspace */
         const auto resolvedSampleMediaRoot = std::filesystem::weakly_canonical(sampleMediaRoot);
+
         require(resolvedSampleMediaRoot.parent_path() == std::filesystem::canonical(std::filesystem::temp_directory_path())
                     && resolvedSampleMediaRoot.filename().wstring().rfind(L"plenact-sample-media-", 0) == 0,
                 "Temporary sample cleanup must remain inside its generated test directory.");
         std::filesystem::remove_all(resolvedSampleMediaRoot, sampleMediaCleanup);
 
+        /* Regression fixture for seeded Json; independent of the normal user workspace */
         auto const seededJson = demo::serializeWorkspaceStore(sampleBoards);
 
         require(!demo::ensureDemoBoards(sampleBoards) && demo::serializeWorkspaceStore(sampleBoards) == seededJson,
@@ -496,12 +676,15 @@ int wmain(int argc, wchar_t** argv)
         sampleBoards.boards[1].lists[0].cards[0].description = L"My own project notes.";
         sampleBoards.boards[2].lists[0].cards.clear();
 
+        /* Regression fixture for customized Samples Json; independent of the normal user workspace */
         auto const customizedSamplesJson = demo::serializeWorkspaceStore(sampleBoards);
 
         require(!demo::ensureDemoBoards(sampleBoards) && demo::serializeWorkspaceStore(sampleBoards) == customizedSamplesJson,
                 "Renamed sample Boards and edited or removed sample content must stay unchanged.");
 
-        auto existingProjects    = demo::createBoard(L"Projects");
+        /* Regression fixture for existing Projects; independent of the normal user workspace */
+        auto existingProjects = demo::createBoard(L"Projects");
+        /* Regression fixture for existing Project List; independent of the normal user workspace */
         auto existingProjectList = demo::createList(L"My work");
 
         existingProjectList.cards.push_back(demo::createCard(L"My project", L"Keep my Notes."));
@@ -516,15 +699,18 @@ int wmain(int argc, wchar_t** argv)
                     && !demo::ensureDemoBoards(sameNameBoards),
                 "A user Board with a sample name must be preserved without creating a duplicate.");
 
+        /* Regression fixture for store Path; independent of the normal user workspace */
         auto storePath = std::filesystem::temp_directory_path() / (L"plenact-workspace-" + demo::createId() + L".json");
 
-        auto workspace = demo::loadOrCreateWorkspace(storePath.wstring(), demoBoard);
+        auto workspace = demo::loadOrCreateWorkspace(storePath.wstring(), demoBoard); /* Workspace snapshot owned by this operation */
 
         require(workspace.boards.size() == 1 && workspace.selectedBoardId == demoBoard.id && std::filesystem::exists(storePath),
                 "The first launch must seed and persist the local workspace.");
 
+        /* Regression fixture for personal Board; independent of the normal user workspace */
         auto personalBoard = demo::createBoard(L"Personal plans");
-        auto personalList  = demo::createList(L"Someday");
+        /* Regression fixture for personal List; independent of the normal user workspace */
+        auto personalList = demo::createList(L"Someday");
 
         personalList.cards.push_back(demo::createCard(L"Visit the coast", L"Find a quiet weekend."));
         personalBoard.lists.push_back(std::move(personalList));
@@ -540,6 +726,7 @@ int wmain(int argc, wchar_t** argv)
         workspace.activity.push_back({demo::createId(), L"2026-11-14 10:30:00", L"Created Board: Personal plans"});
         demo::saveWorkspaceStore(storePath.wstring(), workspace);
 
+        /* Regression fixture for restored; independent of the normal user workspace */
         auto restored = demo::loadWorkspaceStore(storePath.wstring());
 
         require(restored.boards.size() == 2 && restored.selectedBoardId == workspace.selectedBoardId
@@ -551,113 +738,186 @@ int wmain(int argc, wchar_t** argv)
 
         require(restored.profileDisplayName.empty(), "Legacy workspaces must start with a generic avatar.");
         require(restored.myDayHeightRatio == 0, "Legacy workspaces must fit My day content automatically.");
-        auto resizedDay = restored;
+        auto resizedDay = restored; /* Regression fixture for resized Day; independent of the normal user workspace */
+
         resizedDay.myDayHeightRatio = 0.6;
         require(demo::parseWorkspaceStore(demo::serializeWorkspaceStore(resizedDay)).myDayHeightRatio == 0.6,
                 "The preferred My day height must survive a workspace round trip.");
         resizedDay.myDayHeightRatio = 0.9;
-        requireFailure([&] { demo::serializeWorkspaceStore(resizedDay); }, "Panel heights above the limit must fail.");
+        requireFailure(
+            [&] {
+
+                demo::serializeWorkspaceStore(resizedDay);
+            },
+            "Panel heights above the limit must fail.");
         resizedDay.myDayHeightRatio = -0.2;
-        requireFailure([&] { demo::serializeWorkspaceStore(resizedDay); }, "Negative saved panel heights must fail.");
+        requireFailure(
+            [&] {
+
+                demo::serializeWorkspaceStore(resizedDay);
+            },
+            "Negative saved panel heights must fail.");
+        /* Regression fixture for profile Workspace; independent of the normal user workspace */
         auto profileWorkspace = restored;
+
         profileWorkspace.profileDisplayName = L"Sample Planner";
         profileWorkspace.weekStartsOnSunday = true;
         profileWorkspace.profilePhoto = L"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j6xkAAAAASUVORK5CYII=";
+        /* Regression fixture for profile Reload; independent of the normal user workspace */
         auto profileReload = demo::parseWorkspaceStore(demo::serializeWorkspaceStore(profileWorkspace));
+
         require(profileReload.profileDisplayName == L"Sample Planner" && profileReload.weekStartsOnSunday
                     && profileReload.profilePhoto == profileWorkspace.profilePhoto
                     && profileReload.boards[1].lists[0].cards[0].description == restored.boards[1].lists[0].cards[0].description,
                 "The local display name and planning preferences must survive reload with existing content intact.");
         profileReload.profileDisplayName.clear();
+        /* Regression fixture for cleared Profile; independent of the normal user workspace */
         auto clearedProfile = demo::parseWorkspaceStore(demo::serializeWorkspaceStore(profileReload));
+
         require(clearedProfile.profileDisplayName.empty() && clearedProfile.weekStartsOnSunday
                     && clearedProfile.boards.size() == restored.boards.size(),
                 "Clearing the avatar name must preserve preferences and Boards.");
         profileReload.profilePhoto.clear();
+        /* Regression fixture for initials Profile; independent of the normal user workspace */
         auto initialsProfile = demo::parseWorkspaceStore(demo::serializeWorkspaceStore(profileReload));
+
         require(initialsProfile.profilePhoto.empty() && initialsProfile.weekStartsOnSunday
                     && initialsProfile.boards.size() == restored.boards.size(),
                 "Clearing a profile photo must preserve planning preferences and Boards.");
-        auto invalidPhoto = profileWorkspace;
+        auto invalidPhoto = profileWorkspace; /* Regression fixture for invalid Photo; independent of the normal user workspace */
+
         invalidPhoto.profilePhoto = L"invalid photo bytes";
-        requireFailure([&] { demo::serializeWorkspaceStore(invalidPhoto); }, "Malformed profile photo storage must fail explicitly.");
+        requireFailure(
+            [&] {
+
+                demo::serializeWorkspaceStore(invalidPhoto);
+            },
+            "Malformed profile photo storage must fail explicitly.");
 
         profileWorkspace.profileDisplayName.assign(121, L'X');
-        requireFailure([&] { demo::serializeWorkspaceStore(profileWorkspace); }, "Oversized local profile names must fail explicitly.");
+        requireFailure(
+            [&] {
+
+                demo::serializeWorkspaceStore(profileWorkspace);
+            },
+            "Oversized local profile names must fail explicitly.");
 
         require(restored.dailyPlans.empty(), "Existing workspaces must load without inventing a daily plan.");
-        auto dailyWorkspace = restored;
+        auto dailyWorkspace = restored; /* Regression fixture for daily Workspace; independent of the normal user workspace */
+        /* Regression fixture for daily Board Id; independent of the normal user workspace */
         auto dailyBoardId = dailyWorkspace.boards[1].id;
+        /* Regression fixture for daily Card Id; independent of the normal user workspace */
         auto dailyCardId = dailyWorkspace.boards[1].lists[0].cards[0].id;
+
         dailyWorkspace.dailyPlans.push_back({L"2026-11-25", L"Prepare the demo", {{dailyBoardId, dailyCardId, L"Visit the coast"}}});
         dailyWorkspace.dailyPlans.push_back({L"2026-11-26", L"Reflect and adjust", {}});
         dailyWorkspace.boards[1].lists.push_back(demo::createList(L"Chosen next steps"));
         require(demo::moveCard(dailyWorkspace.boards[1], 0, 0, 1, 0), "Move a linked daily priority between Lists.");
+        /* Regression fixture for daily Reload; independent of the normal user workspace */
         auto dailyReload = demo::parseWorkspaceStore(demo::serializeWorkspaceStore(dailyWorkspace));
+
         require(dailyReload.dailyPlans.size() == 2 && dailyReload.dailyPlans[0].direction == L"Prepare the demo"
                     && dailyReload.dailyPlans[0].priorities[0].cardId == dailyReload.boards[1].lists[1].cards[0].id
                     && dailyReload.dailyPlans[1].date == L"2026-11-26",
                 "Saved directions must remain date-owned and priority references must survive List moves and reload.");
         demo::deleteCard(dailyReload.boards[1], dailyReload.boards[1].lists[1].id, dailyCardId);
+        /* Regression fixture for retained Plan; independent of the normal user workspace */
         auto retainedPlan = demo::parseWorkspaceStore(demo::serializeWorkspaceStore(dailyReload));
+
         require(retainedPlan.dailyPlans[0].priorities[0].title == L"Visit the coast",
                 "A missing priority must retain its historical title without preventing workspace saves.");
-        auto invalidPlan = dailyWorkspace;
+        auto invalidPlan = dailyWorkspace; /* Regression fixture for invalid Plan; independent of the normal user workspace */
+
         invalidPlan.dailyPlans.push_back(invalidPlan.dailyPlans[0]);
-        requireFailure([&] { demo::serializeWorkspaceStore(invalidPlan); }, "Duplicate daily plan dates must fail explicitly.");
-        invalidPlan = dailyWorkspace;
+        requireFailure(
+            [&] {
+
+                demo::serializeWorkspaceStore(invalidPlan);
+            },
+            "Duplicate daily plan dates must fail explicitly.");
+        invalidPlan                    = dailyWorkspace;
         invalidPlan.dailyPlans[0].date = L"2026-02-30";
-        requireFailure([&] { demo::serializeWorkspaceStore(invalidPlan); }, "Impossible daily plan dates must fail explicitly.");
+        requireFailure(
+            [&] {
+
+                demo::serializeWorkspaceStore(invalidPlan);
+            },
+            "Impossible daily plan dates must fail explicitly.");
         invalidPlan = dailyWorkspace;
         invalidPlan.dailyPlans[0].priorities.push_back(invalidPlan.dailyPlans[0].priorities[0]);
-        requireFailure([&] { demo::serializeWorkspaceStore(invalidPlan); }, "Duplicate priority references must fail explicitly.");
+        requireFailure(
+            [&] {
+
+                demo::serializeWorkspaceStore(invalidPlan);
+            },
+            "Duplicate priority references must fail explicitly.");
 
         require(restored.listTemplates.empty(), "Legacy workspaces must start with an empty template library.");
+        /* Regression fixture for template Workspace; independent of the normal user workspace */
         auto templateWorkspace = restored;
+        /* Regression fixture for original List; independent of the normal user workspace */
         auto const& originalList = templateWorkspace.boards[0].lists[0];
-        auto sourceList = originalList;
+        auto sourceList          = originalList; /* Identity of the List containing the Card before the transfer */
+        /* Regression fixture for source Card; independent of the normal user workspace */
         auto& sourceCard = sourceList.cards[0];
-        sourceCard.start = L"2026-11-16";
-        sourceCard.due = L"2026-11-17";
-        sourceCard.bookmarked = true;
-        sourceCard.lastViewed = L"2026-11-16 09:30:00";
+
+        sourceCard.start                            = L"2026-11-16";
+        sourceCard.due                              = L"2026-11-17";
+        sourceCard.bookmarked                       = true;
+        sourceCard.lastViewed                       = L"2026-11-16 09:30:00";
         sourceCard.checklists[0].items[0].completed = true;
         templateWorkspace.listTemplates.push_back(demo::copyListForPlanning(sourceList, L"Reusable plan"));
+        /* Regression fixture for template Reload; independent of the normal user workspace */
         auto templateReload = demo::parseWorkspaceStore(demo::serializeWorkspaceStore(templateWorkspace));
+        /* Regression fixture for stored Template; independent of the normal user workspace */
         auto const& storedTemplate = templateReload.listTemplates.at(0);
+        /* Regression fixture for applied; independent of the normal user workspace */
         auto applied = demo::copyListForPlanning(storedTemplate, L"New plan");
+
         require(storedTemplate.title == L"Reusable plan" && storedTemplate.id != originalList.id && applied.id != storedTemplate.id
                     && storedTemplate.cards[0].id != sourceCard.id && applied.cards[0].id != storedTemplate.cards[0].id,
                 "Saving and applying a template must allocate independent List and Card identities.");
         require(applied.cards[0].description == sourceCard.description && applied.cards[0].labels == sourceCard.labels
                     && applied.cards[0].start.empty() && applied.cards[0].due.empty() && applied.cards[0].lastViewed.empty()
-                    && !applied.cards[0].bookmarked && !applied.cards[0].checklists[0].items[0].completed
-                    && sourceCard.bookmarked && sourceCard.checklists[0].items[0].completed,
+                    && !applied.cards[0].bookmarked && !applied.cards[0].checklists[0].items[0].completed && sourceCard.bookmarked
+                    && sourceCard.checklists[0].items[0].completed,
                 "Template copies keep planning content, reset dates and progress, and leave the source intact.");
 
+        /* Regression fixture for rich Workspace; independent of the normal user workspace */
         auto richWorkspace = restored;
+        /* Regression fixture for rich; independent of the normal user workspace */
         auto rich = demo::createCard(L"Rich Card", L"Reusable Notes");
+        /* Regression fixture for linked; independent of the normal user workspace */
         auto linked = demo::createCard(L"Linked activity", L"");
-        rich.completed = true;
-        rich.members = {L"Manual planner"};
-        rich.labels = {L"Creative", L"Personal"};
-        rich.start = L"2026-11-27"; rich.due = L"2026-11-28";
-        rich.comments = {{demo::createId(), L"A real comment", L"Local user", L"2026-11-27 09:00:00"}};
-        rich.history = {{demo::createId(), L"Updated Notes", L"Local user", L"2026-11-27 08:00:00"}};
-        rich.attachments = {{demo::createId(), L"Cover.png", L"asset.png", true}};
-        rich.coverAttachmentId = rich.attachments[0].id;
-        rich.checklists = {{L"Prepare", {{L"Review activity", L"Linked card", true, demo::createId(), linked.id, L""},
-                                       {L"Read reference", L"Web link", false, demo::createId(), L"", L"https://example.com"}}, demo::createId()}};
+
+        rich.completed                         = true;
+        rich.members                           = {L"Manual planner"};
+        rich.labels                            = {L"Creative", L"Personal"};
+        rich.start                             = L"2026-11-27";
+        rich.due                               = L"2026-11-28";
+        rich.comments                          = {{demo::createId(), L"A real comment", L"Local user", L"2026-11-27 09:00:00"}};
+        rich.history                           = {{demo::createId(), L"Updated Notes", L"Local user", L"2026-11-27 08:00:00"}};
+        rich.attachments                       = {{demo::createId(), L"Cover.png", L"asset.png", true}};
+        rich.coverAttachmentId                 = rich.attachments[0].id;
+        rich.checklists                        = {{L"Prepare",
+                                                   {{L"Review activity", L"Linked card", true, demo::createId(), linked.id, L""},
+                                                    {L"Read reference", L"Web link", false, demo::createId(), L"", L"https://example.com"}},
+                                                   demo::createId()}};
         richWorkspace.boards[0].lists[0].cards = {rich, linked};
+        /* Regression fixture for rich Reload; independent of the normal user workspace */
         auto richReload = demo::parseWorkspaceStore(demo::serializeWorkspaceStore(richWorkspace));
+        /* Content snapshot preserved before removing it from the active collection */
         auto const& retained = richReload.boards[0].lists[0].cards[0];
+
         require(retained.completed && retained.members == rich.members && retained.comments[0].id == rich.comments[0].id
                     && retained.comments[0].text == rich.comments[0].text && retained.history[0].timestamp == rich.history[0].timestamp
                     && retained.attachments[0].fileName == L"asset.png" && retained.coverAttachmentId == rich.coverAttachmentId
                     && retained.checklists[0].items[0].targetCardId == linked.id
                     && retained.checklists[0].items[1].url == L"https://example.com",
                 "Rich Card metadata, comments, history, cover, and action links must survive reload.");
+        /* Regression fixture for rich Copy; independent of the normal user workspace */
         auto richCopy = demo::copyListForPlanning(richReload.boards[0].lists[0], L"Fresh rich plan");
+
         require(!richCopy.cards[0].completed && richCopy.cards[0].comments.empty() && richCopy.cards[0].history.empty()
                     && richCopy.cards[0].start.empty() && richCopy.cards[0].members == rich.members
                     && richCopy.cards[0].attachments[0].id != rich.attachments[0].id
@@ -667,56 +927,88 @@ int wmain(int argc, wchar_t** argv)
                     && richCopy.cards[0].checklists[0].items[0].targetCardId == richCopy.cards[1].id
                     && !richCopy.cards[0].checklists[0].items[0].completed,
                 "Rich template copies reset execution and discussion while remapping owned identities and internal Card links.");
+        /* Regression fixture for archived List; independent of the normal user workspace */
         auto& archivedList = richWorkspace.boards[0].lists[0];
-        archivedList.archivedCards.push_back(archivedList.cards.front()); archivedList.cards.erase(archivedList.cards.begin());
+
+        archivedList.archivedCards.push_back(archivedList.cards.front());
+        archivedList.cards.erase(archivedList.cards.begin());
+        /* Regression fixture for archived Reload; independent of the normal user workspace */
         auto archivedReload = demo::parseWorkspaceStore(demo::serializeWorkspaceStore(richWorkspace));
+
         require(archivedReload.boards[0].lists[0].archivedCards[0].comments[0].text == L"A real comment"
                     && archivedReload.boards[0].lists[0].archivedCards[0].id == rich.id
                     && archivedReload.boards[0].lists[0].cards.size() == 1,
                 "Archive must retain full Card content separately from active Cards.");
         require(demo::serializeCardExport(rich).find("Plenact.Windows.LocalCard.v1") != std::string::npos,
                 "Local Card export must identify its actual format.");
+        /* Regression fixture for invalid Rich; independent of the normal user workspace */
         auto invalidRich = richReload;
-        invalidRich.boards[0].lists[0].cards[0].attachments[0].fileName = L"../outside.png";
-        requireFailure([&] { demo::serializeWorkspaceStore(invalidRich); }, "Unsafe attachment references must fail.");
-        invalidRich = richReload; invalidRich.boards[0].lists[0].cards[0].coverAttachmentId = L"missing";
-        requireFailure([&] { demo::serializeWorkspaceStore(invalidRich); }, "Missing cover references must fail.");
 
-        auto activityWorkspace = restored;
+        invalidRich.boards[0].lists[0].cards[0].attachments[0].fileName = L"../outside.png";
+        requireFailure(
+            [&] {
+
+                demo::serializeWorkspaceStore(invalidRich);
+            },
+            "Unsafe attachment references must fail.");
+        invalidRich                                               = richReload;
+        invalidRich.boards[0].lists[0].cards[0].coverAttachmentId = L"missing";
+        requireFailure(
+            [&] {
+
+                demo::serializeWorkspaceStore(invalidRich);
+            },
+            "Missing cover references must fail.");
+
+        auto activityWorkspace = restored; /* Regression fixture for activity Workspace; independent of the normal user workspace */
+        /* Regression fixture for visited Card; independent of the normal user workspace */
         auto& visitedCard = activityWorkspace.boards[1].lists[0].cards[0];
+
         require(!visitedCard.bookmarked && visitedCard.lastViewed.empty(),
                 "Existing Cards without Activity fields must load with empty defaults.");
         visitedCard.bookmarked = true;
         visitedCard.lastViewed = L"2026-11-16 09:30:00";
+        /* Regression fixture for activity Board; independent of the normal user workspace */
         auto& activityBoard = activityWorkspace.boards[1];
+
         activityBoard.lists.push_back(demo::createList(L"Revisit"));
         require(demo::moveCard(activityBoard, 0, 0, 1, 0), "Move the bookmarked Card to another List.");
+        /* Regression fixture for activity Reload; independent of the normal user workspace */
         auto activityReload = demo::parseWorkspaceStore(demo::serializeWorkspaceStore(activityWorkspace));
+        /* Regression fixture for moved Visit; independent of the normal user workspace */
         auto const& movedVisit = activityReload.boards[1].lists[1].cards[0];
+
         require(movedVisit.bookmarked && movedVisit.lastViewed == L"2026-11-16 09:30:00",
                 "A Card must keep its bookmark and last visit when moved and reloaded.");
         activityReload.boards[1].lists[1].cards[0].bookmarked = false;
+        /* Regression fixture for unbookmarked; independent of the normal user workspace */
         auto unbookmarked = demo::parseWorkspaceStore(demo::serializeWorkspaceStore(activityReload));
+
         require(!unbookmarked.boards[1].lists[1].cards[0].bookmarked
                     && unbookmarked.boards[1].lists[1].cards[0].lastViewed == movedVisit.lastViewed,
                 "Removing a bookmark must preserve the Card's visit history.");
 
+        /* Regression fixture for round Trip; independent of the normal user workspace */
         auto roundTrip = demo::parseWorkspaceStore(demo::serializeWorkspaceStore(restored));
 
         require(roundTrip.boards[0].lists[0].cards[0].checklists[0].items.size() == board.lists[0].cards[0].checklists[0].items.size()
                     && roundTrip.boards[1].lists[0].cards[0].title == L"Visit the coast",
                 "Saved workspace round trips must preserve sample and user-created content.");
 
+        /* Regression fixture for legacy Store; independent of the normal user workspace */
         auto legacyStore = JsonObject::Parse(to_hstring(demo::serializeWorkspaceStore(restored)));
 
         legacyStore.Remove(L"activity");
         legacyStore.Remove(L"week_starts_on_sunday");
         legacyStore.Remove(L"demo_boards_seeded");
 
+        /* Current boardValue from legacyStore.GetNamedArray(L"boards"); iteration preserves collection order */
         for (auto const& boardValue : legacyStore.GetNamedArray(L"boards")) {
+
             boardValue.GetObject().Remove(L"follows_current_week");
         }
 
+        /* Regression fixture for migrated Store; independent of the normal user workspace */
         auto migratedStore = demo::parseWorkspaceStore(to_string(legacyStore.Stringify()));
 
         require(migratedStore.activity.empty() && migratedStore.boards.size() == 2 && !migratedStore.weekStartsOnSunday
@@ -730,12 +1022,14 @@ int wmain(int argc, wchar_t** argv)
         roundTrip.boards[0].title              = L"My renamed board";
         roundTrip.boards[0].followsCurrentWeek = false;
 
+        /* Regression fixture for renamed Store; independent of the normal user workspace */
         auto renamedStore = demo::parseWorkspaceStore(demo::serializeWorkspaceStore(roundTrip));
 
         require(!demo::updateWeekBoardTitles(renamedStore, calendarDate(2026, 11, 23))
                     && renamedStore.boards[0].title == L"My renamed board",
                 "A manual rename must opt out persistently without being overwritten later.");
 
+        /* Regression fixture for scheduled; independent of the normal user workspace */
         auto scheduled = demo::createCard(L"Scheduled", L"");
 
         scheduled.start = L"2026-11-12T09:00:00.000";
@@ -744,10 +1038,15 @@ int wmain(int argc, wchar_t** argv)
                     && demo::cardScheduledBetween(scheduled, L"2026-11-09", L"2026-11-15")
                     && !demo::cardScheduledBetween(scheduled, L"2026-11-17", L"2026-11-23"),
                 "Today and Week views must include Cards whose date ranges overlap the view.");
-        requireFailure([&] { demo::cardScheduledBetween(scheduled, L"2026-11-16", L"2026-11-14"); },
-                       "An inverted schedule date range should fail.");
+        requireFailure(
+            [&] {
+
+                demo::cardScheduledBetween(scheduled, L"2026-11-16", L"2026-11-14");
+            },
+            "An inverted schedule date range should fail.");
         demo::saveWorkspaceStore(storePath.wstring(), sampleBoards);
 
+        /* Regression fixture for reloaded Samples; independent of the normal user workspace */
         auto reloadedSamples = demo::loadOrCreateWorkspace(storePath.wstring(), demoBoard);
 
         require(!demo::ensureDemoBoards(reloadedSamples) && demo::serializeWorkspaceStore(reloadedSamples) == customizedSamplesJson
@@ -755,17 +1054,20 @@ int wmain(int argc, wchar_t** argv)
                 "Sample identities, edits, and checklist progress must survive relaunch "
                 "without being reseeded.");
 
+        /* Regression fixture for legacy Samples; independent of the normal user workspace */
         auto legacySamples = JsonObject::Parse(to_hstring(customizedSamplesJson));
 
         legacySamples.Remove(L"demo_boards_seeded");
 
+        /* Regression fixture for upgraded Samples; independent of the normal user workspace */
         auto upgradedSamples = demo::parseWorkspaceStore(to_string(legacySamples.Stringify()));
 
         require(demo::ensureDemoBoards(upgradedSamples) && upgradedSamples.demoBoardsSeeded
                     && demo::serializeWorkspaceStore(upgradedSamples) == customizedSamplesJson,
                 "Older stores must mark existing sample Boards as seeded without replacing edits.");
 
-        auto deletedBoards    = reloadedSamples;
+        auto deletedBoards = reloadedSamples; /* Regression fixture for deleted Boards; independent of the normal user workspace */
+        /* Regression fixture for projects Id; independent of the normal user workspace */
         auto const projectsId = deletedBoards.boards[1].id;
 
         require(demo::deleteBoard(deletedBoards, projectsId) == L"My Projects" && deletedBoards.boards.size() == 2
@@ -775,21 +1077,33 @@ int wmain(int argc, wchar_t** argv)
                 "Deleting an unselected Board must remove its content and preserve other "
                 "Boards, selection, Activity, and preferences.");
 
+        /* Regression fixture for before Invalid Delete; independent of the normal user workspace */
         auto const beforeInvalidDelete = demo::serializeWorkspaceStore(deletedBoards);
 
-        requireFailure([&] { demo::deleteBoard(deletedBoards, L"missing-board"); }, "Deleting a missing Board must fail explicitly.");
+        requireFailure(
+            [&] {
+
+                demo::deleteBoard(deletedBoards, L"missing-board");
+            },
+            "Deleting a missing Board must fail explicitly.");
         require(demo::serializeWorkspaceStore(deletedBoards) == beforeInvalidDelete, "An invalid deletion must not modify the workspace.");
         require(demo::deleteBoard(deletedBoards, deletedBoards.selectedBoardId) == demoBoard.title && deletedBoards.boards.size() == 1
                     && deletedBoards.selectedBoardId == deletedBoards.boards[0].id && deletedBoards.boards[0].title == L"Study",
                 "Deleting the selected first Board must select the first surviving Board.");
 
+        /* Regression fixture for last Board Json; independent of the normal user workspace */
         auto const lastBoardJson = demo::serializeWorkspaceStore(deletedBoards);
 
-        requireFailure([&] { demo::deleteBoard(deletedBoards, deletedBoards.selectedBoardId); },
-                       "The last remaining Board must not be deletable.");
+        requireFailure(
+            [&] {
+
+                demo::deleteBoard(deletedBoards, deletedBoards.selectedBoardId);
+            },
+            "The last remaining Board must not be deletable.");
         require(demo::serializeWorkspaceStore(deletedBoards) == lastBoardJson,
                 "Attempting to delete the last Board must preserve all saved content.");
 
+        /* Regression fixture for selected Later Board; independent of the normal user workspace */
         auto selectedLaterBoard = reloadedSamples;
 
         selectedLaterBoard.selectedBoardId = selectedLaterBoard.boards.back().id;
@@ -798,20 +1112,21 @@ int wmain(int argc, wchar_t** argv)
                 "Deleting a selected later Board must also select the first surviving Board.");
         demo::saveWorkspaceStore(storePath.wstring(), deletedBoards);
 
+        /* Regression fixture for relaunched After Delete; independent of the normal user workspace */
         auto relaunchedAfterDelete = demo::loadOrCreateWorkspace(storePath.wstring(), demoBoard);
 
         require(!demo::ensureDemoBoards(relaunchedAfterDelete) && demo::serializeWorkspaceStore(relaunchedAfterDelete) == lastBoardJson,
                 "Deleted custom and weekly demo Boards must remain deleted after relaunch.");
 
-        std::error_code cleanupError;
+        std::error_code cleanupError; /* Regression fixture for cleanup Error; independent of the normal user workspace */
 
         std::filesystem::remove(storePath, cleanupError);
         require(!cleanupError, "The workspace persistence test file must be removable.");
 
-        auto moved    = demoBoard;
-        auto firstId  = moved.lists[1].cards[0].id;
-        auto secondId = moved.lists[1].cards[1].id;
-        auto thirdId  = moved.lists[1].cards[2].id;
+        auto moved    = demoBoard;                  /* Regression fixture for moved; independent of the normal user workspace */
+        auto firstId  = moved.lists[1].cards[0].id; /* Regression fixture for first Id; independent of the normal user workspace */
+        auto secondId = moved.lists[1].cards[1].id; /* Regression fixture for second Id; independent of the normal user workspace */
+        auto thirdId  = moved.lists[1].cards[2].id; /* Regression fixture for third Id; independent of the normal user workspace */
 
         require(demo::moveCard(moved, 1, 0, 1, 3) && moved.lists[1].cards[0].id == secondId && moved.lists[1].cards[2].id == firstId,
                 "Moving forward within a List must preserve order.");
@@ -820,6 +1135,7 @@ int wmain(int argc, wchar_t** argv)
         require(!demo::moveCard(moved, 1, 0, 1, 0) && !demo::moveCard(moved, 1, 0, 1, 1),
                 "Dropping a Card at its current position must be a no-op.");
 
+        /* Regression fixture for details; independent of the normal user workspace */
         auto details = moved.lists[1].cards[0].checklists[0].items.size();
 
         require(demo::moveCard(moved, 1, 0, 0, 0) && moved.lists[0].cards[0].id == firstId
@@ -829,14 +1145,30 @@ int wmain(int argc, wchar_t** argv)
                 "Moving to the end of another List must append.");
         require(demo::moveCard(moved, 0, 0, 1, 0) && moved.lists[0].cards.empty(), "Moving the last Card must leave an empty List.");
         require(demo::moveCard(moved, 1, 0, 0, 0) && moved.lists[0].cards[0].id == firstId, "Moving into an empty List must work.");
-        requireFailure([&] { demo::moveCard(moved, moved.lists.size(), 0, 0, 0); }, "Invalid source List must fail.");
-        requireFailure([&] { demo::moveCard(moved, 0, 1, 1, 0); }, "Invalid source Card must fail.");
-        requireFailure([&] { demo::moveCard(moved, 0, 0, 1, moved.lists[1].cards.size() + 1); }, "Invalid insertion position must fail.");
+        requireFailure(
+            [&] {
+
+                demo::moveCard(moved, moved.lists.size(), 0, 0, 0);
+            },
+            "Invalid source List must fail.");
+        requireFailure(
+            [&] {
+
+                demo::moveCard(moved, 0, 1, 1, 0);
+            },
+            "Invalid source Card must fail.");
+        requireFailure(
+            [&] {
+
+                demo::moveCard(moved, 0, 0, 1, moved.lists[1].cards.size() + 1);
+            },
+            "Invalid insertion position must fail.");
         require(moved.lists[0].cards[0].id == firstId, "Invalid moves must not change the Board.");
 
-        auto listMoves   = demoBoard;
-        auto todayId     = listMoves.lists[0].id;
-        auto nextId      = listMoves.lists[1].id;
+        auto listMoves = demoBoard;             /* Regression fixture for list Moves; independent of the normal user workspace */
+        auto todayId   = listMoves.lists[0].id; /* Regression fixture for today Id; independent of the normal user workspace */
+        auto nextId    = listMoves.lists[1].id; /* Regression fixture for next Id; independent of the normal user workspace */
+        /* Regression fixture for today Card Id; independent of the normal user workspace */
         auto todayCardId = listMoves.lists[0].cards[0].id;
 
         require(demo::moveList(listMoves, 0, listMoves.lists.size()) && listMoves.lists[0].id == nextId
@@ -847,32 +1179,77 @@ int wmain(int argc, wchar_t** argv)
                 "Moving a List to the beginning must preserve order.");
         require(!demo::moveList(listMoves, 0, 0) && !demo::moveList(listMoves, 0, 1),
                 "Dropping a List at its current position must be a no-op.");
-        requireFailure([&] { demo::moveList(listMoves, listMoves.lists.size(), 0); }, "Invalid source List must fail.");
-        requireFailure([&] { demo::moveList(listMoves, 0, listMoves.lists.size() + 1); }, "Invalid List insertion position must fail.");
+        requireFailure(
+            [&] {
+
+                demo::moveList(listMoves, listMoves.lists.size(), 0);
+            },
+            "Invalid source List must fail.");
+        requireFailure(
+            [&] {
+
+                demo::moveList(listMoves, 0, listMoves.lists.size() + 1);
+            },
+            "Invalid List insertion position must fail.");
         require(listMoves.lists[0].id == todayId && listMoves.lists[1].id == nextId, "Invalid List moves must not change the Board.");
 
-        requireFailure([] { demo::loadWorkspace(L"missing-demo-workspace.json"); }, "Missing file should fail.");
-        requireFailure([] { demo::parseWorkspace("{invalid"); }, "Malformed JSON should fail.");
-        requireFailure([] { demo::parseWorkspaceStore("{invalid"); }, "Malformed local workspace JSON should fail.");
+        requireFailure(
+            [] {
 
-        auto root         = JsonObject::Parse(to_hstring(json));
-        auto content      = root.GetNamedObject(L"planning").GetNamedObject(L"content");
+                demo::loadWorkspace(L"missing-demo-workspace.json");
+            },
+            "Missing file should fail.");
+        requireFailure(
+            [] {
+
+                demo::parseWorkspace("{invalid");
+            },
+            "Malformed JSON should fail.");
+        requireFailure(
+            [] {
+
+                demo::parseWorkspaceStore("{invalid");
+            },
+            "Malformed local workspace JSON should fail.");
+
+        auto root = JsonObject::Parse(to_hstring(json)); /* Root document or filesystem location for the current operation */
+        /* Child controls owned by the current editor or preview */
+        auto content = root.GetNamedObject(L"planning").GetNamedObject(L"content");
+        /* Regression fixture for board Payload; independent of the normal user workspace */
         auto boardPayload = content.GetNamedArray(L"collections").GetObjectAt(0).GetNamedObject(L"payload");
-        auto listIds      = boardPayload.GetNamedArray(L"list_ids");
+        /* Stable List identities used by the current view or decode operation */
+        auto listIds = boardPayload.GetNamedArray(L"list_ids");
 
         listIds.Append(JsonValue::CreateStringValue(L"missing-id"));
-        requireFailure([&] { demo::parseWorkspace(to_string(root.Stringify())); }, "Missing List reference should fail.");
+        requireFailure(
+            [&] {
+
+                demo::parseWorkspace(to_string(root.Stringify()));
+            },
+            "Missing List reference should fail.");
         listIds.RemoveAtEnd();
         listIds.Append(listIds.GetAt(0));
-        requireFailure([&] { demo::parseWorkspace(to_string(root.Stringify())); }, "Duplicate List reference should fail.");
+        requireFailure(
+            [&] {
+
+                demo::parseWorkspace(to_string(root.Stringify()));
+            },
+            "Duplicate List reference should fail.");
         listIds.RemoveAtEnd();
 
+        /* Regression fixture for list Payload; independent of the normal user workspace */
         auto listPayload = content.GetNamedArray(L"lists").GetObjectAt(0).GetNamedObject(L"payload");
 
         listPayload.SetNamedValue(L"collection_id", JsonValue::CreateStringValue(L"wrong-parent"));
-        requireFailure([&] { demo::parseWorkspace(to_string(root.Stringify())); }, "Incorrect List parent should fail.");
+        requireFailure(
+            [&] {
+
+                demo::parseWorkspace(to_string(root.Stringify()));
+            },
+            "Incorrect List parent should fail.");
         listPayload.SetNamedValue(L"collection_id", JsonValue::CreateStringValue(L"20000000-0000-4000-8000-000000000002"));
 
+        /* Regression fixture for cloned List; independent of the normal user workspace */
         auto clonedList = JsonObject::Parse(content.GetNamedArray(L"lists").GetObjectAt(0).Stringify());
 
         clonedList.SetNamedValue(L"id", JsonValue::CreateStringValue(L"second-list"));
@@ -881,20 +1258,30 @@ int wmain(int argc, wchar_t** argv)
         content.GetNamedArray(L"lists").Append(clonedList);
         listIds.InsertAt(0, JsonValue::CreateStringValue(L"second-list"));
 
+        /* Regression fixture for reordered; independent of the normal user workspace */
         auto reordered = demo::parseWorkspace(to_string(root.Stringify()));
 
         require(reordered.lists.size() == 2 && reordered.lists[0].title == L"Second" && reordered.lists[1].title == L"Today",
                 "List order must follow Board references.");
 
+        /* Editor or retained value for the activity due date */
         auto due = content.GetNamedArray(L"cards").GetObjectAt(0).GetNamedObject(L"payload").GetNamedObject(L"due");
+
         due.SetNamedValue(L"date", JsonValue::CreateStringValue(L"2026-02-30"));
-        requireFailure([&] { demo::parseWorkspace(to_string(root.Stringify())); }, "Invalid date should fail.");
+        requireFailure(
+            [&] {
+
+                demo::parseWorkspace(to_string(root.Stringify()));
+            },
+            "Invalid date should fail.");
         std::cout << "DemoWorkspace tests passed.\n";
 
         return 0;
     } catch (hresult_error const& error) {
+
         std::cerr << "WinRT error: " << to_string(error.message()) << '\n';
     } catch (std::exception const& error) {
+
         std::cerr << error.what() << '\n';
     }
 

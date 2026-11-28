@@ -37,7 +37,7 @@ AlignConsecutiveAssignments: Consecutive
 AlignOperands: AlignAfterOperator
 BreakBeforeBinaryOperators: NonAssignment
 AllowShortFunctionsOnASingleLine: None
-AllowShortLambdasOnASingleLine: All
+AllowShortLambdasOnASingleLine: None
 AllowShortIfStatementsOnASingleLine: Never
 AllowShortLoopsOnASingleLine: false
 
@@ -51,4 +51,4 @@ SortUsingDeclarations: Never
 ReflowComments: false
 
 MaxEmptyLinesToKeep: 2
-SeparateDefinitionBlocks: Leave
+SeparateDefinitionBlocks: Always

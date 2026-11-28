@@ -29,10 +29,18 @@
 //************************************************************************************************//
 //                                       CLASS DECLARATIONS                                       //
 //************************************************************************************************//
+
 namespace winrt::Plenact::implementation
 {
+
+    /********************************************************************************************/
+    /** @struct        MainWindow
+     *  @brief      Owns desktop navigation, editors, rendering, and the local workspace
+     */
+    /********************************************************************************************/
     struct MainWindow : MainWindowT<MainWindow>
     {
+
         //Event Handlers
         void Root_Loaded(winrt::Windows::Foundation::IInspectable const&, winrt::Microsoft::UI::Xaml::RoutedEventArgs const&);
 
@@ -57,9 +65,11 @@ namespace winrt::Plenact::implementation
 
         void LibrarySection_Click(winrt::Windows::Foundation::IInspectable const&, winrt::Microsoft::UI::Xaml::RoutedEventArgs const&);
 
-        void LibrarySearch_Changed(winrt::Windows::Foundation::IInspectable const&, winrt::Microsoft::UI::Xaml::Controls::TextChangedEventArgs const&);
+        void LibrarySearch_Changed(winrt::Windows::Foundation::IInspectable const&,
+                                   winrt::Microsoft::UI::Xaml::Controls::TextChangedEventArgs const&);
 
-        void LibraryKind_Changed(winrt::Windows::Foundation::IInspectable const&, winrt::Microsoft::UI::Xaml::Controls::SelectionChangedEventArgs const&);
+        void LibraryKind_Changed(winrt::Windows::Foundation::IInspectable const&,
+                                 winrt::Microsoft::UI::Xaml::Controls::SelectionChangedEventArgs const&);
 
         void WeekStartsMonday_Click(winrt::Windows::Foundation::IInspectable const&, winrt::Microsoft::UI::Xaml::RoutedEventArgs const&);
 
@@ -72,7 +82,7 @@ namespace winrt::Plenact::implementation
         void Today_Click(winrt::Windows::Foundation::IInspectable const&, winrt::Microsoft::UI::Xaml::RoutedEventArgs const&);
 
         void DesktopNavigation_ItemInvoked(winrt::Microsoft::UI::Xaml::Controls::NavigationView const&,
-            winrt::Microsoft::UI::Xaml::Controls::NavigationViewItemInvokedEventArgs const&);
+                                           winrt::Microsoft::UI::Xaml::Controls::NavigationViewItemInvokedEventArgs const&);
 
         void Week_Click(winrt::Windows::Foundation::IInspectable const&, winrt::Microsoft::UI::Xaml::RoutedEventArgs const&);
 
@@ -83,9 +93,17 @@ namespace winrt::Plenact::implementation
         void AddView_Click(winrt::Windows::Foundation::IInspectable const&, winrt::Microsoft::UI::Xaml::RoutedEventArgs const&);
 
     private:
+
+
         //Private Types
+        /********************************************************************************************/
+        /** @enum        WorkspaceView
+         *  @brief      Identifies the current desktop navigation surface
+         */
+        /********************************************************************************************/
         enum class WorkspaceView
         {
+
             MyDay,
             Today,
             Week,
@@ -96,26 +114,57 @@ namespace winrt::Plenact::implementation
             Custom
         };
 
-        enum class LibrarySection { Content, Templates, Examples, Data };
-        LibrarySection m_librarySection = LibrarySection::Content;
 
-        enum class ActivityFilter : int32_t { Saved, DueSoon, Labels, Changes };
+        /********************************************************************************************/
+        /** @enum        LibrarySection
+         *  @brief      Identifies the selected workspace-wide Library category
+         */
+        /********************************************************************************************/
+        enum class LibrarySection
+        {
+
+            Content,
+            Templates,
+            Examples,
+            Data
+        };
+
+
+        LibrarySection m_librarySection = LibrarySection::Content; /* Retained library Section state owned by the desktop window */
+
+
+        /********************************************************************************************/
+        /** @enum        ActivityFilter
+         *  @brief      Identifies the selected activity browsing category
+         */
+        /********************************************************************************************/
+        enum class ActivityFilter : int32_t
+        {
+
+            Saved,
+            DueSoon,
+            Labels,
+            Changes
+        };
+
 
         //Workspace State
-        demo::Workspace m_workspace;                                                    /* live workspace model mirrored to disk         */
-        std::wstring m_workspacePath;                                                   /* save location under %LOCALAPPDATA%\Plenact    */
-        WorkspaceView m_currentView = WorkspaceView::MyDay;                             /* navigation view currently shown               */
-        bool m_loaded               = false;                                            /* guards one-time Root_Loaded initialization    */
-        std::wstring_view m_displayedSlogan;                                            /* slogan currently shown in the header          */
-        std::wstring m_displayedDate;                                                   /* date last rendered, for day-change detection  */
-        std::wstring m_planListId;                                                     /* focused Plans List, empty for all Lists        */
-        ActivityFilter m_activityFilter = ActivityFilter::Saved;                                                  /* selected Activity category                    */
-        std::wstring m_customViewId;                                                    /* ID of the active custom view, when any        */
-        std::wstring m_viewBoardId;                                                     /* Board the navigation state belongs to         */
-        winrt::Microsoft::UI::Dispatching::DispatcherQueueTimer m_sloganTimer{nullptr}; /* minute timer for slogans and week titles      */
+        demo::Workspace m_workspace;                             /* live workspace model mirrored to disk */
+        std::wstring m_workspacePath;                            /* save location under %LOCALAPPDATA%\Plenact */
+        WorkspaceView m_currentView = WorkspaceView::MyDay;      /* navigation view currently shown */
+        bool m_loaded               = false;                     /* guards one-time Root_Loaded initialization */
+        std::wstring_view m_displayedSlogan;                     /* slogan currently shown in the header */
+        std::wstring m_displayedDate;                            /* date last rendered, for day-change detection */
+        std::wstring m_planListId;                               /* focused Plans List, empty for all Lists */
+        ActivityFilter m_activityFilter = ActivityFilter::Saved; /* selected Activity category */
+        std::wstring m_customViewId;                             /* ID of the active custom view, when any */
+        std::wstring m_viewBoardId;                              /* Board the navigation state belongs to */
 
-        bool m_addViewHovered = false;
-        bool m_addViewDialogOpen = false;
+        winrt::Microsoft::UI::Dispatching::DispatcherQueueTimer m_sloganTimer{nullptr}; /* minute timer for slogans and week titles */
+
+        bool m_addViewHovered    = false; /* Retained add View Hovered state owned by the desktop window */
+        bool m_addViewDialogOpen = false; /* Retained add View Dialog Open state owned by the desktop window */
+
         winrt::Microsoft::UI::Xaml::Media::Animation::Storyboard m_addViewAnimation{nullptr};
 
         //Header Refresh
@@ -123,34 +172,51 @@ namespace winrt::Plenact::implementation
         void updateNotifications();
         void updateWeekTitle();
 
+
         //Drag & Drop State
+        /********************************************************************************************/
+        /** @struct        DragSource
+         *  @brief      Retains the List and Card indexes captured when a drag begins
+         */
+        /********************************************************************************************/
         struct DragSource
         {
-            std::size_t list; /* index of the List the Card is dragged from                                                              */
-            std::size_t card; /* index of the Card within that List                                                                      */
+
+            std::size_t list; /* index of the List the Card is dragged from */
+            std::size_t card; /* index of the Card within that List */
         };
 
-        std::optional<DragSource> m_dragSource; /* active Card drag, when any                                                            */
 
+        std::optional<DragSource> m_dragSource; /* active Card drag, when any */
+
+
+        /********************************************************************************************/
+        /** @struct        PendingMove
+         *  @brief      Retains the source and destination of a deferred Card move
+         */
+        /********************************************************************************************/
         struct PendingMove
         {
-            DragSource source;      /* Card being moved                                                                                  */
-            std::size_t targetList; /* destination List index                                                                            */
-            std::size_t position;   /* insertion index within the target List                                                            */
+
+            DragSource source;      /* Card being moved */
+            std::size_t targetList; /* destination List index */
+            std::size_t position;   /* insertion index within the target List */
         };
 
-        std::optional<PendingMove> m_pendingMove;         /* Card drop awaiting completion                                               */
-        std::optional<std::size_t> m_dragList;            /* index of the List being dragged, when any                                   */
-        std::optional<std::size_t> m_pendingListPosition; /* List drop position awaiting completion                                      */
+
+        std::optional<PendingMove> m_pendingMove;         /* Card drop awaiting completion */
+        std::optional<std::size_t> m_dragList;            /* index of the List being dragged, when any */
+        std::optional<std::size_t> m_pendingListPosition; /* List drop position awaiting completion */
 
         //UI Element Caches
-        std::vector<winrt::Microsoft::UI::Xaml::Controls::ListView> m_cardLists;                  /* Card list control per List column   */
-        std::vector<std::vector<winrt::Microsoft::UI::Xaml::Controls::ListViewItem>> m_cardItems; /* rendered Card items per List        */
-        std::vector<winrt::Microsoft::UI::Xaml::Controls::TextBlock> m_emptyLabels;               /* per-List empty placeholder labels   */
-        std::vector<winrt::Microsoft::UI::Xaml::Controls::TextBlock> m_cardCounts;                /* per-List Card count labels          */
-        std::vector<winrt::Microsoft::UI::Xaml::Controls::Border> m_columns;                      /* rendered column container per List  */
-        std::vector<std::size_t> m_visibleColumnIndices;                               /* List indices visible in the current view       */
-        winrt::Microsoft::UI::Xaml::Controls::MenuFlyout m_boardPickerFlyout{nullptr}; /* header Board picker flyout                     */
+        std::vector<winrt::Microsoft::UI::Xaml::Controls::ListView> m_cardLists;                  /* Card list control per List column */
+        std::vector<std::vector<winrt::Microsoft::UI::Xaml::Controls::ListViewItem>> m_cardItems; /* rendered Card items per List */
+        std::vector<winrt::Microsoft::UI::Xaml::Controls::TextBlock> m_emptyLabels;               /* per-List empty placeholder labels */
+        std::vector<winrt::Microsoft::UI::Xaml::Controls::TextBlock> m_cardCounts;                /* per-List Card count labels */
+        std::vector<winrt::Microsoft::UI::Xaml::Controls::Border> m_columns;                      /* rendered column container per List */
+        std::vector<std::size_t> m_visibleColumnIndices; /* List indices visible in the current view */
+
+        winrt::Microsoft::UI::Xaml::Controls::MenuFlyout m_boardPickerFlyout{nullptr}; /* header Board picker flyout */
 
         //Board Access
         demo::Board& currentBoard();
@@ -179,7 +245,8 @@ namespace winrt::Plenact::implementation
         void hideMyDaySheet();
         void updateMyDayHeight();
         void resizeMyDay(double height, bool save);
-        bool m_myDayClosing = false;
+        bool m_myDayClosing = false; /* Retained my Day Closing state owned by the desktop window */
+
         winrt::Microsoft::UI::Xaml::Media::Animation::Storyboard m_myDayDismissAnimation{nullptr};
         winrt::Microsoft::UI::Xaml::Media::Animation::Storyboard m_myDayAnimation{nullptr};
         void editDailyPlan();
@@ -230,19 +297,34 @@ namespace winrt::Plenact::implementation
         void showArchivedCards();
         void attachCardFile();
         void exportOpenCard();
-        std::wstring m_cardBoardId, m_cardListId, m_cardId, m_cardError;
-        std::optional<demo::Card> m_cardPreview;
-        std::vector<demo::Card> m_cardPreviewContext;
-        bool m_cardActivityVisible = true;
-        winrt::weak_ref<winrt::Microsoft::UI::Xaml::Controls::Control> m_cardReturnFocus;
-        std::map<std::wstring, std::wstring> m_cardCommentDrafts;
+        std::wstring m_cardBoardId,                   /* Board identity retained by the Card editor */
+            m_cardListId,                             /* List identity retained by the Card editor */
+            m_cardId,                                 /* Card identity retained by the Card editor */
+            m_cardError;                              /* Inline Card editor failure message */
+        std::optional<demo::Card> m_cardPreview;      /* Retained card Preview state owned by the desktop window */
+        std::vector<demo::Card> m_cardPreviewContext; /* Retained card Preview Context state owned by the desktop window */
+        bool m_cardActivityVisible = true;            /* Retained card Activity Visible state owned by the desktop window */
 
+        winrt::weak_ref<winrt::Microsoft::UI::Xaml::Controls::Control> m_cardReturnFocus;
+        std::map<std::wstring, std::wstring> m_cardCommentDrafts; /* Retained card Comment Drafts state owned by the desktop window */
     };
+
+
 }
+
 
 namespace winrt::Plenact::factory_implementation
 {
+
+    /********************************************************************************************/
+    /** @struct        MainWindow
+     *  @brief      Owns desktop navigation, editors, rendering, and the local workspace
+     */
+    /********************************************************************************************/
     struct MainWindow : MainWindowT<MainWindow, implementation::MainWindow>
     {
+
     };
+
+
 }

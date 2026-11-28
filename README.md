@@ -116,11 +116,16 @@ offer **Boards**, **Activity**, and custom views. **Boards** opens the planning 
 - VS Code with the Microsoft C/C++ extension, if using the included workspace
 - NuGet access for the first restore of the packages in `App\packages.config`
 
-C++ sources follow the repository `.clang-format` (140-column lines); format with clang-format
-from the Visual Studio 2022 LLVM tools. Hand-aligned demo seed data is protected by
-`// clang-format off` markers. Files carry 100-column banner headers with Doxygen-style
-`@file`/`@fcn` documentation on every file and function, following the workspace Style templates;
-program entry files additionally carry author, date, and legal metadata.
+The [Plenact readability standard](Doc/Readability-Standard.md) defines the agreed spacing,
+file/type/function headers, declaration descriptors, language-specific rules, and verification
+workflow. The initial adoption covers maintained Windows source, tests, scripts, and UI/project
+configuration. Function documentation uses `@fn`. Run `python .\Tools\Readability.py` for the
+read-only C++ check; see [Readability tooling](Tools/README.md) for formatting and verification.
+
+The repository `.clang-format` currently specifies 140-column C++ lines and permits up to two
+blank lines. Use clang-format from the Visual Studio 2022 LLVM tools. Hand-aligned demo seed
+data is protected by narrow `// clang-format off` regions. See the standard for remaining
+formatter and supplemental-check work.
 
 ## Build, test, and run
 

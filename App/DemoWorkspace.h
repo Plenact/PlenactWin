@@ -22,128 +22,220 @@
 #undef GetObject
 #endif
 
+
 namespace demo
 {
-
 
     //********************************************************************************************//
     //                                    DEFINITIONS & TYPES                                     //
     //********************************************************************************************//
 
     //A single checkbox entry within a Card checklist
+    /********************************************************************************************/
+    /** @struct        ChecklistItem
+     *  @brief      Retains one action, completion state, and optional linked destination
+     */
+    /********************************************************************************************/
     struct ChecklistItem
     {
-        std::wstring title; /* item text                                                                                                 */
-        std::wstring kind;  /* Action, Linked card, Action detail, or Web link                                                           */
-        bool completed{};   /* checked state                                                                                             */
-        std::wstring id{};
-        std::wstring targetCardId{};
-        std::wstring url{};
+
+        std::wstring title;          /* item text */
+        std::wstring kind;           /* Action, Linked card, Action detail, or Web link */
+        bool completed{};            /* checked state */
+        std::wstring id{};           /* Stable identity retained across callbacks and model updates */
+        std::wstring targetCardId{}; /* Stable identity retained for target Card lookup and callbacks */
+        std::wstring url{};          /* Editable web address associated with a checklist action */
     };
+
 
     //A titled checklist carried by a Card
+    /********************************************************************************************/
+    /** @struct        Checklist
+     *  @brief      Owns the ordered actions for one named checklist
+     */
+    /********************************************************************************************/
     struct Checklist
     {
-        std::wstring title;               /* checklist heading                                                                           */
-        std::vector<ChecklistItem> items; /* ordered checklist entries                                                                   */
-        std::wstring id{};
+
+        std::wstring title;               /* checklist heading */
+        std::vector<ChecklistItem> items; /* ordered checklist entries */
+        std::wstring id{};                /* Stable identity retained across callbacks and model updates */
     };
 
-    struct CardEvent {
-        std::wstring id, text, author, timestamp;
+
+    /********************************************************************************************/
+    /** @struct        CardEvent
+     *  @brief      Retains the authored text and timestamp of a comment or Card change
+     */
+    /********************************************************************************************/
+    struct CardEvent
+    {
+
+        std::wstring id, /* Stable record identity */
+            text,        /* Authored event text */
+            author,      /* Recorded display name of the event author */
+            timestamp;   /* Recorded local event time */
     };
-    struct CardAttachment {
-        std::wstring id, name, fileName;
-        bool image{};
+
+
+    /********************************************************************************************/
+    /** @struct        CardAttachment
+     *  @brief      References an immutable local original and its display metadata
+     */
+    /********************************************************************************************/
+    struct CardAttachment
+    {
+
+        std::wstring id, /* Stable record identity */
+            name,        /* Attachment display name */
+            fileName;    /* Owned local attachment filename */
+        bool image{};    /* Whether the attachment is eligible for use as a Card cover */
     };
+
 
     //A Card with Notes, dates, labels, location, and checklists; id is stable across edits
+    /********************************************************************************************/
+    /** @struct        Card
+     *  @brief      Owns one activity and its working context independently of its presentation
+     */
+    /********************************************************************************************/
     struct Card
     {
-        std::wstring id;                   /* stable identity across edits and moves                                                     */
-        std::wstring title;                /* Card title                                                                                 */
-        std::wstring description;          /* Notes text                                                                                 */
-        std::wstring location;             /* optional place text                                                                        */
-        std::wstring start;                /* start date or date-time text                                                               */
-        std::wstring due;                  /* due date or date-time text                                                                 */
-        std::vector<std::wstring> labels;  /* label names in display order                                                               */
-        std::vector<Checklist> checklists; /* read-only checklists with progress                                                         */
-        bool bookmarked{};                /* local Saved status */
-        std::wstring lastViewed{};         /* local timestamp of the most recent visit */
-        bool completed{};
-        std::vector<std::wstring> members{}; /* manual local assignees, not authenticated accounts */
-        std::vector<CardEvent> comments{}, history{};
-        std::vector<CardAttachment> attachments{};
-        std::wstring coverAttachmentId{};
+
+        std::wstring id;                           /* stable identity across edits and moves */
+        std::wstring title;                        /* Card title */
+        std::wstring description;                  /* Notes text */
+        std::wstring location;                     /* optional place text */
+        std::wstring start;                        /* start date or date-time text */
+        std::wstring due;                          /* due date or date-time text */
+        std::vector<std::wstring> labels;          /* label names in display order */
+        std::vector<Checklist> checklists;         /* Editable checklists with independent action progress */
+        bool bookmarked{};                         /* local Saved status */
+        std::wstring lastViewed{};                 /* local timestamp of the most recent visit */
+        bool completed{};                          /* Card completion flag or count of completed checklist actions */
+        std::vector<std::wstring> members{};       /* manual local assignees, not authenticated accounts */
+        std::vector<CardEvent> comments{},         /* User-authored discussion entries */
+            history{};                             /* Recorded Card change entries */
+        std::vector<CardAttachment> attachments{}; /* Serialized attachment references retaining original-file ownership */
+        std::wstring coverAttachmentId{};          /* Stable identity retained for cover Attachment lookup and callbacks */
     };
+
 
     //An ordered List of Cards; id is stable so views can reference it
+    /********************************************************************************************/
+    /** @struct        List
+     *  @brief      Owns ordered active and archived Cards
+     */
+    /********************************************************************************************/
     struct List
     {
-        std::wstring id;         /* stable identity custom views reference                                                               */
-        std::wstring title;      /* List title                                                                                           */
-        std::vector<Card> cards; /* Cards in display order                                                                               */
-        std::vector<Card> archivedCards{};
+
+        std::wstring id;                   /* stable identity custom views reference */
+        std::wstring title;                /* List title */
+        std::vector<Card> cards;           /* Cards in display order */
+        std::vector<Card> archivedCards{}; /* Archived Cards retained separately from active work */
     };
+
 
     //A named custom view selecting existing Lists by stable id, without copying Cards
+    /********************************************************************************************/
+    /** @struct        BoardView
+     *  @brief      Selects existing Lists without copying their Cards
+     */
+    /********************************************************************************************/
     struct BoardView
     {
-        std::wstring id;                   /* stable view identity                                                                       */
-        std::wstring title;                /* unique view name on its Board                                                              */
-        std::vector<std::wstring> listIds; /* selected List IDs in saved order                                                           */
+
+        std::wstring id;                   /* stable view identity */
+        std::wstring title;                /* unique view name on its Board */
+        std::vector<std::wstring> listIds; /* selected List IDs in saved order */
     };
+
 
     //A Board of Lists; week Boards track the current ISO work week and offer Today/Week views
+    /********************************************************************************************/
+    /** @struct        Board
+     *  @brief      Owns ordered Lists and the Board-specific planning views
+     */
+    /********************************************************************************************/
     struct Board
     {
-        std::wstring title;           /* Board title, automatic on week Boards                                                           */
-        std::vector<List> lists;      /* Lists in display order                                                                          */
-        std::wstring id;              /* stable identity                                                                                 */
-        bool followsCurrentWeek{};    /* automatic week titles enabled                                                                   */
-        bool todayUsesWeekday{};      /* legacy Today List migration completed                                                           */
-        bool isWeekBoard{};           /* offers Today and Week navigation                                                                */
-        std::vector<BoardView> views; /* custom views owned by this Board                                                                */
+
+        std::wstring title;           /* Board title, automatic on week Boards */
+        std::vector<List> lists;      /* Lists in display order */
+        std::wstring id;              /* stable identity */
+        bool followsCurrentWeek{};    /* automatic week titles enabled */
+        bool todayUsesWeekday{};      /* legacy Today List migration completed */
+        bool isWeekBoard{};           /* offers Today and Week navigation */
+        std::vector<BoardView> views; /* custom views owned by this Board */
     };
+
 
     //One timestamped entry in the local Activity history
+    /********************************************************************************************/
+    /** @struct        ActivityEntry
+     *  @brief      Retains one timestamped workspace change description
+     */
+    /********************************************************************************************/
     struct ActivityEntry
     {
-        std::wstring id;          /* stable identity                                                                                     */
-        std::wstring timestamp;   /* local time as YYYY-MM-DD HH:MM:SS                                                                   */
-        std::wstring description; /* human-readable change summary                                                                       */
+
+        std::wstring id;          /* stable identity */
+        std::wstring timestamp;   /* local time as YYYY-MM-DD HH:MM:SS */
+        std::wstring description; /* human-readable change summary */
     };
+
 
     //A daily priority refers to its original Card within its Board, including after List moves.
+    /********************************************************************************************/
+    /** @struct        PriorityLink
+     *  @brief      Retains the owner-qualified source and historical title of a chosen priority
+     */
+    /********************************************************************************************/
     struct PriorityLink
     {
-        std::wstring boardId;
-        std::wstring cardId;
-        std::wstring title; /* retained title when the source is unavailable */
+
+        std::wstring boardId; /* Stable identity of the owning or destination Board */
+        std::wstring cardId;  /* Stable identity of the Card being viewed or changed */
+        std::wstring title;   /* retained title when the source is unavailable */
     };
+
 
     //A saved local-day direction and its chosen priorities.
+    /********************************************************************************************/
+    /** @struct        DailyPlan
+     *  @brief      Owns direction and priority selections for one local calendar date
+     */
+    /********************************************************************************************/
     struct DailyPlan
     {
-        std::wstring date;
-        std::wstring direction;
-        std::vector<PriorityLink> priorities;
+
+        std::wstring date;                    /* Calendar value or stored date document being inspected */
+        std::wstring direction;               /* Controls showing the saved daily direction and chosen priorities */
+        std::vector<PriorityLink> priorities; /* Owner-qualified Card links chosen for this daily plan */
     };
 
+
     //The complete persisted workspace: Boards, Activity, and saved preferences
+    /********************************************************************************************/
+    /** @struct        Workspace
+     *  @brief      Retains the local Boards, preferences, templates, and planning history
+     */
+    /********************************************************************************************/
     struct Workspace
     {
-        std::wstring selectedBoardId;        /* ID of the Board shown at launch                                                          */
-        std::vector<Board> boards;           /* all Boards in order                                                                      */
-        std::vector<ActivityEntry> activity; /* newest-first change history, capped at 100                                               */
-        bool weekStartsOnSunday{};           /* weekday display-order preference                                                         */
-        bool demoBoardsSeeded{};             /* Projects and Study seeded exactly once                                                   */
+
+        std::wstring selectedBoardId;        /* ID of the Board shown at launch */
+        std::vector<Board> boards;           /* all Boards in order */
+        std::vector<ActivityEntry> activity; /* newest-first change history, capped at 100 */
+        bool weekStartsOnSunday{};           /* weekday display-order preference */
+        bool demoBoardsSeeded{};             /* Projects and Study seeded exactly once */
         std::vector<DailyPlan> dailyPlans{}; /* saved direction and priorities by local date */
-        std::wstring profilePhoto{}; /* encoded local PNG thumbnail */
-        std::wstring profileDisplayName{}; /* optional local avatar name */
-        bool richSampleContentSeeded{}; /* one-time pristine demo enrichment and example-template seeding */
-        double myDayHeightRatio{}; /* zero fits content; otherwise saved fraction of the Board area */
-        std::vector<List> listTemplates{};  /* independent reusable Lists */
+        std::wstring profilePhoto{};         /* encoded local PNG thumbnail */
+        std::wstring profileDisplayName{};   /* optional local avatar name */
+        bool richSampleContentSeeded{};      /* one-time pristine demo enrichment and example-template seeding */
+        double myDayHeightRatio{};           /* zero fits content; otherwise saved fraction of the Board area */
+        std::vector<List> listTemplates{};   /* independent reusable Lists */
     };
 
 

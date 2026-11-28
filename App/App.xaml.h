@@ -17,10 +17,18 @@
 //************************************************************************************************//
 //                                       CLASS DECLARATIONS                                       //
 //************************************************************************************************//
+
 namespace winrt::Plenact::implementation
 {
+
+    /********************************************************************************************/
+    /** @struct        App
+     *  @brief      Owns application startup and the main desktop window
+     */
+    /********************************************************************************************/
     struct App : AppT<App>
     {
+
         //Constructors
         App();
 
@@ -29,6 +37,8 @@ namespace winrt::Plenact::implementation
 
     private:
         //Private Variables
-        winrt::Microsoft::UI::Xaml::Window window{nullptr}; /* main Plenact window, created in OnLaunched                                */
+        winrt::Microsoft::UI::Xaml::Window window{nullptr}; /* main Plenact window, created in OnLaunched */
     };
+
+
 }

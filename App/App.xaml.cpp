@@ -42,8 +42,9 @@ using namespace Microsoft::UI::Xaml;
 
 namespace
 {
+
     /**********************************************************************************************/
-    /** @fcn        HICON loadPlenactIcon(int width, int height)
+    /** @fn         HICON loadPlenactIcon(int width, int height)
      *  @brief      Loads the Plenact application icon at the requested size
      *  @details    Resolves the executable's IDI_PLENACT resource as a shared image handle
      *
@@ -58,11 +59,13 @@ namespace
     /**********************************************************************************************/
     HICON loadPlenactIcon(int width, int height)
     {
-        auto const icon =
+
+        auto const icon = /* Icon resource loaded for the current window/system metrics */
             static_cast<HICON>(LoadImageW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(IDI_PLENACT), IMAGE_ICON, width, height, LR_SHARED));
 
         if (!icon) {
-            auto const error = GetLastError();
+
+            auto const error = GetLastError(); /* Failure details or inline error control used by the current operation */
 
             throw winrt::hresult_error(error == ERROR_SUCCESS ? E_FAIL : HRESULT_FROM_WIN32(error),
                                        L"Could not load the Plenact window icon.");
@@ -71,8 +74,9 @@ namespace
         return icon;
     }
 
+
     /**********************************************************************************************/
-    /** @fcn        void setPlenactWindowIcon(Window const& window)
+    /** @fn         void setPlenactWindowIcon(Window const& window)
      *  @brief      Applies the Plenact icon to a window's title bar and taskbar entry
      *  @details    Retrieves the native HWND from the WinUI Window and sends WM_SETICON for both
      *              the large and small icon sizes
@@ -85,14 +89,20 @@ namespace
     /**********************************************************************************************/
     void setPlenactWindowIcon(Window const& window)
     {
-        auto const nativeWindow = window.as<::IWindowNative>();
-        HWND handle{};
+
+        auto const nativeWindow = window.as<::IWindowNative>(); /* Native-window interface used to access the Win32 owner handle */
+        HWND handle{};                                          /* Win32 window handle receiving icon messages */
 
         winrt::check_hresult(nativeWindow->get_WindowHandle(&handle));
 
+        /* Window icon sized for the current large-icon system metrics */
+
         auto const largeIcon = loadPlenactIcon(GetSystemMetrics(SM_CXICON), GetSystemMetrics(SM_CYICON));
 
+        /* Window icon sized for the current small-icon system metrics */
+
         auto const smallIcon = loadPlenactIcon(GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON));
+
         SendMessageW(handle, WM_SETICON, ICON_BIG, reinterpret_cast<LPARAM>(largeIcon));
         SendMessageW(handle, WM_SETICON, ICON_SMALL, reinterpret_cast<LPARAM>(smallIcon));
     }
@@ -105,8 +115,9 @@ namespace
 
 namespace winrt::Plenact::implementation
 {
+
     /**********************************************************************************************/
-    /** @fcn        App::App()
+    /** @fn         App::App()
      *  @brief      Initializes the singleton application object
      *  @details    First line of authored code executed; the logical equivalent of main(). In
      *              Debug builds, installs an unhandled-exception hook that breaks into the
@@ -120,22 +131,28 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     App::App()
     {
+
         // Xaml objects should not call InitializeComponent during construction.
         // See https://github.com/microsoft/cppwinrt/tree/master/nuget#initializecomponent
 
 #if defined _DEBUG && !defined DISABLE_XAML_GENERATED_BREAK_ON_UNHANDLED_EXCEPTION
         UnhandledException([](IInspectable const&, UnhandledExceptionEventArgs const& e) {
+
             if (IsDebuggerPresent()) {
-                auto errorMessage = e.Message();
+
+                auto errorMessage = e.Message(); /* Failure details retained for the current operation */
 
                 __debugbreak();
             }
+
         });
+
 #endif
     }
 
+
     /**********************************************************************************************/
-    /** @fcn        void App::OnLaunched(LaunchActivatedEventArgs const& e)
+    /** @fn         void App::OnLaunched(LaunchActivatedEventArgs const& e)
      *  @brief      Creates and activates the main Plenact window when the application launches
      *  @details    Constructs MainWindow, applies the Plenact window icon, and activates the
      *              window so it receives focus
@@ -148,6 +165,7 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     void App::OnLaunched([[maybe_unused]] LaunchActivatedEventArgs const& e)
     {
+
         window = make<MainWindow>();
         setPlenactWindowIcon(window);
         window.Activate();

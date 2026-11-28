@@ -20,9 +20,9 @@
 //Windows SDK Includes
 #include <windows.h>
 
+
 namespace demo::ui
 {
-
 
     //********************************************************************************************//
     //                                         VARIABLES                                          //
@@ -32,7 +32,9 @@ namespace demo::ui
 
     // Keep this catalog aligned with PlenactiOS TodayEncouragement.swift.
     // clang-format off
+    /* Date-cycled encouragement strings retained as immutable UI content */
     inline constexpr std::array<std::wstring_view, 60> todaySlogans{
+
         L"small steps today, bringing your plans to life",
         L"a fresh page today, with room for what matters",
         L"begin where you are, and grow from here",
@@ -94,6 +96,8 @@ namespace demo::ui
         L"take the next kind step toward a life you love",
         L"close today knowing you gave something good a start"
     };
+
+
     // clang-format on
 
 
@@ -102,7 +106,7 @@ namespace demo::ui
     //********************************************************************************************//
 
     /**********************************************************************************************/
-    /** @fcn        std::int64_t localDayNumber(SYSTEMTIME date)
+    /** @fn         std::int64_t localDayNumber(SYSTEMTIME date)
      *  @brief      Converts a local calendar date to a monotonic day number
      *  @details    Clears the time-of-day fields and divides the FILETIME tick count by the ticks
      *              in one day, giving a stable per-day index for slogan rotation
@@ -117,30 +121,33 @@ namespace demo::ui
     /**********************************************************************************************/
     inline std::int64_t localDayNumber(SYSTEMTIME date)
     {
+
         date.wHour         = 0;
         date.wMinute       = 0;
         date.wSecond       = 0;
         date.wMilliseconds = 0;
 
-        FILETIME fileTime{};
+        FILETIME fileTime{}; /* Native calendar value converted to or from absolute clock ticks */
 
         if (!SystemTimeToFileTime(&date, &fileTime)) {
+
             throw std::system_error(static_cast<int>(GetLastError()), std::system_category(),
                                     "Could not resolve a calendar day for the daily slogan.");
         }
 
-        ULARGE_INTEGER ticks{};
+        ULARGE_INTEGER ticks{}; /* Absolute 100-nanosecond units used for calendar-day arithmetic */
 
         ticks.LowPart  = fileTime.dwLowDateTime;
         ticks.HighPart = fileTime.dwHighDateTime;
 
-        constexpr std::uint64_t ticksPerDay = 864000000000ULL; /* 100 ns FILETIME ticks in one day                                       */
+        constexpr std::uint64_t ticksPerDay = 864000000000ULL; /* 100 ns FILETIME ticks in one day */
 
         return static_cast<std::int64_t>(ticks.QuadPart / ticksPerDay);
     }
 
+
     /**********************************************************************************************/
-    /** @fcn        std::wstring_view sloganOn(SYSTEMTIME date)
+    /** @fn         std::wstring_view sloganOn(SYSTEMTIME date)
      *  @brief      Returns the slogan assigned to a specific calendar date
      *  @details    Measures whole days from the 10/15/26 anchor (where the catalog begins) and
      *              wraps modulo the catalog size, handling dates before the anchor correctly
@@ -155,21 +162,24 @@ namespace demo::ui
     /**********************************************************************************************/
     inline std::wstring_view sloganOn(SYSTEMTIME date)
     {
-        SYSTEMTIME anchor{};
+
+        SYSTEMTIME anchor{}; /* Local calendar fields used for anchor */
 
         anchor.wYear  = 2026;
         anchor.wMonth = 10;
         anchor.wDay   = 15;
 
-        auto const days  = localDayNumber(date) - localDayNumber(anchor);
+        auto const days = localDayNumber(date) - localDayNumber(anchor); /* Whole calendar days elapsed since the catalog anchor date */
+        /* Number of daily encouragement entries before the sequence repeats */
         auto const cycle = static_cast<std::int64_t>(todaySlogans.size());
-        auto const index = ((days % cycle) + cycle) % cycle;
+        auto const index = ((days % cycle) + cycle) % cycle; /* Position in the currently displayed or serialized collection */
 
         return todaySlogans[static_cast<std::size_t>(index)];
     }
 
+
     /**********************************************************************************************/
-    /** @fcn        std::wstring_view todaySlogan()
+    /** @fn         std::wstring_view todaySlogan()
      *  @brief      Returns the slogan for the current local day
      *  @details    Reads the local system time and delegates to sloganOn()
      *
@@ -180,7 +190,8 @@ namespace demo::ui
     /**********************************************************************************************/
     inline std::wstring_view todaySlogan()
     {
-        SYSTEMTIME today{};
+
+        SYSTEMTIME today{}; /* Current local calendar date used for scheduling or week titles */
 
         GetLocalTime(&today);
 

@@ -1,5 +1,11 @@
-﻿namespace Plenact
+﻿/** @file MainWindow.idl
+ *  @brief Declares the WinRT window identity projected into the generated C++ base.
+ */
+namespace Plenact
 {
+    /** @class MainWindow
+     *  @brief Native desktop window exposed to XAML through the default interface.
+     */
     [default_interface]
     runtimeclass MainWindow : Microsoft.UI.Xaml.Window
     {

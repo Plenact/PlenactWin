@@ -1,3 +1,5 @@
+// Plenact.rc - Bind the shared application icon identifier to its packaged asset.
+
 #include "Resource.h"
 
 IDI_PLENACT ICON "Assets/Plenact.ico"
