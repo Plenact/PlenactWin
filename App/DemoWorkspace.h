@@ -36,6 +36,9 @@ namespace demo
         std::wstring title; /* item text                                                                                                 */
         std::wstring kind;  /* Action, Linked card, Action detail, or Web link                                                           */
         bool completed{};   /* checked state                                                                                             */
+        std::wstring id{};
+        std::wstring targetCardId{};
+        std::wstring url{};
     };
 
     //A titled checklist carried by a Card
@@ -43,6 +46,15 @@ namespace demo
     {
         std::wstring title;               /* checklist heading                                                                           */
         std::vector<ChecklistItem> items; /* ordered checklist entries                                                                   */
+        std::wstring id{};
+    };
+
+    struct CardEvent {
+        std::wstring id, text, author, timestamp;
+    };
+    struct CardAttachment {
+        std::wstring id, name, fileName;
+        bool image{};
     };
 
     //A Card with Notes, dates, labels, location, and checklists; id is stable across edits
@@ -58,6 +70,11 @@ namespace demo
         std::vector<Checklist> checklists; /* read-only checklists with progress                                                         */
         bool bookmarked{};                /* local Saved status */
         std::wstring lastViewed{};         /* local timestamp of the most recent visit */
+        bool completed{};
+        std::vector<std::wstring> members{}; /* manual local assignees, not authenticated accounts */
+        std::vector<CardEvent> comments{}, history{};
+        std::vector<CardAttachment> attachments{};
+        std::wstring coverAttachmentId{};
     };
 
     //An ordered List of Cards; id is stable so views can reference it
@@ -66,6 +83,7 @@ namespace demo
         std::wstring id;         /* stable identity custom views reference                                                               */
         std::wstring title;      /* List title                                                                                           */
         std::vector<Card> cards; /* Cards in display order                                                                               */
+        std::vector<Card> archivedCards{};
     };
 
     //A named custom view selecting existing Lists by stable id, without copying Cards
@@ -123,6 +141,7 @@ namespace demo
         std::vector<DailyPlan> dailyPlans{}; /* saved direction and priorities by local date */
         std::wstring profilePhoto{}; /* encoded local PNG thumbnail */
         std::wstring profileDisplayName{}; /* optional local avatar name */
+        bool richSampleContentSeeded{}; /* one-time pristine demo enrichment and example-template seeding */
         double myDayHeightRatio{}; /* zero fits content; otherwise saved fraction of the Board area */
         std::vector<List> listTemplates{};  /* independent reusable Lists */
     };
@@ -131,6 +150,12 @@ namespace demo
     //********************************************************************************************//
     //                                   FUNCTION DECLARATIONS                                    //
     //********************************************************************************************//
+
+    std::string serializeCardExport(Card const& card);
+    std::vector<List> planningExamples();
+    bool ensureRichSampleContent(Workspace& workspace, Board const& baselineWeek);
+    bool installSampleMedia(std::wstring const& workspacePath, std::wstring const& bundleDirectory);
+
 
     //Fixture Decoding & Demo Seeding
     Board loadWorkspace(std::wstring const& path);

@@ -424,6 +424,70 @@ int wmain(int argc, wchar_t** argv)
             require(cardCount == 8 && hasChecklist, "Each sample Board must offer eight Cards and checklist detail.");
         }
 
+        auto richSamples = demo::Workspace{demoBoard.id, {demoBoard}};
+        demo::ensureDemoBoards(richSamples);
+        auto& customized = richSamples.boards[1].lists[0].cards[0];
+        customized.description = L"My edited project Notes must survive.";
+        auto customId = customized.id;
+        auto removedId = richSamples.boards[2].lists[0].cards[0].id;
+        richSamples.boards[2].lists[0].cards.erase(richSamples.boards[2].lists[0].cards.begin());
+        auto blank = demo::createCard(L"My own new Card", L"");
+        auto blankId = blank.id;
+        richSamples.boards[1].lists[0].cards.push_back(blank);
+        auto personalTemplate = demo::createList(L"My own template"); personalTemplate.cards.push_back(demo::createCard(L"A personal template Card", L"Keep my instructions."));
+        richSamples.listTemplates.push_back(personalTemplate);
+        auto beforeSelection = richSamples.selectedBoardId;
+        require(demo::ensureRichSampleContent(richSamples, demoBoard) && richSamples.richSampleContentSeeded
+                    && richSamples.selectedBoardId == beforeSelection && richSamples.listTemplates.size() == 4,
+                "Rich sample content must seed once without changing selection and must retain custom templates.");
+        bool protectedEdit = false, protectedBlank = false, foundRemoved = false, foundRich = false;
+        for (auto const& b : richSamples.boards) { for (auto const& l : b.lists) { for (auto const& c : l.cards) {
+            if (c.id == customId) { protectedEdit = c.description == L"My edited project Notes must survive." && c.attachments.empty(); }
+            if (c.id == blankId) { protectedBlank = c.description.empty() && c.checklists.empty() && c.members.empty() && c.attachments.empty(); }
+            foundRemoved = foundRemoved || c.id == removedId;
+            if (c.id == L"demo-next-1") {
+                foundRich = !c.coverAttachmentId.empty() && c.labels.size() >= 2 && !c.members.empty()
+                    && c.checklists.back().items.size() >= 5 && !c.comments.empty() && c.comments[0].timestamp.empty()
+                    && c.comments[0].author == L"Plenact example guide" && c.description.find(L"Outcome") != std::wstring::npos;
+            }
+        } } }
+        require(protectedEdit && protectedBlank && !foundRemoved && foundRich
+                    && richSamples.listTemplates[0].cards[0].description == L"Keep my instructions.",
+                "Only pristine built-in Cards may be enriched; edits, deleted Cards, blank new Cards, and custom templates must be preserved.");
+        auto richSampleRoundTrip = demo::parseWorkspaceStore(demo::serializeWorkspaceStore(richSamples));
+        auto richSampleJson = demo::serializeWorkspaceStore(richSampleRoundTrip);
+        require(!demo::ensureRichSampleContent(richSampleRoundTrip, demoBoard)
+                    && demo::serializeWorkspaceStore(richSampleRoundTrip) == richSampleJson,
+                "Relaunch must not duplicate sample checklists, comments, attachments, or templates.");
+        auto examples = demo::planningExamples();
+        require(examples.size() == 3, "The rich Library catalog must include all three example collections.");
+        auto bundledMedia = std::filesystem::path(argv[1]).parent_path() / L"SampleMedia";
+        auto sampleMediaRoot = std::filesystem::temp_directory_path() / (L"plenact-sample-media-" + demo::createId());
+        auto sampleMediaStore = sampleMediaRoot / L"workspace.json";
+        require(demo::installSampleMedia(sampleMediaStore.wstring(), bundledMedia.wstring()), "All bundled media must install offline.");
+        for (auto const& collection : examples) {
+            for (auto const& example : collection.cards) {
+                require(!example.coverAttachmentId.empty() && !example.members.empty() && !example.labels.empty()
+                            && !example.comments.empty() && example.checklists.back().items.size() >= 5,
+                        "Every example Card must carry a cover, tags, members, discussion, and a detailed checklist.");
+                for (auto const& attachment : example.attachments) {
+                    require(std::filesystem::is_regular_file(sampleMediaRoot / L"attachments" / attachment.fileName),
+                            "Every example attachment must have real bundled original bytes.");
+                }
+            }
+        }
+        auto retainedAsset = sampleMediaRoot / L"attachments" / L"plenact-sample-project-v1.md";
+        { std::ofstream customizedAsset(retainedAsset); customizedAsset << "Retain the existing local bytes."; }
+        require(demo::installSampleMedia(sampleMediaStore.wstring(), bundledMedia.wstring()), "Media installation must be repeatable.");
+        { std::ifstream retainedFile(retainedAsset); std::string value; std::getline(retainedFile, value);
+          require(value == "Retain the existing local bytes.", "Sample media installation must never overwrite existing files."); }
+        std::error_code sampleMediaCleanup;
+        const auto resolvedSampleMediaRoot = std::filesystem::weakly_canonical(sampleMediaRoot);
+        require(resolvedSampleMediaRoot.parent_path() == std::filesystem::canonical(std::filesystem::temp_directory_path())
+                    && resolvedSampleMediaRoot.filename().wstring().rfind(L"plenact-sample-media-", 0) == 0,
+                "Temporary sample cleanup must remain inside its generated test directory.");
+        std::filesystem::remove_all(resolvedSampleMediaRoot, sampleMediaCleanup);
+
         auto const seededJson = demo::serializeWorkspaceStore(sampleBoards);
 
         require(!demo::ensureDemoBoards(sampleBoards) && demo::serializeWorkspaceStore(sampleBoards) == seededJson,
@@ -570,6 +634,53 @@ int wmain(int argc, wchar_t** argv)
                     && !applied.cards[0].bookmarked && !applied.cards[0].checklists[0].items[0].completed
                     && sourceCard.bookmarked && sourceCard.checklists[0].items[0].completed,
                 "Template copies keep planning content, reset dates and progress, and leave the source intact.");
+
+        auto richWorkspace = restored;
+        auto rich = demo::createCard(L"Rich Card", L"Reusable Notes");
+        auto linked = demo::createCard(L"Linked activity", L"");
+        rich.completed = true;
+        rich.members = {L"Manual planner"};
+        rich.labels = {L"Creative", L"Personal"};
+        rich.start = L"2026-11-27"; rich.due = L"2026-11-28";
+        rich.comments = {{demo::createId(), L"A real comment", L"Local user", L"2026-11-27 09:00:00"}};
+        rich.history = {{demo::createId(), L"Updated Notes", L"Local user", L"2026-11-27 08:00:00"}};
+        rich.attachments = {{demo::createId(), L"Cover.png", L"asset.png", true}};
+        rich.coverAttachmentId = rich.attachments[0].id;
+        rich.checklists = {{L"Prepare", {{L"Review activity", L"Linked card", true, demo::createId(), linked.id, L""},
+                                       {L"Read reference", L"Web link", false, demo::createId(), L"", L"https://example.com"}}, demo::createId()}};
+        richWorkspace.boards[0].lists[0].cards = {rich, linked};
+        auto richReload = demo::parseWorkspaceStore(demo::serializeWorkspaceStore(richWorkspace));
+        auto const& retained = richReload.boards[0].lists[0].cards[0];
+        require(retained.completed && retained.members == rich.members && retained.comments[0].id == rich.comments[0].id
+                    && retained.comments[0].text == rich.comments[0].text && retained.history[0].timestamp == rich.history[0].timestamp
+                    && retained.attachments[0].fileName == L"asset.png" && retained.coverAttachmentId == rich.coverAttachmentId
+                    && retained.checklists[0].items[0].targetCardId == linked.id
+                    && retained.checklists[0].items[1].url == L"https://example.com",
+                "Rich Card metadata, comments, history, cover, and action links must survive reload.");
+        auto richCopy = demo::copyListForPlanning(richReload.boards[0].lists[0], L"Fresh rich plan");
+        require(!richCopy.cards[0].completed && richCopy.cards[0].comments.empty() && richCopy.cards[0].history.empty()
+                    && richCopy.cards[0].start.empty() && richCopy.cards[0].members == rich.members
+                    && richCopy.cards[0].attachments[0].id != rich.attachments[0].id
+                    && richCopy.cards[0].coverAttachmentId == richCopy.cards[0].attachments[0].id
+                    && richCopy.cards[0].checklists[0].id != rich.checklists[0].id
+                    && richCopy.cards[0].checklists[0].items[0].id != rich.checklists[0].items[0].id
+                    && richCopy.cards[0].checklists[0].items[0].targetCardId == richCopy.cards[1].id
+                    && !richCopy.cards[0].checklists[0].items[0].completed,
+                "Rich template copies reset execution and discussion while remapping owned identities and internal Card links.");
+        auto& archivedList = richWorkspace.boards[0].lists[0];
+        archivedList.archivedCards.push_back(archivedList.cards.front()); archivedList.cards.erase(archivedList.cards.begin());
+        auto archivedReload = demo::parseWorkspaceStore(demo::serializeWorkspaceStore(richWorkspace));
+        require(archivedReload.boards[0].lists[0].archivedCards[0].comments[0].text == L"A real comment"
+                    && archivedReload.boards[0].lists[0].archivedCards[0].id == rich.id
+                    && archivedReload.boards[0].lists[0].cards.size() == 1,
+                "Archive must retain full Card content separately from active Cards.");
+        require(demo::serializeCardExport(rich).find("Plenact.Windows.LocalCard.v1") != std::string::npos,
+                "Local Card export must identify its actual format.");
+        auto invalidRich = richReload;
+        invalidRich.boards[0].lists[0].cards[0].attachments[0].fileName = L"../outside.png";
+        requireFailure([&] { demo::serializeWorkspaceStore(invalidRich); }, "Unsafe attachment references must fail.");
+        invalidRich = richReload; invalidRich.boards[0].lists[0].cards[0].coverAttachmentId = L"missing";
+        requireFailure([&] { demo::serializeWorkspaceStore(invalidRich); }, "Missing cover references must fail.");
 
         auto activityWorkspace = restored;
         auto& visitedCard = activityWorkspace.boards[1].lists[0].cards[0];

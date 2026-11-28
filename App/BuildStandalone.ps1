@@ -84,6 +84,9 @@ try {
             }
         }
         foreach ($required in 'Plenact.exe', 'demo-data/complete-workspace.json',
+                 'demo-data/media/plenact-sample-lake-v1.png', 'demo-data/media/plenact-sample-studio-v1.png',
+                 'demo-data/media/plenact-sample-path-v1.png', 'demo-data/media/plenact-sample-creative-v1.md',
+                 'demo-data/media/plenact-sample-project-v1.md', 'demo-data/media/plenact-sample-learning-v1.md',
                  'Microsoft.ui.xaml.dll', 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll') {
             if (-not $entries.Contains($required)) {
                 throw "The standalone payload is missing $required."

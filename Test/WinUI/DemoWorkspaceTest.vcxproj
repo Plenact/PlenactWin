@@ -38,6 +38,7 @@
     <ClInclude Include="..\..\App\TodaySlogan.h" />
     <ClCompile Include="DemoWorkspaceTest.cpp" />
     <ClCompile Include="..\..\App\DemoWorkspace.cpp" />
+    <ClCompile Include="..\..\App\SampleCardContent.cpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
 </Project>

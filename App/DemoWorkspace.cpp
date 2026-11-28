@@ -432,10 +432,24 @@ namespace
             if (list.id.empty() || list.title.empty() || !ids.insert(list.id).second) {
                 throw std::runtime_error("The local workspace contains an invalid List.");
             }
-            for (auto const& card : list.cards) {
+            for (auto const* cards : {&list.cards, &list.archivedCards}) {
+            for (auto const& card : *cards) {
                 if (card.id.empty() || card.title.empty() || !ids.insert(card.id).second) {
                     throw std::runtime_error("The local workspace contains an invalid Card.");
                 }
+                std::unordered_set<std::wstring> attachmentIds;
+                for (auto const& attachment : card.attachments) {
+                    if (attachment.id.empty() || !attachmentIds.insert(attachment.id).second || attachment.name.empty()
+                        || attachment.fileName.empty() || attachment.fileName.find_first_of(L"/\\:") != std::wstring::npos
+                        || attachment.fileName == L"." || attachment.fileName == L"..") {
+                        throw std::runtime_error("A Card attachment reference is invalid.");
+                    }
+                }
+                if (!card.coverAttachmentId.empty() && std::none_of(card.attachments.begin(), card.attachments.end(),
+                    [&card](auto const& attachment) { return attachment.id == card.coverAttachmentId && attachment.image; })) {
+                    throw std::runtime_error("The Card cover must reference an attached image.");
+                }
+            }
             }
         };
         for (auto const& entry : workspace.listTemplates) {
@@ -552,12 +566,38 @@ namespace
             setString(result, L"last_viewed", card.lastViewed);
         }
 
+        result.SetNamedValue(L"completed", JsonValue::CreateBooleanValue(card.completed));
+        result.SetNamedValue(L"members", stringArray(card.members));
+        setString(result, L"cover_attachment_id", card.coverAttachmentId);
+        auto events = [](auto const& source) {
+            JsonArray values;
+            for (auto const& event : source) {
+                JsonObject value;
+                setString(value, L"id", event.id); setString(value, L"text", event.text);
+                setString(value, L"author", event.author); setString(value, L"timestamp", event.timestamp);
+                values.Append(value);
+            }
+            return values;
+        };
+        result.SetNamedValue(L"comments", events(card.comments));
+        result.SetNamedValue(L"history", events(card.history));
+        JsonArray attachments;
+        for (auto const& attachment : card.attachments) {
+            JsonObject value;
+            setString(value, L"id", attachment.id); setString(value, L"name", attachment.name);
+            setString(value, L"file_name", attachment.fileName);
+            value.SetNamedValue(L"image", JsonValue::CreateBooleanValue(attachment.image));
+            attachments.Append(value);
+        }
+        result.SetNamedValue(L"attachments", attachments);
+
         JsonArray checklists;
 
         for (auto const& checklist : card.checklists) {
             JsonObject checklistObject;
 
             setString(checklistObject, L"title", checklist.title);
+            setString(checklistObject, L"id", checklist.id);
 
             JsonArray items;
 
@@ -566,6 +606,9 @@ namespace
 
                 setString(itemObject, L"title", item.title);
                 setString(itemObject, L"kind", item.kind);
+                setString(itemObject, L"id", item.id);
+                setString(itemObject, L"target_card_id", item.targetCardId);
+                setString(itemObject, L"url", item.url);
                 itemObject.SetNamedValue(L"completed", JsonValue::CreateBooleanValue(item.completed));
                 items.Append(itemObject);
             }
@@ -606,16 +649,36 @@ namespace
         for (auto const& checklistValue : object.GetNamedArray(L"checklists")) {
             auto checklistObject = checklistValue.GetObject();
             demo::Checklist checklist{text(checklistObject, L"title"), {}};
+            checklist.id = std::wstring(checklistObject.GetNamedString(L"id", L""));
 
             for (auto const& itemValue : checklistObject.GetNamedArray(L"items")) {
                 auto item = itemValue.GetObject();
 
-                checklist.items.push_back({text(item, L"title"), text(item, L"kind"), item.GetNamedBoolean(L"completed")});
+                checklist.items.push_back({text(item, L"title"), text(item, L"kind"), item.GetNamedBoolean(L"completed"),
+                    std::wstring(item.GetNamedString(L"id", L"")), std::wstring(item.GetNamedString(L"target_card_id", L"")),
+                    std::wstring(item.GetNamedString(L"url", L""))});
             }
 
             result.checklists.push_back(std::move(checklist));
         }
 
+        result.completed = object.GetNamedBoolean(L"completed", false);
+        result.members = readStringArray(object.GetNamedArray(L"members", JsonArray{}));
+        result.coverAttachmentId = std::wstring(object.GetNamedString(L"cover_attachment_id", L""));
+        auto readEvents = [&object](wchar_t const* key) {
+            std::vector<demo::CardEvent> values;
+            for (auto const& entry : object.GetNamedArray(key, JsonArray{})) {
+                auto value = entry.GetObject();
+                values.push_back({text(value, L"id"), text(value, L"text"), text(value, L"author"), text(value, L"timestamp")});
+            }
+            return values;
+        };
+        result.comments = readEvents(L"comments"); result.history = readEvents(L"history");
+        for (auto const& entry : object.GetNamedArray(L"attachments", JsonArray{})) {
+            auto value = entry.GetObject();
+            result.attachments.push_back({text(value, L"id"), text(value, L"name"), text(value, L"file_name"),
+                                          value.GetNamedBoolean(L"image", false)});
+        }
         return result;
     }
 
@@ -635,6 +698,9 @@ namespace
             cards.Append(serializeCard(card));
         }
         object.SetNamedValue(L"cards", cards);
+        JsonArray archived;
+        for (auto const& card : list.archivedCards) { archived.Append(serializeCard(card)); }
+        object.SetNamedValue(L"archived_cards", archived);
         return object;
     }
 
@@ -648,6 +714,9 @@ namespace
         demo::List list{text(object, L"id"), text(object, L"title"), {}};
         for (auto const& value : object.GetNamedArray(L"cards")) {
             list.cards.push_back(parseStoredCard(value.GetObject()));
+        }
+        for (auto const& value : object.GetNamedArray(L"archived_cards", JsonArray{})) {
+            list.archivedCards.push_back(parseStoredCard(value.GetObject()));
         }
         return list;
     }
@@ -936,6 +1005,7 @@ demo::Workspace demo::parseWorkspaceStore(std::string const& json)
         result.weekStartsOnSunday = root.GetNamedBoolean(L"week_starts_on_sunday");
     }
 
+    result.richSampleContentSeeded = root.GetNamedBoolean(L"rich_sample_content_seeded", false);
     if (root.HasKey(L"demo_boards_seeded")) {
         result.demoBoardsSeeded = root.GetNamedBoolean(L"demo_boards_seeded");
     }
@@ -1031,6 +1101,7 @@ std::string demo::serializeWorkspaceStore(Workspace const& workspace)
     }
     root.SetNamedValue(L"my_day_height_ratio", JsonValue::CreateNumberValue(workspace.myDayHeightRatio));
     root.SetNamedValue(L"week_starts_on_sunday", JsonValue::CreateBooleanValue(workspace.weekStartsOnSunday));
+    root.SetNamedValue(L"rich_sample_content_seeded", JsonValue::CreateBooleanValue(workspace.richSampleContentSeeded));
     root.SetNamedValue(L"demo_boards_seeded", JsonValue::CreateBooleanValue(workspace.demoBoardsSeeded));
 
     JsonArray boards;
@@ -1433,10 +1504,16 @@ demo::List demo::createList(std::wstring title)
 }
 
 /**************************************************************************************************/
-/** @fcn        demo::List demo::copyListForPlanning(List const&, std::wstring)
- *  @brief      Creates an independent List with fresh identities and no carried-over dates or progress
- */
-/**************************************************************************************************/
+/** @brief Exports local Card metadata without claiming canonical cross-client exchange. */
+std::string demo::serializeCardExport(Card const& card)
+{
+    JsonObject envelope;
+    setString(envelope, L"format", L"Plenact.Windows.LocalCard.v1");
+    envelope.SetNamedValue(L"card", serializeCard(card));
+    return winrt::to_string(envelope.Stringify());
+}
+
+/** @brief Copies reusable content with fresh identities and reset execution state. */
 demo::List demo::copyListForPlanning(List const& source, std::wstring title)
 {
     auto list = createList(std::move(title));
@@ -1447,10 +1524,32 @@ demo::List demo::copyListForPlanning(List const& source, std::wstring title)
         card.due.clear();
         card.bookmarked = false;
         card.lastViewed.clear();
+        card.completed = false;
+        card.comments.clear();
+        card.history.clear();
+        for (auto& attachment : card.attachments) {
+            auto previous = attachment.id;
+            attachment.id = createId();
+            if (card.coverAttachmentId == previous) { card.coverAttachmentId = attachment.id; }
+        }
 
         for (auto& checklist : card.checklists) {
+            checklist.id = createId();
             for (auto& item : checklist.items) {
+                item.id = createId();
                 item.completed = false;
+            }
+        }
+    }
+    for (auto& card : list.cards) {
+        for (auto& checklist : card.checklists) {
+            for (auto& item : checklist.items) {
+                for (std::size_t index = 0; index < source.cards.size(); ++index) {
+                    if (!item.targetCardId.empty() && item.targetCardId == source.cards[index].id) {
+                        item.targetCardId = list.cards[index].id;
+                        break;
+                    }
+                }
             }
         }
     }

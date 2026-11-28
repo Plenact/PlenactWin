@@ -6,6 +6,7 @@
  */
 /**************************************************************************************************/
 #pragma once
+#include <map>
 
 //************************************************************************************************//
 //                                            INCLUDES                                            //
@@ -218,6 +219,24 @@ namespace winrt::Plenact::implementation
 
         void showDropPosition(std::size_t listIndex, std::optional<std::size_t> position);
         void showCard(std::wstring const& boardId, std::wstring const& listId, std::wstring const& cardId);
+        void renderCardWorkspace();
+        void closeCardWorkspace();
+        void showCardPreview(demo::Card const& card, std::vector<demo::Card> const& context = {});
+        bool updateOpenCard(std::function<void(demo::Card&)> change, std::wstring const& action);
+        void editCardField(int field);
+        void editChecklistAction(std::size_t checklist, std::size_t item);
+        void transferOpenCard(bool copy);
+        void archiveOpenCard();
+        void showArchivedCards();
+        void attachCardFile();
+        void exportOpenCard();
+        std::wstring m_cardBoardId, m_cardListId, m_cardId, m_cardError;
+        std::optional<demo::Card> m_cardPreview;
+        std::vector<demo::Card> m_cardPreviewContext;
+        bool m_cardActivityVisible = true;
+        winrt::weak_ref<winrt::Microsoft::UI::Xaml::Controls::Control> m_cardReturnFocus;
+        std::map<std::wstring, std::wstring> m_cardCommentDrafts;
+
     };
 }
 

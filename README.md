@@ -45,9 +45,8 @@ Lists, Cards, and Notes. Deletion cannot be undone; Cancel is the default. The a
 first remaining Board and records the deletion in Activity. The last Board cannot be deleted.
 Deleted demo Boards stay deleted after restarting.
 Week Board navigation appears in the Planning context bar. Activity shows the
-100 most recent local changes. Card details also show location, labels, and
-read-only checklist progress. Comments are not available. Attachment media is not displayed
-because the fixture has no verified original bytes.
+100 most recent local changes. Cards open in the desktop workspace described below. Legacy fixture
+attachment metadata without original files is not presented as available media.
 
 Plans opens a directory of the current Board's planning Lists and other Boards. Select a List to
 open it directly, or use **Open Board** for the existing side-by-side List layout and drag and drop.
@@ -190,6 +189,63 @@ The header bell shows date reminders from Cards across every Board, grouped into
 prioritizing overdue and due-today reminders. The badge counts matching Cards; it is not an
 unread-message count. Select a reminder to open the original Card and review or edit its dates.
 Reminders refresh when opening the bell, refreshing a view, or the running app rolls into a new day.
-Cards do not yet have a completed state, so reminders remain date-based until their dates change
-or the Card is removed. No cloud connection or Windows notification permission is required.
+Completed and archived Cards do not produce date reminders. Completing checklist actions does
+not complete the Card itself. No cloud connection or Windows notification permission is required.
 These are in-app reminders, with no background delivery while Plenact is closed.
+
+## Desktop Card workspace
+
+All live Cards now open in a shared workspace above the current Board or Library, with an optional
+image cover, title/completion control, compact action toolbar, working details on the left, and
+Comments & History on the right. Hide/show activity expands the working area. Narrow windows stack
+the discussion below the details. Close or Escape returns to the underlying view; modal editors
+retain Escape until saved or cancelled. Navigation shortcuts do not interrupt an open Card editor.
+
+- Edit title, Notes, manual local members, comma-separated labels, location, and start/due dates
+  through explicit Save/Cancel editors. Maps opens a place-search query in the default browser.
+- Add checklists and editable standard actions, web links (HTTP/HTTPS), or links to existing Cards.
+  Completion is saved immediately, with progress and per-Card history. Legacy Action Detail labels
+  remain visible; nested iOS Action Detail editing is not implemented by this local Windows format.
+- Post local comments with the local profile name and actual timestamps. Card workspace changes
+  produce retained history; existing workspace Activity is not fabricated into historical Card events.
+- Attach files up to 50 MB. Originals are copied into `attachments` beside `workspace.json` with
+  generated filenames. PNG/JPEG/BMP attachments can be used as a cover. Missing originals are shown
+  as unavailable. Retained files are not deleted automatically; back up the workspace and attachment
+  directory together. Opening a file uses its Windows-associated application.
+- The upper action menu offers Move, Copy, Archive, Archived Cards, cover removal, and Share/export
+  metadata. Archives retain full content in their original List; restore via the Card menu or
+  Library > Workspace data > Archived Cards. Card copies preserve dates but reset completion,
+  comments/history, and bookmarks. Template copies also reset dates.
+- Share/export writes a `Plenact.Windows.LocalCard.v1` JSON metadata document to an explicitly chosen
+  file. It does not embed attachment bytes, grant shared access, upload anything, or claim canonical
+  Model 1.0/iOS import/export compatibility. Members are manual names, not verified account identities.
+
+Existing saved List templates and all built-in examples use the same Card workspace as read-only
+previews. Examples now include planning labels and first-step checklists. Template application keeps
+Notes, labels, manual assignments, locations, and immutable attachment references while resetting
+dates, completion, comments, history, and recent-visit/bookmark state. List, Card, checklist, action,
+and attachment identities are refreshed; links between Cards copied together target the fresh copies.
+Existing templates are preserved rather than replaced or reseeded. Optional rich fields and archives
+are backward compatible with older local workspace documents; this is still the offline Windows store.
+
+### Rich built-in examples and templates
+
+The built-in catalog now includes three bundled cover images (lakeside, creative studio, woodland
+path) and real offline creative/project/learning worksheets. Every built-in example Card has a
+cover, themed labels, manual example assignments, structured Notes, a detailed checklist, and a
+clearly labeled example discussion. Related-Card actions link neighboring examples. Selected Cards
+also include a worksheet attachment; no downloads or external account are needed to view covers.
+Example discussions use a named example guide and an **Example discussion** label, never invented
+user timestamps or activity. Copies created from templates start with fresh comments and history.
+
+On the first rich-content upgrade, three **Example - ...** List templates are added to Library.
+Untouched built-in Cards in their original Lists receive richer supporting content once. Cards
+with edited titles, Notes, dates, labels, checklist progress, or other rich fields are left alone;
+moved, archived, and deleted Cards are not rewritten or recreated. Custom templates are retained.
+The upgrade marker is persisted, so later edits, cleared covers, and deleted sample templates stay
+as the user leaves them. New Cards created by the user still start blank.
+
+Bundled media is copied into the local attachment directory without overwriting any existing file.
+It is included in F5 and standalone payloads. The cover artwork was generated for this project;
+worksheet files are editable examples. Existing workspaces should be backed up with their attachment
+directory as usual; this change does not connect cloud services or import personal iOS content.

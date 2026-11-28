@@ -344,5 +344,11 @@
         </Grid>
             </NavigationView.Content>
         </NavigationView>
+        <Grid x:Name="CardOverlay" Grid.RowSpan="2" TabFocusNavigation="Cycle" Background="#66000000" Visibility="Collapsed">
+            <Border x:Name="CardSurface" Margin="36,40,36,24" MaxWidth="1240" Background="#FFFDF9"
+                    CornerRadius="14" BorderBrush="#CBD3C9" BorderThickness="1">
+                <Grid x:Name="CardWorkspaceHost" />
+            </Border>
+        </Grid>
     </Grid>
 </Window>

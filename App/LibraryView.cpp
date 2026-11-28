@@ -60,29 +60,12 @@ namespace
                                nullptr, nullptr, nullptr, 0) >= 0);
     }
 
-    /** @fcn        std::vector<demo::List> libraryExamples()
-     *  @brief      Returns independent, read-only sample Lists for preview and copying
-     */
+    /** @brief Returns the shared rich sample catalog for Library previews and fresh copies. */
     std::vector<demo::List> libraryExamples()
     {
-        return {
-            {L"", L"Plan a project", {
-                demo::createCard(L"Picture the outcome", L"Write what would make this project worthwhile and how you will know it is done."),
-                demo::createCard(L"Choose the first step", L"Pick an action small enough to finish in one sitting."),
-                demo::createCard(L"Make time to review", L"Decide when you will look back and adjust your plan.")
-            }},
-            {L"", L"Weekly reflection", {
-                demo::createCard(L"Notice what moved forward", L"Record one thing you completed or learned this week."),
-                demo::createCard(L"Revisit the Queue", L"Choose what to keep, defer, or bring into next week."),
-                demo::createCard(L"Name next week's focus", L"Choose a realistic priority and write why it matters.")
-            }},
-            {L"", L"Explore an idea", {
-                demo::createCard(L"Capture the idea", L"Describe the possibility in your own words."),
-                demo::createCard(L"Gather what you know", L"Keep references, questions, and observations together."),
-                demo::createCard(L"Try a small experiment", L"Choose something you can do to learn whether the idea is worth pursuing.")
-            }}
-        };
+        return demo::planningExamples();
     }
+
 }
 
 namespace winrt::Plenact::implementation
@@ -155,6 +138,10 @@ namespace winrt::Plenact::implementation
 
         if (m_librarySection == LibrarySection::Data) {
             LibraryHeading().Text(L"Workspace data");
+            Button archives;
+            archives.Content(box_value(L"Archived Cards"));
+            archives.Click([this](auto const&, auto const&) { showArchivedCards(); });
+            results.Append(archives);
             std::size_t lists = 0;
             std::size_t cards = 0;
             for (auto const& board : m_workspace.boards) {
@@ -326,10 +313,12 @@ namespace winrt::Plenact::implementation
         }
 
         for (auto const& card : list.cards) {
-            pane.Append(libraryText(card.title, 15, true));
-            if (!card.description.empty()) {
-                pane.Append(libraryText(card.description, 13));
-            }
+            auto row = libraryRow(card.title, card.description.empty() ? L"Open Card preview" : card.description);
+            row.Click([this, card, cards = list.cards, boardId, listId = list.id](auto const&, auto const&) {
+                if (boardId.empty()) { showCardPreview(card, cards); }
+                else { showCard(boardId, listId, card.id); }
+            });
+            pane.Append(row);
         }
         if (list.cards.empty()) {
             pane.Append(libraryText(L"This List has no Cards."));

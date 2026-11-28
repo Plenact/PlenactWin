@@ -425,10 +425,11 @@ namespace
     /**********************************************************************************************/
     std::wstring cardSummary(demo::Card const& card)
     {
-        std::wstring summary;
+        std::wstring summary = card.completed ? L"Completed" : L"";
 
         if (!card.description.empty()) {
-            summary = L"Notes";
+            if (!summary.empty()) { summary += L" | "; }
+            summary += L"Notes";
         }
 
         std::size_t completed = 0;
@@ -488,6 +489,12 @@ namespace winrt::Plenact::implementation
         try {
             ExtendsContentIntoTitleBar(true);
             SetTitleBar(TitleBar());
+            Root().SizeChanged([this](auto const&, SizeChangedEventArgs const& args) {
+                if (CardOverlay().Visibility() == Visibility::Visible
+                    && (args.NewSize().Width < 850) != (args.PreviousSize().Width < 850)) {
+                    renderCardWorkspace();
+                }
+            });
             MyDayResizeThumb().as<IUIElementProtected>().ProtectedCursor(
                 Microsoft::UI::Input::InputSystemCursor::Create(Microsoft::UI::Input::InputSystemCursorShape::SizeNorthSouth));
             MyDayResizeThumb().DragStarted([this](auto const&, Primitives::DragStartedEventArgs const&) {
@@ -542,6 +549,13 @@ namespace winrt::Plenact::implementation
             // Preview runs before focused text boxes and other controls consume the chord.
             Root().PreviewKeyDown([this](auto const&, Input::KeyRoutedEventArgs const& args) {
                 using Windows::System::VirtualKey;
+                if (CardOverlay().Visibility() == Visibility::Visible) {
+                    if (args.Key() == VirtualKey::Escape && !hasModalEditor()) {
+                        closeCardWorkspace();
+                        args.Handled(true);
+                    }
+                    return;
+                }
                 if (args.Key() == VirtualKey::Escape && m_currentView == WorkspaceView::MyDay
                     && VisualTreeHelper::GetOpenPopupsForXamlRoot(Root().XamlRoot()).Size() == 0) {
                     dismissMyDay();
@@ -621,6 +635,7 @@ namespace winrt::Plenact::implementation
 
             auto seed              = demo::makeDemoBoard(demo::loadWorkspace(fixturePath()));
             auto const demoBoardId = seed.id;
+            const auto sampleBaseline = seed;
 
             m_workspace = demo::loadOrCreateWorkspace(m_workspacePath, std::move(seed));
 
@@ -648,6 +663,10 @@ namespace winrt::Plenact::implementation
 
             GetLocalTime(&today);
             changed = demo::ensureDemoBoards(updated) || changed;
+            const auto sampleMedia = (std::filesystem::path(fixturePath()).parent_path() / L"media").wstring();
+            if (demo::installSampleMedia(m_workspacePath, sampleMedia)) {
+                changed = demo::ensureRichSampleContent(updated, sampleBaseline) || changed;
+            }
 
             for (auto& board : updated.boards) {
                 if (board.isWeekBoard) {
@@ -1412,6 +1431,7 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     void MainWindow::showCurrentView()
     {
+        closeCardWorkspace();
         // My day always layers over today's current weekly Board, including on startup.
         if (m_currentView == WorkspaceView::MyDay && !currentBoard().followsCurrentWeek) {
             auto weekly = std::find_if(m_workspace.boards.begin(), m_workspace.boards.end(),
@@ -1518,7 +1538,7 @@ namespace winrt::Plenact::implementation
      */
     bool MainWindow::tryToggleNavigationShortcut()
     {
-        if (hasModalEditor()) {
+        if (hasModalEditor() || CardOverlay().Visibility() == Visibility::Visible) {
             return false;
         }
         DesktopNavigation().IsPaneOpen(!DesktopNavigation().IsPaneOpen());
@@ -1532,7 +1552,7 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     bool MainWindow::tryNavigateViewShortcut(int index)
     {
-        if (m_workspace.boards.empty()) {
+        if (m_workspace.boards.empty() || CardOverlay().Visibility() == Visibility::Visible) {
             return false;
         }
         auto popups = VisualTreeHelper::GetOpenPopupsForXamlRoot(Root().XamlRoot());
@@ -1902,6 +1922,7 @@ namespace winrt::Plenact::implementation
         for (auto const& board : m_workspace.boards) {
             for (auto const& list : board.lists) {
                 for (auto const& card : list.cards) {
+                    if (card.completed) { continue; }
                     auto due = card.due.substr(0, 10);
                     auto start = card.start.substr(0, 10);
                     const bool dated = demo::isValidCalendarDate(due);
@@ -2169,7 +2190,7 @@ namespace winrt::Plenact::implementation
                 auto const horizon = dateOffset(today, 7);
                 auto firstExcluded = std::remove_if(cards.begin(), cards.end(), [&horizon](CardLocation const& location) {
                     auto due = location.card->due.substr(0, 10);
-                    return !demo::isValidCalendarDate(due) || due >= horizon;
+                    return location.card->completed || !demo::isValidCalendarDate(due) || due >= horizon;
                 });
                 cards.erase(firstExcluded, cards.end());
                 std::stable_sort(cards.begin(), cards.end(), [](CardLocation const& first, CardLocation const& second) {
@@ -3356,317 +3377,19 @@ namespace winrt::Plenact::implementation
     }
 
     /**********************************************************************************************/
-    /** @fcn        void MainWindow::showCard(std::wstring const& boardId, std::wstring const& listId,
-     *                                        std::wstring const& cardId)
-     *  @brief      Shows the read-only Card details dialog
-     *  @details    Displays the owning List badge, Notes, read-only checklists with progress bars,
-     *              the Comments placeholder, start/due dates, location, and labels; the layout
-     *              adapts to narrow windows, and the Edit button opens editCard() on close
-     *
-     *  @param    [in]  boardId  ID of the Board owning the Card
-     *  @param    [in]  listId   ID of the List holding the Card
-     *  @param    [in]  cardId   ID of the Card to show
-     */
-    /**********************************************************************************************/
+    /** @brief Opens the desktop Card workspace over the current navigation. */
     void MainWindow::showCard(std::wstring const& boardId, std::wstring const& listId, std::wstring const& cardId)
     {
-        auto const& board = boardById(m_workspace, boardId);
-
-        auto listPosition =
-            std::find_if(board.lists.begin(), board.lists.end(), [&listId](auto const& value) { return value.id == listId; });
-
-        if (listPosition == board.lists.end()) {
-            showError(L"The List could not be found.");
-
-            return;
-        }
-
-        auto cardPosition = std::find_if(listPosition->cards.begin(), listPosition->cards.end(),
-                                         [&cardId](auto const& value) { return value.id == cardId; });
-
-        if (cardPosition == listPosition->cards.end()) {
-            showError(L"The Card could not be found.");
-
-            return;
-        }
-
-        auto const& list = *listPosition;
-        auto const& card = *cardPosition;
-
-        ContentDialog dialog;
-
-        dialog.XamlRoot(Root().XamlRoot());
-        Microsoft::UI::Xaml::Automation::AutomationProperties::SetName(dialog, card.title);
-        dialog.PrimaryButtonText(L"Edit");
-        dialog.SecondaryButtonText(card.bookmarked ? L"Remove bookmark" : L"Bookmark");
-        dialog.CloseButtonText(L"Close");
-
-        auto dialogWidth = (std::min)(960.0, (std::max)(320.0, Root().ActualWidth() - 48));
-
-        dialog.Resources().Insert(box_value(L"ContentDialogMaxWidth"), box_value(dialogWidth));
-
-        StackPanel titleArea;
-
-        titleArea.Spacing(14);
-
-        Border listBadge;
-
-        listBadge.Background(color(234, 239, 234));
-        listBadge.CornerRadius(CornerRadius{5, 5, 5, 5});
-        listBadge.Padding(Thickness{9, 5, 9, 5});
-        listBadge.HorizontalAlignment(HorizontalAlignment::Left);
-
-        auto listName = label(L"In " + list.title, 12);
-
-        listName.Foreground(color(66, 87, 76));
-        listBadge.Child(listName);
-        titleArea.Children().Append(listBadge);
-        titleArea.Children().Append(heading(card.title, 23));
-        dialog.Title(titleArea);
-
-        Grid details;
-
-        details.ColumnSpacing(20);
-        details.RowSpacing(20);
-
-        bool compact = dialogWidth < 640;
-
-        if (compact) {
-            RowDefinition mainRow;
-
-            mainRow.Height(GridLengthHelper::Auto());
-            details.RowDefinitions().Append(mainRow);
-
-            RowDefinition sideRow;
-
-            sideRow.Height(GridLengthHelper::Auto());
-            details.RowDefinitions().Append(sideRow);
-        } else {
-            ColumnDefinition mainColumn;
-
-            mainColumn.Width(GridLength{2, GridUnitType::Star});
-            details.ColumnDefinitions().Append(mainColumn);
-
-            ColumnDefinition sideColumn;
-
-            sideColumn.Width(GridLength{1.4, GridUnitType::Star});
-            details.ColumnDefinitions().Append(sideColumn);
-        }
-
-        StackPanel main;
-
-        main.Spacing(24);
-
-        StackPanel description;
-
-        description.Spacing(10);
-        description.Children().Append(sectionHeading(L"≡", L"Notes"));
-
-        auto descriptionText = label(card.description.empty() ? L"No notes yet." : card.description, 14);
-        descriptionText.Margin(Thickness{28, 0, 0, 0});
-        description.Children().Append(descriptionText);
-        main.Children().Append(description);
-
-        for (auto const& checklist : card.checklists) {
-            StackPanel section;
-
-            section.Spacing(9);
-            section.Children().Append(sectionHeading(L"☑", checklist.title));
-
-            std::size_t completed = 0;
-
-            for (auto const& item : checklist.items) {
-                if (item.completed) {
-                    ++completed;
-                }
-            }
-
-            auto percent = checklist.items.empty() ? 0.0 : 100.0 * static_cast<double>(completed) / checklist.items.size();
-
-            Grid progressRow;
-            ColumnDefinition percentColumn;
-
-            percentColumn.Width(GridLength{38, GridUnitType::Pixel});
-            progressRow.ColumnDefinitions().Append(percentColumn);
-
-            ColumnDefinition barColumn;
-
-            barColumn.Width(GridLength{1, GridUnitType::Star});
-            progressRow.ColumnDefinitions().Append(barColumn);
-
-            auto percentText = label(std::to_wstring(static_cast<int>(percent)) + L"%", 12);
-
-            percentText.Foreground(color(103, 116, 108));
-            progressRow.Children().Append(percentText);
-
-            Border track;
-
-            track.Background(color(224, 229, 224));
-            track.CornerRadius(CornerRadius{3, 3, 3, 3});
-            track.Height(6);
-            track.VerticalAlignment(VerticalAlignment::Center);
-            Grid::SetColumn(track, 1);
-            progressRow.Children().Append(track);
-
-            ProgressBar progress;
-
-            progress.Minimum(0);
-            progress.Maximum(100);
-            progress.Value(percent);
-            progress.Height(6);
-            progress.VerticalAlignment(VerticalAlignment::Center);
-            progress.Foreground(color(69, 137, 103));
-            Microsoft::UI::Xaml::Automation::AutomationProperties::SetName(progress, checklist.title + L" progress");
-            Grid::SetColumn(progress, 1);
-            progressRow.Children().Append(progress);
-            section.Children().Append(progressRow);
-
-            for (auto const& item : checklist.items) {
-                CheckBox check;
-
-                check.IsChecked(box_value(item.completed).as<Windows::Foundation::IReference<bool>>());
-                check.IsEnabled(false);
-                check.Margin(Thickness{22, 0, 0, 0});
-
-                StackPanel itemContent;
-
-                itemContent.Spacing(2);
-                itemContent.Children().Append(label(item.title, 14));
-
-                if (item.kind != L"Action") {
-                    auto kind = label(item.kind, 11);
-
-                    kind.Foreground(color(103, 116, 108));
-                    itemContent.Children().Append(kind);
-                }
-
-                check.Content(itemContent);
-                Microsoft::UI::Xaml::Automation::AutomationProperties::SetName(check, item.title + L" (" + item.kind + L")");
-                section.Children().Append(check);
-            }
-
-            main.Children().Append(section);
-        }
-
-        if (compact) {
-            details.Children().Append(main);
-        } else {
-            ScrollViewer mainScroll;
-
-            mainScroll.VerticalScrollMode(ScrollMode::Enabled);
-            mainScroll.VerticalScrollBarVisibility(ScrollBarVisibility::Auto);
-            mainScroll.HorizontalScrollBarVisibility(ScrollBarVisibility::Disabled);
-            mainScroll.IsTabStop(true);
-            mainScroll.MaxHeight((std::min)(500.0, (std::max)(120.0, Root().ActualHeight() - 280)));
-            mainScroll.Content(main);
-            details.Children().Append(mainScroll);
-        }
-
-        Border sidebar;
-
-        sidebar.Background(color(240, 242, 240));
-        sidebar.CornerRadius(CornerRadius{8, 8, 8, 8});
-        sidebar.Padding(Thickness{18, 18, 18, 18});
-
-        if (compact) {
-            Grid::SetRow(sidebar, 1);
-        } else {
-            Grid::SetColumn(sidebar, 1);
-        }
-
-        StackPanel info;
-
-        info.Spacing(18);
-
-        StackPanel activity;
-
-        activity.Spacing(10);
-        activity.Children().Append(sectionHeading(L"▤", L"Comments"));
-
-        auto activityText = label(L"Comments are not available. Recent local changes are shown "
-                                  L"in the Activity view.",
-                                  13);
-        activityText.Foreground(color(103, 116, 108));
-        activityText.Margin(Thickness{28, 0, 0, 0});
-        activity.Children().Append(activityText);
-        info.Children().Append(activity);
-
-        StackPanel metadata;
-
-        metadata.Spacing(12);
-        metadata.Children().Append(heading(L"Card details", 15));
-        addDetail(metadata, L"Start", card.start.empty() ? L"Not scheduled" : card.start);
-        addDetail(metadata, L"Due", card.due.empty() ? L"No due date" : card.due);
-
-        if (!card.location.empty()) {
-            addDetail(metadata, L"Place", card.location);
-        }
-
-        if (!card.labels.empty()) {
-            metadata.Children().Append(heading(L"Labels", 12));
-
-            for (auto const& name : card.labels) {
-                Border badge;
-
-                badge.Background(color(218, 234, 221));
-                badge.CornerRadius(CornerRadius{5, 5, 5, 5});
-                badge.Padding(Thickness{9, 5, 9, 5});
-                badge.HorizontalAlignment(HorizontalAlignment::Left);
-                badge.Child(heading(name, 12));
-                metadata.Children().Append(badge);
+        if (CardOverlay().Visibility() != Visibility::Visible) {
+            if (auto focused = Input::FocusManager::GetFocusedElement(Root().XamlRoot()).try_as<Control>()) {
+                m_cardReturnFocus = focused;
             }
         }
-
-        info.Children().Append(metadata);
-        info.Children().Append(label(L"Saved locally on this PC", 12));
-        sidebar.Child(info);
-        details.Children().Append(sidebar);
-
-        ScrollViewer scroll;
-
-        scroll.VerticalScrollMode(ScrollMode::Enabled);
-        scroll.VerticalScrollBarVisibility(ScrollBarVisibility::Auto);
-        scroll.HorizontalScrollBarVisibility(ScrollBarVisibility::Disabled);
-        scroll.IsTabStop(true);
-        scroll.MaxHeight((std::min)(550.0, (std::max)(160.0, Root().ActualHeight() - 240)));
-        scroll.Width(dialogWidth - 96);
-        scroll.Content(details);
-        dialog.Content(scroll);
-
-        auto const viewedAt = localTimestamp();
-        if (card.lastViewed != viewedAt) {
-            try {
-                auto updated = m_workspace;
-                auto& liveCard = workspaceCard(m_workspace, boardId, listId, cardId);
-                auto& savedCard = workspaceCard(updated, boardId, listId, cardId);
-                savedCard.lastViewed = viewedAt;
-                demo::saveWorkspaceStore(m_workspacePath, updated);
-                liveCard.lastViewed.swap(savedCard.lastViewed);
-            } catch (hresult_error const&) {
-                info.Children().Append(label(L"This visit could not be saved to Activity.", 12));
-            } catch (std::exception const&) {
-                info.Children().Append(label(L"This visit could not be saved to Activity.", 12));
-            }
-        }
-
-        auto operation = dialog.ShowAsync();
-
-        operation.Completed([weak = get_weak(), boardId, listId, cardId](auto const& result, Windows::Foundation::AsyncStatus status) {
-            auto self = weak.get();
-            if (!self || status != Windows::Foundation::AsyncStatus::Completed) {
-                return;
-            }
-            auto action = result.GetResults();
-            if (action == ContentDialogResult::Secondary) {
-                self->toggleBookmark(boardId, listId, cardId);
-                return;
-            }
-            if (self->m_currentView == WorkspaceView::Activity && self->m_activityFilter == ActivityFilter::Saved) {
-                self->showActivityView();
-            }
-            if (action == ContentDialogResult::Primary) {
-                self->editCard(boardId, listId, cardId);
-            }
-        });
+        m_cardError.clear();
+        m_cardPreview.reset();
+        m_cardBoardId = boardId;
+        m_cardListId = listId;
+        m_cardId = cardId;
+        renderCardWorkspace();
     }
 }
