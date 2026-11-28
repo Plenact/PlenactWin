@@ -254,3 +254,11 @@ Bundled media is copied into the local attachment directory without overwriting 
 It is included in F5 and standalone payloads. The cover artwork was generated for this project;
 worksheet files are editable examples. Existing workspaces should be backed up with their attachment
 directory as usual; this change does not connect cloud services or import personal iOS content.
+
+### My day startup preview
+
+On launch, an untouched My day panel slides down after 1.75 seconds using the existing
+400 ms dismissal animation, leaving the Day planning view accessible. Pointer movement,
+clicks/touch, scrolling, or keyboard input cancel this startup-only dismissal. Navigation
+also cancels it; reopening My day manually never rearms the timer. Open popups or Card
+details prevent automatic dismissal. No daily plan or saved panel-height preference changes.

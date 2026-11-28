@@ -1,111 +1,21 @@
-Release build started: Sat 11/28/2026 10:17:10.77
+Release build started: Sat 11/28/2026 10:35:45.00
 Building the Release application...
 MSBuild version 17.14.23+b0019275e for .NET Framework
 
   Determining projects to restore...
-  64 bit MIDLRT Processing D:\Documents\Work\Plenact\PlenactWin\App\MainWindow.idl
-  MainWindow.idl
-  64 bit MIDLRT Processing C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\winrt\winrtbase.idl
-  winrtbase.idl
-  64 bit MIDLRT Processing C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\winrt\midlbase.idl
-  midlbase.idl
-  Processing WinMD d:\documents\work\plenact\plenactwin\app\packages\microsoft.windowsappsdk.interactiveexperiences.2.1.3\metadata\10.0.18362.0\microsoft.foundation.winmd
-  Processing WinMD d:\documents\work\plenact\plenactwin\app\packages\microsoft.windowsappsdk.ai.2.3.4\metadata\microsoft.graphics.imaging.winmd
-  Processing WinMD d:\documents\work\plenact\plenactwin\app\packages\microsoft.windowsappsdk.interactiveexperiences.2.1.3\metadata\10.0.18362.0\microsoft.graphics.winmd
-  Processing WinMD d:\documents\work\plenact\plenactwin\app\packages\microsoft.windowsappsdk.foundation.2.3.5\metadata\microsoft.security.authentication.oauth.winmd
-  Processing WinMD d:\documents\work\plenact\plenactwin\app\packages\microsoft.windowsappsdk.winui.2.3.0\metadata\microsoft.ui.text.winmd
-  Processing WinMD d:\documents\work\plenact\plenactwin\app\packages\microsoft.windowsappsdk.interactiveexperiences.2.1.3\metadata\10.0.18362.0\microsoft.ui.winmd
-  Processing WinMD d:\documents\work\plenact\plenactwin\app\packages\microsoft.windowsappsdk.winui.2.3.0\metadata\microsoft.ui.xaml.winmd
-  Processing WinMD d:\documents\work\plenact\plenactwin\app\packages\microsoft.web.webview2.1.0.3719.77\lib\microsoft.web.webview2.core.winmd
-  Processing WinMD d:\documents\work\plenact\plenactwin\app\packages\microsoft.windowsappsdk.ai.2.3.4\metadata\microsoft.windows.ai.contentsafety.winmd
-  Processing WinMD d:\documents\work\plenact\plenactwin\app\packages\microsoft.windowsappsdk.ai.2.3.4\metadata\microsoft.windows.ai.foundation.winmd
-  Processing WinMD d:\documents\work\plenact\plenactwin\app\packages\microsoft.windowsappsdk.ai.2.3.4\metadata\microsoft.windows.ai.imaging.winmd
-  Processing WinMD d:\documents\work\plenact\plenactwin\app\packages\microsoft.windows.ai.machinelearning.2.1.74\metadata\microsoft.windows.ai.machinelearning.winmd
-  Processing WinMD d:\documents\work\plenact\plenactwin\app\packages\microsoft.windowsappsdk.ai.2.3.4\metadata\microsoft.windows.ai.text.winmd
-  Processing WinMD d:\documents\work\plenact\plenactwin\app\packages\microsoft.windowsappsdk.ai.2.3.4\metadata\microsoft.windows.ai.video.winmd
-  Processing WinMD d:\documents\work\plenact\plenactwin\app\packages\microsoft.windowsappsdk.ai.2.3.4\metadata\microsoft.windows.ai.winmd
-  Processing WinMD d:\documents\work\plenact\plenactwin\app\packages\microsoft.windowsappsdk.foundation.2.3.5\metadata\microsoft.windows.applicationmodel.background.universalbgtask.winmd
-  Processing WinMD d:\documents\work\plenact\plenactwin\app\packages\microsoft.windowsappsdk.foundation.2.3.5\metadata\microsoft.windows.applicationmodel.background.winmd
-  Processing WinMD d:\documents\work\plenact\plenactwin\app\packages\microsoft.windowsappsdk.foundation.2.3.5\metadata\microsoft.windows.applicationmodel.dynamicdependency.winmd
-  Processing WinMD d:\documents\work\plenact\plenactwin\app\packages\microsoft.windowsappsdk.foundation.2.3.5\metadata\microsoft.windows.applicationmodel.resources.winmd
-  Processing WinMD d:\documents\work\plenact\plenactwin\app\packages\microsoft.windowsappsdk.foundation.2.3.5\metadata\microsoft.windows.applicationmodel.windowsappruntime.winmd
-  Processing WinMD d:\documents\work\plenact\plenactwin\app\packages\microsoft.windowsappsdk.foundation.2.3.5\metadata\microsoft.windows.applifecycle.winmd
-  Processing WinMD d:\documents\work\plenact\plenactwin\app\packages\microsoft.windowsappsdk.foundation.2.3.5\metadata\microsoft.windows.appnotifications.builder.winmd
-  Processing WinMD d:\documents\work\plenact\plenactwin\app\packages\microsoft.windowsappsdk.foundation.2.3.5\metadata\microsoft.windows.appnotifications.winmd
-  Processing WinMD d:\documents\work\plenact\plenactwin\app\packages\microsoft.windowsappsdk.foundation.2.3.5\metadata\microsoft.windows.badgenotifications.winmd
-  Processing WinMD d:\documents\work\plenact\plenactwin\app\packages\microsoft.windowsappsdk.foundation.2.3.5\metadata\microsoft.windows.foundation.winmd
-  Processing WinMD d:\documents\work\plenact\plenactwin\app\packages\microsoft.windowsappsdk.foundation.2.3.5\metadata\microsoft.windows.globalization.winmd
-  Processing WinMD d:\documents\work\plenact\plenactwin\app\packages\microsoft.windowsappsdk.foundation.2.3.5\metadata\microsoft.windows.management.deployment.winmd
-  Processing WinMD d:\documents\work\plenact\plenactwin\app\packages\microsoft.windowsappsdk.foundation.2.3.5\metadata\microsoft.windows.media.capture.winmd
-  Processing WinMD d:\documents\work\plenact\plenactwin\app\packages\microsoft.windowsappsdk.foundation.2.3.5\metadata\microsoft.windows.pushnotifications.winmd
-  Processing WinMD d:\documents\work\plenact\plenactwin\app\packages\microsoft.windowsappsdk.foundation.2.3.5\metadata\microsoft.windows.security.accesscontrol.winmd
-  Processing WinMD d:\documents\work\plenact\plenactwin\app\packages\microsoft.windowsappsdk.foundation.2.3.5\metadata\microsoft.windows.storage.pickers.winmd
-  Processing WinMD d:\documents\work\plenact\plenactwin\app\packages\microsoft.windowsappsdk.foundation.2.3.5\metadata\microsoft.windows.storage.winmd
-  Processing WinMD d:\documents\work\plenact\plenactwin\app\packages\microsoft.windowsappsdk.foundation.2.3.5\metadata\microsoft.windows.system.power.winmd
-  Processing WinMD d:\documents\work\plenact\plenactwin\app\packages\microsoft.windowsappsdk.foundation.2.3.5\metadata\microsoft.windows.system.winmd
-  Processing WinMD d:\documents\work\plenact\plenactwin\app\packages\microsoft.windowsappsdk.widgets.2.0.5\metadata\microsoft.windows.widgets.winmd
-  Processing WinMD c:\program files (x86)\windows kits\10\references\10.0.26100.0\windows.ai.machinelearning.machinelearningcontract\5.0.0.0\windows.ai.machinelearning.machinelearningcontract.winmd
-  Processing WinMD c:\program files (x86)\windows kits\10\references\10.0.26100.0\windows.ai.machinelearning.preview.machinelearningpreviewcontract\2.0.0.0\windows.ai.machinelearning.preview.machinelearningpreviewcontract.winmd
-  Processing WinMD c:\program files (x86)\windows kits\10\references\10.0.26100.0\windows.applicationmodel.calls.background.callsbackgroundcontract\4.0.0.0\windows.applicationmodel.calls.background.callsbackgroundcontract.winmd
-  Processing WinMD c:\program files (x86)\windows kits\10\references\10.0.26100.0\windows.applicationmodel.calls.callsphonecontract\7.0.0.0\windows.applicationmodel.calls.callsphonecontract.winmd
-  Processing WinMD c:\program files (x86)\windows kits\10\references\10.0.26100.0\windows.applicationmodel.calls.callsvoipcontract\5.0.0.0\windows.applicationmodel.calls.callsvoipcontract.winmd
-  Processing WinMD c:\program files (x86)\windows kits\10\references\10.0.26100.0\windows.applicationmodel.communicationblocking.communicationblockingcontract\2.0.0.0\windows.applicationmodel.communicationblocking.communicationblockingcontract.winmd
-  Processing WinMD c:\program files (x86)\windows kits\10\references\10.0.26100.0\windows.applicationmodel.socialinfo.socialinfocontract\2.0.0.0\windows.applicationmodel.socialinfo.socialinfocontract.winmd
-  Processing WinMD c:\program files (x86)\windows kits\10\references\10.0.26100.0\windows.applicationmodel.startuptaskcontract\3.0.0.0\windows.applicationmodel.startuptaskcontract.winmd
-  Processing WinMD c:\program files (x86)\windows kits\10\references\10.0.26100.0\windows.devices.custom.customdevicecontract\1.0.0.0\windows.devices.custom.customdevicecontract.winmd
-  Processing WinMD c:\program files (x86)\windows kits\10\references\10.0.26100.0\windows.devices.deviceslowlevelcontract\3.0.0.0\windows.devices.deviceslowlevelcontract.winmd
-  Processing WinMD c:\program files (x86)\windows kits\10\references\10.0.26100.0\windows.devices.printers.printerscontract\1.0.0.0\windows.devices.printers.printerscontract.winmd
-  Processing WinMD c:\program files (x86)\windows kits\10\references\10.0.26100.0\windows.devices.smartcards.smartcardbackgroundtriggercontract\3.0.0.0\windows.devices.smartcards.smartcardbackgroundtriggercontract.winmd
-  Processing WinMD c:\program files (x86)\windows kits\10\references\10.0.26100.0\windows.devices.smartcards.smartcardemulatorcontract\6.0.0.0\windows.devices.smartcards.smartcardemulatorcontract.winmd
-  Processing WinMD c:\program files (x86)\windows kits\10\references\10.0.26100.0\windows.foundation.foundationcontract\4.0.0.0\windows.foundation.foundationcontract.winmd
-  Processing WinMD c:\program files (x86)\windows kits\10\references\10.0.26100.0\windows.foundation.universalapicontract\19.0.0.0\windows.foundation.universalapicontract.winmd
-  Processing WinMD c:\program files (x86)\windows kits\10\references\10.0.26100.0\windows.gaming.xboxlive.storageapicontract\1.0.0.0\windows.gaming.xboxlive.storageapicontract.winmd
-  Processing WinMD c:\program files (x86)\windows kits\10\references\10.0.26100.0\windows.graphics.printing3d.printing3dcontract\4.0.0.0\windows.graphics.printing3d.printing3dcontract.winmd
-  Processing WinMD c:\program files (x86)\windows kits\10\references\10.0.26100.0\windows.networking.connectivity.wwancontract\3.0.0.0\windows.networking.connectivity.wwancontract.winmd
-  Processing WinMD c:\program files (x86)\windows kits\10\references\10.0.26100.0\windows.networking.sockets.controlchanneltriggercontract\3.0.0.0\windows.networking.sockets.controlchanneltriggercontract.winmd
-  Processing WinMD c:\program files (x86)\windows kits\10\references\10.0.26100.0\windows.security.isolation.isolatedwindowsenvironmentcontract\5.0.0.0\windows.security.isolation.isolatedwindowsenvironmentcontract.winmd
-  Processing WinMD c:\program files (x86)\windows kits\10\references\10.0.26100.0\windows.services.maps.guidancecontract\3.0.0.0\windows.services.maps.guidancecontract.winmd
-  Processing WinMD c:\program files (x86)\windows kits\10\references\10.0.26100.0\windows.services.maps.localsearchcontract\4.0.0.0\windows.services.maps.localsearchcontract.winmd
-  Processing WinMD c:\program files (x86)\windows kits\10\references\10.0.26100.0\windows.services.store.storecontract\4.0.0.0\windows.services.store.storecontract.winmd
-  Processing WinMD c:\program files (x86)\windows kits\10\references\10.0.26100.0\windows.services.targetedcontent.targetedcontentcontract\1.0.0.0\windows.services.targetedcontent.targetedcontentcontract.winmd
-  Processing WinMD c:\program files (x86)\windows kits\10\references\10.0.26100.0\windows.storage.provider.cloudfilescontract\7.0.0.0\windows.storage.provider.cloudfilescontract.winmd
-  Processing WinMD c:\program files (x86)\windows kits\10\references\10.0.26100.0\windows.system.profile.profilehardwaretokencontract\1.0.0.0\windows.system.profile.profilehardwaretokencontract.winmd
-  Processing WinMD c:\program files (x86)\windows kits\10\references\10.0.26100.0\windows.system.profile.profileretailinfocontract\2.0.0.0\windows.system.profile.profileretailinfocontract.winmd
-  Processing WinMD c:\program files (x86)\windows kits\10\references\10.0.26100.0\windows.system.profile.profilesharedmodecontract\2.0.0.0\windows.system.profile.profilesharedmodecontract.winmd
-  Processing WinMD c:\program files (x86)\windows kits\10\references\10.0.26100.0\windows.system.profile.systemmanufacturers.systemmanufacturerscontract\3.0.0.0\windows.system.profile.systemmanufacturers.systemmanufacturerscontract.winmd
-  Processing WinMD c:\program files (x86)\windows kits\10\references\10.0.26100.0\windows.system.systemmanagementcontract\7.0.0.0\windows.system.systemmanagementcontract.winmd
-  Processing WinMD c:\program files (x86)\windows kits\10\references\10.0.26100.0\windows.ui.uiautomation.uiautomationcontract\2.0.0.0\windows.ui.uiautomation.uiautomationcontract.winmd
-  Processing WinMD c:\program files (x86)\windows kits\10\references\10.0.26100.0\windows.ui.viewmanagement.viewmanagementviewscalingcontract\1.0.0.0\windows.ui.viewmanagement.viewmanagementviewscalingcontract.winmd
-  Processing WinMD c:\program files (x86)\windows kits\10\references\10.0.26100.0\windows.ui.xaml.core.direct.xamldirectcontract\5.0.0.0\windows.ui.xaml.core.direct.xamldirectcontract.winmd
-  Microsoft(R) Metadata Merge Utility Version 10.0.49.
-  
-  
-  Processing input metadata file Plenact\x64\Release\Unmerged\MainWindow.winmd.
-  Processing input metadata file Plenact\x64\Release\Unmerged\XamlMetaDataProvider.winmd.
-  Saved output metadata file Plenact.winmd.
-  Validating metadata file Plenact\x64\Release\Merged\Plenact.winmd.
   WindowsAppSDKMLDeploymentMode=SelfContained
-  DemoWorkspace.cpp
-  SampleCardContent.cpp
-  AccountSettings.cpp
-  App.xaml.cpp
-  CardWorkspace.cpp
-  LibraryView.cpp
-  MainWindow.xaml.cpp
   MyDayView.cpp
   Generating code
   Finished generating code
-  XamlTypeInfo.g.cpp
      Creating library D:\Documents\Work\Plenact\PlenactWin\App\x64\Release\StandalonePayload\Plenact.lib and object D:\Documents\Work\Plenact\PlenactWin\App\x64\Release\StandalonePayload\Plenact.exp
   Generating code
   Previous IPDB and IOBJ mismatch, fall back to full compilation.
-  All 15506 functions were compiled because no usable IPDB/IOBJ from previous compilation was found.
+  All 15793 functions were compiled because no usable IPDB/IOBJ from previous compilation was found.
   Finished generating code
   Plenact.vcxproj -> D:\Documents\Work\Plenact\PlenactWin\App\x64\Release\StandalonePayload\Plenact.exe
 Building the standalone launcher...
 MSBuild version 17.14.23+b0019275e for .NET Framework
 
-  StandaloneLauncher.cpp
   StandaloneLauncher.vcxproj -> D:\Documents\Work\Plenact\PlenactWin\App\x64\Release\StandaloneBuilder\StandaloneLauncher.exe
 Packaging the application and runtime into one executable...
 Release build complete: D:\Documents\Work\Plenact\PlenactWin\Release\Plenact.exe

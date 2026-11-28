@@ -179,6 +179,58 @@ namespace winrt::Plenact::implementation
     }
 
 
+    /** @fn         void MainWindow::cancelMyDayStartupDismissal()
+     *  @brief      Cancels the startup-only dismissal without changing the displayed plan
+     */
+    void MainWindow::cancelMyDayStartupDismissal()
+    {
+
+        if (m_myDayStartupTimer) {
+
+            m_myDayStartupTimer.Stop();
+            m_myDayStartupTimer = nullptr;
+        }
+    }
+
+
+    /** @fn         void MainWindow::startMyDayStartupDismissal()
+     *  @brief      Lets an untouched startup preview slide away after 1.75 seconds
+     *  @details    Called only after initial rendering; later navigation never rearms the timer.
+     *              Open editors, popups, and Card details prevent automatic dismissal.
+     */
+    void MainWindow::startMyDayStartupDismissal()
+    {
+
+        cancelMyDayStartupDismissal();
+
+        if (m_currentView != WorkspaceView::MyDay || MyDayOverlay().Visibility() != Visibility::Visible) {
+
+            return;
+        }
+
+        m_myDayStartupTimer = DispatcherQueue().CreateTimer();
+        m_myDayStartupTimer.IsRepeating(false);
+        m_myDayStartupTimer.Interval(std::chrono::milliseconds{1750});
+        m_myDayStartupTimer.Tick([weak = get_weak()](auto const&, auto const&) {
+
+            if (auto self = weak.get()) {
+
+                self->cancelMyDayStartupDismissal();
+
+                if (self->m_currentView == WorkspaceView::MyDay && !self->m_myDayClosing
+                    && self->MyDayOverlay().Visibility() == Visibility::Visible && self->CardOverlay().Visibility() != Visibility::Visible
+                    && Media::VisualTreeHelper::GetOpenPopupsForXamlRoot(self->Root().XamlRoot()).Size() == 0) {
+
+                    self->dismissMyDay();
+                }
+            }
+
+        });
+
+        m_myDayStartupTimer.Start();
+    }
+
+
     /** @fn         void MainWindow::showMyDayView()
      *  @brief      Presents a small daily plan and expands into original Cards and scheduled work
      */

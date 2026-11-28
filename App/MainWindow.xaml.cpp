@@ -587,6 +587,28 @@ namespace winrt::Plenact::implementation
 
             });
 
+            // Observe handled input too, so buttons, editors, and scrolling keep the startup sheet open.
+            Input::PointerEventHandler startupInput{[weak = get_weak()](auto const&, auto const&) {
+
+                if (auto self = weak.get()) {
+
+                    self->cancelMyDayStartupDismissal();
+                }
+
+            }};
+
+            Root().AddHandler(UIElement::PointerPressedEvent(), box_value(startupInput), true);
+            Root().AddHandler(UIElement::PointerMovedEvent(), box_value(startupInput), true);
+            Root().AddHandler(UIElement::PointerWheelChangedEvent(), box_value(startupInput), true);
+            Closed([weak = get_weak()](auto const&, auto const&) {
+
+                if (auto self = weak.get()) {
+
+                    self->cancelMyDayStartupDismissal();
+                }
+
+            });
+
             MyDayResizeThumb().as<IUIElementProtected>().ProtectedCursor(
                 Microsoft::UI::Input::InputSystemCursor::Create(Microsoft::UI::Input::InputSystemCursorShape::SizeNorthSouth));
             MyDayResizeThumb().DragStarted([this](auto const&, Primitives::DragStartedEventArgs const&) {
@@ -673,6 +695,8 @@ namespace winrt::Plenact::implementation
 
             // Preview runs before focused text boxes and other controls consume the chord.
             Root().PreviewKeyDown([this](auto const&, Input::KeyRoutedEventArgs const& args) {
+
+                cancelMyDayStartupDismissal();
 
                 using Windows::System::VirtualKey;
 
@@ -876,6 +900,7 @@ namespace winrt::Plenact::implementation
             updateWeekStartMenu();
             showCurrentView();
             m_sloganTimer.Start();
+            startMyDayStartupDismissal();
         } catch (hresult_error const& error) {
 
             BoardColumns().Children().Clear();
@@ -1808,6 +1833,8 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     void MainWindow::showCurrentView()
     {
+
+        cancelMyDayStartupDismissal();
 
         closeCardWorkspace();
 

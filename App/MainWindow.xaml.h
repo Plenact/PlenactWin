@@ -241,6 +241,10 @@ namespace winrt::Plenact::implementation
         void showPlansView();
         void updateAddViewButton();
         void showMyDayView();
+        void startMyDayStartupDismissal();
+        void cancelMyDayStartupDismissal();
+        /* One-shot startup preview timer; cleared permanently by input or navigation. */
+        winrt::Microsoft::UI::Dispatching::DispatcherQueueTimer m_myDayStartupTimer{nullptr};
         void dismissMyDay();
         void hideMyDaySheet();
         void updateMyDayHeight();
