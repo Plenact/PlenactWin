@@ -2050,6 +2050,7 @@ namespace winrt::Plenact::implementation
             return false;
         }
 
+        // Match mouse-selection focus for chords; ordinary Tab navigation retains keyboard focus visuals.
         RoutedEventArgs args; /* Routed event arguments for programmatic navigation */
 
         if (DesktopNavigation().IsPaneOpen()) {
@@ -2063,19 +2064,19 @@ namespace winrt::Plenact::implementation
             if (index == 0) {
 
                 Logo_Click(MyDayNavigation(), args);
-                MyDayNavigation().Focus(FocusState::Keyboard);
+                MyDayNavigation().Focus(FocusState::Pointer);
             } else if (index == 1) {
 
                 openWeeklyPlanning(false);
-                TodayNavigation().Focus(FocusState::Keyboard);
+                TodayNavigation().Focus(FocusState::Pointer);
             } else if (index == 2) {
 
                 Plans_Click(PlansView(), args);
-                PlanningNavigation().Focus(FocusState::Keyboard);
+                PlanningNavigation().Focus(FocusState::Pointer);
             } else {
 
                 openLibrary();
-                LibraryNavigation().Focus(FocusState::Keyboard);
+                LibraryNavigation().Focus(FocusState::Pointer);
             }
 
             return true;
@@ -2092,7 +2093,7 @@ namespace winrt::Plenact::implementation
             }
 
             LibrarySection_Click(tabs[index], args);
-            tabs[index].Focus(FocusState::Keyboard);
+            tabs[index].Focus(FocusState::Pointer);
 
             return true;
         }
@@ -2104,11 +2105,11 @@ namespace winrt::Plenact::implementation
             if (index == 0) {
 
                 Today_Click(TodayView(), args);
-                TodayView().Focus(FocusState::Keyboard);
+                TodayView().Focus(FocusState::Pointer);
             } else {
 
                 Week_Click(WeekView(), args);
-                WeekView().Focus(FocusState::Keyboard);
+                WeekView().Focus(FocusState::Pointer);
             }
 
             return true;
@@ -2119,11 +2120,11 @@ namespace winrt::Plenact::implementation
         if (boardIndex == 0) {
 
             Plans_Click(PlansView(), args);
-            PlansView().Focus(FocusState::Keyboard);
+            PlansView().Focus(FocusState::Pointer);
         } else if (boardIndex == 1) {
 
             Activity_Click(ActivityView(), args);
-            ActivityView().Focus(FocusState::Keyboard);
+            ActivityView().Focus(FocusState::Pointer);
         } else {
 
             const int customIndex = boardIndex - 2;       /* Index of the selected custom view after built-in Planning destinations */
@@ -2137,7 +2138,7 @@ namespace winrt::Plenact::implementation
             m_customViewId = views[customIndex].id;
             m_currentView  = WorkspaceView::Custom;
             showCurrentView();
-            CustomViewButtons().Children().GetAt(customIndex).as<Control>().Focus(FocusState::Keyboard);
+            CustomViewButtons().Children().GetAt(customIndex).as<Control>().Focus(FocusState::Pointer);
         }
 
         return true;

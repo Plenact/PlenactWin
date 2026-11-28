@@ -622,7 +622,7 @@ namespace winrt::Plenact::implementation
 
         m_currentView = currentBoard().isWeekBoard ? WorkspaceView::Today : WorkspaceView::Plans;
         showCurrentView();
-        TodayView().Focus(FocusState::Keyboard);
+        TodayView().Focus(FocusState::Pointer);
     }
 
 
