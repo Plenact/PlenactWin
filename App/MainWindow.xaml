@@ -202,7 +202,7 @@
                     </Button>
                 </StackPanel>
             </Grid>
-            <Grid x:Name="LibraryHost" Grid.Row="2" Margin="24,0,24,0" ColumnSpacing="14" Visibility="Collapsed">
+            <Grid x:Name="LibraryHost" Grid.Row="2" Margin="24,0,24,24" ColumnSpacing="14" Visibility="Collapsed">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="156" />
                     <ColumnDefinition Width="3*" />
