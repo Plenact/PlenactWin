@@ -6,7 +6,7 @@ Install the prerequisites in the [root README](../../README.md#development-requi
 - **Ctrl+Shift+B** restores packages and builds the Debug x64 WinUI application.
 - **F5** builds and launches **Plenact - Debug (MSVC)** with the C++ debugger.
 - To run the fixture tests, execute
-  `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\App\Build.ps1 -Test`
+  `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\App\Scripts\Build.ps1 -Test`
   from the repository root.
   Add `-Configuration Release` for a Release build and test.
 

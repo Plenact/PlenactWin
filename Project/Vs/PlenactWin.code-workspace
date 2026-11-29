@@ -22,7 +22,7 @@
                     "-ExecutionPolicy",
                     "Bypass",
                     "-File",
-                    "${workspaceFolder}\\App\\Build.ps1"
+                    "${workspaceFolder}\\App\\Scripts\\Build.ps1"
                 ],
                 "options": {
                     "cwd": "${workspaceFolder}"

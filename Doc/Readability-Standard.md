@@ -254,7 +254,7 @@ Before completing the pass:
 - Run the documented Debug build and model regression suite from the repository root:
 
   ```powershell
-  powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\App\Build.ps1 -Test
+  powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\App\Scripts\Build.ps1 -Test
   ```
 
 Build and tests supplement review; neither alone proves that a formatting change preserves all

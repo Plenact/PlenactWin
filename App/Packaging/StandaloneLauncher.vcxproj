@@ -19,7 +19,14 @@
     <UseDebugLibraries>false</UseDebugLibraries>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <PropertyGroup>
+    <IntDir>$(ProjectDir)..\x64\$(Configuration)\StandaloneLauncher\</IntDir>
+    <OutDir>$(ProjectDir)..\x64\$(Configuration)\StandaloneBuilder\</OutDir>
+  </PropertyGroup>
   <ItemDefinitionGroup>
+    <ResourceCompile>
+      <AdditionalIncludeDirectories>$(ProjectDir)..;$(ProjectDir)..\Resources;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ResourceCompile>
     <ClCompile>
       <LanguageStandard>stdcpp17</LanguageStandard>
       <WarningLevel>Level4</WarningLevel>
@@ -31,9 +38,9 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClInclude Include="Resource.h" />
+    <ClInclude Include="..\Resources\Resource.h" />
     <ClCompile Include="StandaloneLauncher.cpp" />
-    <ResourceCompile Include="Plenact.rc" />
+    <ResourceCompile Include="..\Resources\Plenact.rc" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
 </Project>

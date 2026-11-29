@@ -132,7 +132,7 @@ formatter and supplemental-check work.
 From the repository root in PowerShell:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\App\Build.ps1 -Test
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\App\Scripts\Build.ps1 -Test
 & .\App\x64\Debug\Plenact\Plenact.exe
 ```
 
@@ -150,8 +150,8 @@ the build output and displays it when finished, including if the build fails. Ge
 files are ignored by Git; the build script and readme are tracked. This is an unsigned development
 build, not an installer. The running window also sets the icon for its title bar and taskbar.
 To preserve an existing executable, pass an alternate existing destination to
-`App\BuildStandalone.ps1` with `-OutputPath`, such as
-`.\App\BuildStandalone.ps1 -OutputPath .\Release\Plenact-Updated.exe`.
+`App\Scripts\BuildStandalone.ps1` with `-OutputPath`, such as
+`.\App\Scripts\BuildStandalone.ps1 -OutputPath .\Release\Plenact-Updated.exe`.
 
 The tests cover fixture decoding, local workspace persistence, automatic work-week titles,
 weekday ordering and preference
@@ -163,11 +163,14 @@ explains the shared build and debugger configuration.
 
 ## Layout
 
-- `Data/`: local synthetic workspace fixture
-- `App/`: WinUI application, fixture decoder, build script, and upstream attribution
-- `Project/Vs/`: VS Code workspace and instructions
-- `Release/`: Release build script, report, and runnable application files
-- `Test/WinUI/`: fixture decoder tests
+- [Data](Data/README.md): local synthetic workspace fixture
+- [App](App/README.md): WinUI bootstrap and project, with Shell, Features, Workspace, Presentation,
+  Packaging, Resources, Assets, Scripts, and Legal folders. See [application layout](Doc/Application-Layout.md).
+- [Project](Project/README.md): editor setup, including the VS Code workspace and instructions
+- [Release](Release/README.md): Release build script, report, and runnable application files
+- [Test](Test/README.md): native workspace regressions
+- [Doc](Doc/README.md): application layout and maintenance standards
+- [Tools](Tools/README.md): readability checks and their regression tests
 
 ### View navigation shortcuts
 

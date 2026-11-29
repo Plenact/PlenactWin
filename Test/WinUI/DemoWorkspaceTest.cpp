@@ -29,8 +29,8 @@
 #include <winrt/Windows.Data.Json.h>
 
 //Project Includes
-#include "..\..\App\DemoWorkspace.h"
-#include "..\..\App\TodaySlogan.h"
+#include "..\..\App\Workspace\DemoWorkspace.h"
+#include "..\..\App\Presentation\TodaySlogan.h"
 
 //Standard Library Includes
 #include <algorithm>

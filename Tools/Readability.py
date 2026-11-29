@@ -380,6 +380,7 @@ def authored_cpp() -> list[pathlib.Path]:
         for name in tracked
         if pathlib.Path(name).suffix in {".cpp", ".h"}
         and name.startswith(("App/", "Test/"))
+        and (ROOT / name).is_file()
         and not any(part in name.split("/") for part in ("packages", "x64", "Generated Files"))
     })
 

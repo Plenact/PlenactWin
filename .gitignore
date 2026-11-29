@@ -34,6 +34,9 @@ build/
 /Release/*
 !/Release/Build.bat
 !/Release/readme.txt
+# Maintained release guides and supplementary artwork.
+!/Release/README.md
+!/Release/Suppl/
 Project/WinUI/packages/
 Project/WinUI/x64/
 Project/WinUI/Win32/

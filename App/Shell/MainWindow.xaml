@@ -141,7 +141,7 @@
                 <Button Width="44" Height="44" Padding="0" VerticalAlignment="Center"
                         Background="Transparent" BorderThickness="0" Click="Logo_Click"
                         AutomationProperties.Name="Plenact, go to My day" ToolTipService.ToolTip="Go to My day">
-                    <Image Source="Assets/Plenact.png" Width="44" Height="44" Stretch="Uniform" />
+                    <Image Source="ms-appx:///Assets/Plenact.png" Width="44" Height="44" Stretch="Uniform" />
                 </Button>
                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
                     <TextBlock Text="Focus" FontSize="22"

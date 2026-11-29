@@ -93,7 +93,11 @@
   </ImportGroup>
   <PropertyGroup Label="UserMacros" />
   <ItemDefinitionGroup>
+    <ResourceCompile>
+      <AdditionalIncludeDirectories>$(ProjectDir);$(ProjectDir)Resources;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ResourceCompile>
     <ClCompile>
+      <AdditionalIncludeDirectories>$(ProjectDir);$(ProjectDir)Shell;$(ProjectDir)Workspace;$(ProjectDir)Presentation;$(ProjectDir)Resources;$(GeneratedFilesDir)Shell;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PrecompiledHeader>Use</PrecompiledHeader>
       <PrecompiledHeaderFile>pch.h</PrecompiledHeaderFile>
       <PrecompiledHeaderOutputFile>$(IntDir)pch.pch</PrecompiledHeaderOutputFile>
@@ -118,23 +122,23 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClInclude Include="DemoWorkspace.h" />
-    <ClInclude Include="Resource.h" />
-    <ClInclude Include="TodaySlogan.h" />
+    <ClInclude Include="Workspace\DemoWorkspace.h" />
+    <ClInclude Include="Resources\Resource.h" />
+    <ClInclude Include="Presentation\TodaySlogan.h" />
     <ClInclude Include="pch.h" />
     <ClInclude Include="App.xaml.h">
       <DependentUpon>App.xaml</DependentUpon>
     </ClInclude>
-    <ClInclude Include="MainWindow.xaml.h">
+    <ClInclude Include="Shell\MainWindow.xaml.h">
       <DependentUpon>MainWindow.xaml</DependentUpon>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ApplicationDefinition Include="App.xaml" />
-    <Page Include="MainWindow.xaml" />
+    <Page Include="Shell\MainWindow.xaml" />
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="DemoWorkspace.cpp">
+    <ClCompile Include="Workspace\DemoWorkspace.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="pch.cpp">
@@ -143,20 +147,20 @@
     <ClCompile Include="App.xaml.cpp">
       <DependentUpon>App.xaml</DependentUpon>
     </ClCompile>
-    <ClCompile Include="LibraryView.cpp" />
-    <ClCompile Include="CardWorkspace.cpp" />
-    <ClCompile Include="SampleCardContent.cpp">
+    <ClCompile Include="Features\Library\LibraryView.cpp" />
+    <ClCompile Include="Features\Cards\CardWorkspace.cpp" />
+    <ClCompile Include="Workspace\SampleCardContent.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="MyDayView.cpp" />
-    <ClCompile Include="AccountSettings.cpp" />
-    <ClCompile Include="MainWindow.xaml.cpp">
+    <ClCompile Include="Features\MyDay\MyDayView.cpp" />
+    <ClCompile Include="Features\Account\AccountSettings.cpp" />
+    <ClCompile Include="Shell\MainWindow.xaml.cpp">
       <DependentUpon>MainWindow.xaml</DependentUpon>
     </ClCompile>
     <ClCompile Include="$(GeneratedFilesDir)module.g.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <ResourceCompile Include="Plenact.rc" />
+    <ResourceCompile Include="Resources\Plenact.rc" />
   </ItemGroup>
   <ItemGroup>
     <Content Include="..\Data\complete-workspace.json">
@@ -170,7 +174,7 @@
     <Content Include="Assets\Plenact.png">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
-    <Midl Include="MainWindow.idl">
+    <Midl Include="Shell\MainWindow.idl">
       <SubType>Code</SubType>
       <DependentUpon>MainWindow.xaml</DependentUpon>
     </Midl>
@@ -190,6 +194,7 @@
   -->
   <ItemGroup>
     <None Include="packages.config" />
+    <None Include="Resources\app.manifest" />
   </ItemGroup>
   <PropertyGroup Condition="'$(DisableHasPackageAndPublishMenuAddedByProject)'!='true' and '$(EnableMsixTooling)'=='true'">
     <HasPackageAndPublishMenu>true</HasPackageAndPublishMenu>

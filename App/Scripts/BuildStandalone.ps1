@@ -18,8 +18,10 @@ param(
 # Terminate on script errors so packaging cannot silently continue.
 $ErrorActionPreference = 'Stop'
 
+# Application root containing the project, assets, and ignored build outputs.
+$appDirectory = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 # Repository root containing App, Data, and Test.
-$root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+$root = (Resolve-Path (Join-Path $appDirectory '..')).Path
 # Default directory for the distributable standalone executable.
 $defaultReleaseDirectory = Join-Path $root 'Release'
 # Resolved destination of the packaged executable.
@@ -44,7 +46,7 @@ $stagedOutput = Join-Path $releaseDirectory ".$outputName.tmp"
 $backupOutput = Join-Path $releaseDirectory ".$outputName.bak"
 
 # Ignored Release build directory holding packaging intermediates.
-$work = Join-Path $PSScriptRoot 'x64\Release'
+$work = Join-Path $appDirectory 'x64\Release'
 # Application output directory embedded into the standalone package.
 $payload = Join-Path $work 'StandalonePayload'
 # Build output directory for the extraction launcher.
@@ -93,7 +95,7 @@ if ($LASTEXITCODE -ne 0) {
 
 
 Write-Host 'Building the standalone launcher...'
-& $msbuild (Join-Path $PSScriptRoot 'StandaloneLauncher.vcxproj') `
+& $msbuild (Join-Path $appDirectory 'Packaging\StandaloneLauncher.vcxproj') `
     /p:Configuration=Release /p:Platform=x64 "/p:OutDir=$launcherOutput\" /verbosity:minimal
 
 if ($LASTEXITCODE -ne 0) {

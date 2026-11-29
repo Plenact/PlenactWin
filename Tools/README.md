@@ -33,7 +33,7 @@ human review. The formatter does not generate comments or change other file form
 spacing, idempotence, and callback classification. Application verification remains:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\App\Build.ps1 -Test
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\App\Scripts\Build.ps1 -Test
 ```
 
 For a broad readability change, also compare C++ tokens against the pre-change source, parse

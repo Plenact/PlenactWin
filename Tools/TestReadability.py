@@ -8,7 +8,10 @@
 # Imports & Globals
 # ================================================================================================
 
+import pathlib
+import tempfile
 import unittest
+from unittest import mock
 
 import Readability
 
@@ -143,6 +146,31 @@ class ReadabilityTest(unittest.TestCase):
 
         commented = 'void run()\n{\n    if (ready) {\n        work();\n    }\n\n    // Retain this explanation.\n}\n'
         self.assertIn('}\n\n    // Retain', Readability.spacing(commented))
+
+
+    def test_inventory_during_unstaged_moves(self):
+        """
+        ################################################################################################
+        @fn          test_inventory_during_unstaged_moves
+        @brief      Check moved source once while ignoring its deleted tracked path.
+        @details    Simulate Git listing both the old location and the new untracked file.
+
+        @return     None: Assertion failures are reported by the unittest runner.
+        ################################################################################################
+        """
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)  # Isolated repository inventory; never edits application source.
+            moved = root / 'App' / 'Workspace' / 'Moved.cpp'  # Existing destination of an unstaged move.
+
+            moved.parent.mkdir(parents=True)
+            moved.write_text('int example;\n', encoding='utf-8')
+
+            inventory = 'App/Moved.cpp\nApp/Workspace/Moved.cpp\nApp/Workspace/Moved.cpp\n'
+
+            with mock.patch.object(Readability, 'ROOT', root):
+                with mock.patch.object(Readability.subprocess, 'check_output', return_value=inventory):
+                    self.assertEqual(Readability.authored_cpp(), [moved])
 
 
     def test_idempotence(self):

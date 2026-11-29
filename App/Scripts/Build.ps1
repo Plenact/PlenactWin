@@ -38,10 +38,12 @@ if (-not $msbuild) {
 }
 
 
+# Application root containing the project, assets, and ignored build outputs.
+$appDirectory = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 # Repository root containing App, Data, and Test.
-$root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+$root = (Resolve-Path (Join-Path $appDirectory '..')).Path
 # WinUI application project to build.
-$project = Join-Path $PSScriptRoot 'Plenact.vcxproj'
+$project = Join-Path $appDirectory 'Plenact.vcxproj'
 # MSBuild arguments, including package restore and x64 configuration.
 $buildArguments = @(
     $project, '/restore', '/p:RestorePackagesConfig=true',
