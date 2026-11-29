@@ -267,6 +267,7 @@ namespace winrt::Plenact::implementation
         bool tryNavigateViewShortcut(int index);
         bool hasModalEditor();
         bool tryToggleNavigationShortcut();
+        bool tryOpenMyDayShortcut();
 
         //Editing Commands
         void createBoard();

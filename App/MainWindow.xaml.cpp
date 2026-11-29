@@ -728,6 +728,14 @@ namespace winrt::Plenact::implementation
                         != Windows::UI::Core::CoreVirtualKeyStates::None;
                 };
 
+                if (args.Key() == VirtualKey::Space && !down(VirtualKey::Control) && !down(VirtualKey::Shift) && !down(VirtualKey::Menu)
+                    && !down(VirtualKey::LeftWindows) && !down(VirtualKey::RightWindows) && tryOpenMyDayShortcut()) {
+
+                    args.Handled(true);
+
+                    return;
+                }
+
                 if (!down(VirtualKey::Control) || down(VirtualKey::Shift) || down(VirtualKey::Menu) || down(VirtualKey::LeftWindows)
                     || down(VirtualKey::RightWindows)) {
 
@@ -1973,6 +1981,40 @@ namespace winrt::Plenact::implementation
         }
 
         return false;
+    }
+
+
+    /**********************************************************************************************/
+    /** @fn         bool MainWindow::tryOpenMyDayShortcut()
+     *  @brief      Opens My day from an idle Day view without taking Space from interactive controls
+     *  @return     True only when the idle-view shortcut opened the panel
+     */
+    /**********************************************************************************************/
+    bool MainWindow::tryOpenMyDayShortcut()
+    {
+
+        if (m_workspace.boards.empty() || m_currentView != WorkspaceView::Today || !currentBoard().isWeekBoard
+            || CardOverlay().Visibility() == Visibility::Visible
+            || VisualTreeHelper::GetOpenPopupsForXamlRoot(Root().XamlRoot()).Size() != 0) {
+
+            return false;
+        }
+
+        /* Current keyboard target; text editors, Cards, and other actionable controls retain Space. */
+        auto focused = Input::FocusManager::GetFocusedElement(Root().XamlRoot());
+        /* Day navigation may retain pointer focus after startup dismissal or mouse selection. */
+        const bool idleDayTab           = focused == TodayView() && TodayView().FocusState() != FocusState::Keyboard;
+        const bool idleTodayDestination = focused == TodayNavigation() && TodayNavigation().FocusState() != FocusState::Keyboard;
+
+        if (focused && focused != Root() && focused != BoardScroll() && !idleDayTab && !idleTodayDestination) {
+
+            return false;
+        }
+
+        m_currentView = WorkspaceView::MyDay;
+        showCurrentView();
+
+        return true;
     }
 
 

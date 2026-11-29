@@ -171,6 +171,11 @@ explains the shared build and debugger configuration.
 
 ### View navigation shortcuts
 
+**Space** opens My day from an idle Day view, including after the startup preview slides
+away. Focused Cards, buttons, text fields, and open popups retain their normal Space
+behavior. A Day tab deliberately focused with Tab also retains normal activation.
+Ctrl+Space continues to toggle the sidebar; manually opened My day stays open.
+
 **Ctrl+Space** opens or closes the left navigation sidebar from any view, including when
 search fields or other controls have focus. Modal editors retain control until saved or cancelled.
 
