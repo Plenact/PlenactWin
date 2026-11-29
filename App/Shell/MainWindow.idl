@@ -1,6 +1,14 @@
 ﻿/** @file MainWindow.idl
  *  @brief Declares the WinRT window identity projected into the generated C++ base.
  */
+
+
+/**************************************************************************************************/
+/** @namespace  Plenact
+ *  @brief      Desktop application WinRT contract
+ *  @details    Declares the MainWindow runtime class identity projected into generated C++/WinRT window code.
+ */
+/**************************************************************************************************/
 namespace Plenact
 {
     /** @class MainWindow

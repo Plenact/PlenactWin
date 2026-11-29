@@ -21,6 +21,12 @@
 #include <windows.h>
 
 
+/**************************************************************************************************/
+/** @namespace  demo::ui
+ *  @brief      Date-based Focus slogan presentation
+ *  @details    Owns the immutable slogan catalog and local calendar-day selection helpers used by the desktop header.
+ */
+/**************************************************************************************************/
 namespace demo::ui
 {
 

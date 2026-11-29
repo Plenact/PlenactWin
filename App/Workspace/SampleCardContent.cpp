@@ -15,6 +15,12 @@
 #include <cwctype>
 
 
+/**************************************************************************************************/
+/** @name       Anonymous namespace (SampleCardContent.cpp)
+ *  @brief      Rich sample-theme selection and enrichment helpers
+ *  @details    Builds coherent example content and recognizes pristine built-in Cards before applying sample enrichment.
+ */
+/**************************************************************************************************/
 namespace
 {
 
@@ -414,7 +420,7 @@ bool demo::ensureRichSampleContent(Workspace& workspace, Board const& baselineWe
 bool demo::installSampleMedia(std::wstring const& workspacePath, std::wstring const& bundleDirectory)
 {
 
-    namespace fs = std::filesystem;
+    namespace fs = std::filesystem; /* Filesystem alias for installing bundled sample media. */
     const fs::path source(bundleDirectory);
 
     for (auto const& name : mediaFiles) { /* Current name from mediaFiles; iteration preserves collection order */

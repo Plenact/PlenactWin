@@ -28,6 +28,12 @@ using namespace Microsoft::UI::Xaml;
 using namespace Microsoft::UI::Xaml::Controls;
 
 
+/**************************************************************************************************/
+/** @name       Anonymous namespace (CardWorkspace.cpp)
+ *  @brief      Card presentation, lookup, and file-selection helpers
+ *  @details    Builds Card controls, normalizes editable values, resolves identities, and selects supported local files.
+ */
+/**************************************************************************************************/
 namespace
 {
 
@@ -316,6 +322,12 @@ namespace
 }
 
 
+/**************************************************************************************************/
+/** @namespace  winrt::Plenact::implementation
+ *  @brief      Card workspace interactions and editing
+ *  @details    Implements live Card details, read-only previews, attachments, checklists, discussion, and Card lifecycle commands.
+ */
+/**************************************************************************************************/
 namespace winrt::Plenact::implementation
 {
 

@@ -20,6 +20,12 @@ using namespace Microsoft::UI::Xaml;
 using namespace Microsoft::UI::Xaml::Controls;
 
 
+/**************************************************************************************************/
+/** @name       Anonymous namespace (LibraryView.cpp)
+ *  @brief      Library presentation and catalog helpers
+ *  @details    Creates result controls, matches search text, and supplies the shared read-only example catalog.
+ */
+/**************************************************************************************************/
 namespace
 {
 
@@ -105,6 +111,12 @@ namespace
 }
 
 
+/**************************************************************************************************/
+/** @namespace  winrt::Plenact::implementation
+ *  @brief      Workspace-wide Library browsing and reusable content
+ *  @details    Implements Library categories, filters, previews, original-record navigation, and template application.
+ */
+/**************************************************************************************************/
 namespace winrt::Plenact::implementation
 {
 

@@ -46,6 +46,12 @@ using namespace Windows::Data::Json;
 //                                       PRIVATE COMPONENTS                                       //
 //************************************************************************************************//
 
+/**************************************************************************************************/
+/** @name       Anonymous namespace (DemoWorkspace.cpp)
+ *  @brief      Workspace parsing, serialization, and collection helpers
+ *  @details    Converts JSON records, checks calendar/input values, and supports internal model and persistence operations.
+ */
+/**************************************************************************************************/
 namespace
 {
 

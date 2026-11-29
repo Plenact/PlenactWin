@@ -30,6 +30,12 @@
 //                                       CLASS DECLARATIONS                                       //
 //************************************************************************************************//
 
+/**************************************************************************************************/
+/** @namespace  winrt::Plenact::implementation
+ *  @brief      Desktop window declarations and shared state
+ *  @details    Declares MainWindow handlers, model state, and collaborators used across the Shell and feature implementations.
+ */
+/**************************************************************************************************/
 namespace winrt::Plenact::implementation
 {
 
@@ -318,6 +324,12 @@ namespace winrt::Plenact::implementation
 }
 
 
+/**************************************************************************************************/
+/** @namespace  winrt::Plenact::factory_implementation
+ *  @brief      Generated runtime factory binding
+ *  @details    Connects the MainWindow implementation to its C++/WinRT factory base without defining another window type.
+ */
+/**************************************************************************************************/
 namespace winrt::Plenact::factory_implementation
 {
 

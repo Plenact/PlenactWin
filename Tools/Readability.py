@@ -438,7 +438,7 @@ def documentation_findings(source: str) -> list[str]:
     ################################################################################################
     @fn          documentation_findings
     @brief      Report mechanically detectable omissions in C++ documentation.
-    @details    Checks file and recognized definition headers; prose accuracy still requires human review.
+    @details    Checks file, namespace, and recognized type/function headers; prose accuracy still requires human review.
 
     @param[in]  source     C++ source text; quoted literals and comments are interpreted by the scanner.
 
@@ -453,9 +453,6 @@ def documentation_findings(source: str) -> list[str]:
         findings.append("missing @file header")
 
     for kind, name, first, last in definitions(source):
-        if kind == "namespace":
-            continue
-
         preceding = [token for token in sequence if token.line < first]  # Tokens preceding the declaration.
         attached = []  # Contiguous comments immediately preceding this named definition.
 
@@ -465,7 +462,12 @@ def documentation_findings(source: str) -> list[str]:
 
             attached.append(token.text)
 
-        tag = "@fn" if kind == "function" else "@" + kind  # Doxygen tag appropriate to the definition kind.
+        # Anonymous scopes use a section name; named scopes use the namespace documentation tag.
+        if kind == "namespace" and name == "anonymous":
+            tag = "@name"
+        else:
+            tag = "@fn" if kind == "function" else "@" + kind
+
 
         if not any(tag in comment for comment in attached):
             findings.append(f"line {first + 1}: missing {tag} header for {name}")

@@ -24,13 +24,14 @@ token spellings must remain identical. Formatting iterates to stability because 
 lines affect clang-format's alignment groups. Nonconvergence or a token change stops the operation.
 The command is file-by-file, so review earlier edits if a later file reports an error.
 
-The documentation check flags missing file headers, missing headers on recognized named definitions,
+The documentation check flags missing file headers, namespace section headers, and headers on
+recognized named definitions,
 and obsolete function tags. Definition detection is deliberately conservative. Declaration and
 parameter coverage, prose accuracy, contracts, units, and meaningful section organization require
 human review. The formatter does not generate comments or change other file formats.
 
 `TestReadability.py` exercises literals, connected control syntax, macro continuations, definition
-spacing, idempotence, and callback classification. Application verification remains:
+spacing, idempotence, callback classification, and namespace/alias documentation boundaries. Application verification remains:
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\App\Scripts\Build.ps1 -Test

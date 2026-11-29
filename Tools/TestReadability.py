@@ -256,6 +256,49 @@ class ReadabilityTest(unittest.TestCase):
         self.assertIn('second', findings[0])
 
 
+    def test_named_namespace_documentation(self):
+        """
+        ################################################################################################
+        @fn          test_named_namespace_documentation
+        @brief      Require a namespace header on a named scope.
+        @details    A named scope accepts @namespace and does not borrow an unrelated section tag.
+
+        @return     None: Assertion failures are reported by the unittest runner.
+        ################################################################################################
+        """
+
+        source = '/** @file sample.h */\nnamespace demo::ui {}\n'
+        findings = Readability.documentation_findings(source)  # Missing namespace documentation.
+
+        self.assertEqual(len(findings), 1)
+        self.assertIn('missing @namespace', findings[0])
+        documented = source.replace('namespace demo', '/** @namespace demo::ui */\nnamespace demo')
+
+        self.assertEqual(Readability.documentation_findings(documented), [])
+
+
+    def test_anonymous_namespace_and_alias_documentation(self):
+        """
+        ################################################################################################
+        @fn          test_anonymous_namespace_and_alias_documentation
+        @brief      Require an anonymous-scope section header without treating aliases as scopes.
+        @details    Namespace aliases and using directives do not require namespace section banners.
+
+        @return     None: Assertion failures are reported by the unittest runner.
+        ################################################################################################
+        """
+
+        source = '/** @file sample.cpp */\nnamespace {}\n'
+
+        self.assertIn('missing @name', Readability.documentation_findings(source)[0])
+        documented = source.replace('namespace', '/** @name File-local helpers */\nnamespace')
+
+        self.assertEqual(Readability.documentation_findings(documented), [])
+        alias = '/** @file sample.cpp */\nnamespace fs = std::filesystem;\nusing namespace demo;\n'
+
+        self.assertEqual(Readability.documentation_findings(alias), [])
+
+
     def test_type_documentation_tag(self):
         """
         ################################################################################################

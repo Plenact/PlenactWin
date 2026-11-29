@@ -18,11 +18,17 @@
 //                                       CLASS DECLARATIONS                                       //
 //************************************************************************************************//
 
+/**************************************************************************************************/
+/** @namespace  winrt::Plenact::implementation
+ *  @brief      Application type declarations
+ *  @details    Declares the AppT-based application, launch handler, and retained desktop window.
+ */
+/**************************************************************************************************/
 namespace winrt::Plenact::implementation
 {
 
     /********************************************************************************************/
-    /** @struct        App
+    /** @struct     App
      *  @brief      Owns application startup and the main desktop window
      */
     /********************************************************************************************/

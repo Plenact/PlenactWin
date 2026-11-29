@@ -53,6 +53,12 @@ using namespace Microsoft::UI::Xaml::Media;
 //                                       PRIVATE COMPONENTS                                       //
 //************************************************************************************************//
 
+/**************************************************************************************************/
+/** @name       Anonymous namespace (MainWindow.xaml.cpp)
+ *  @brief      Window presentation, storage-path, and record lookup helpers
+ *  @details    Builds shared controls, formats calendar values, locates local files, and resolves workspace records.
+ */
+/**************************************************************************************************/
 namespace
 {
 
@@ -547,6 +553,12 @@ namespace
 //                                      FUNCTION DEFINITIONS                                      //
 //************************************************************************************************//
 
+/**************************************************************************************************/
+/** @namespace  winrt::Plenact::implementation
+ *  @brief      Desktop window orchestration
+ *  @details    Implements startup, navigation, shortcuts, rendering, editors, reminders, and drag-and-drop interactions.
+ */
+/**************************************************************************************************/
 namespace winrt::Plenact::implementation
 {
 

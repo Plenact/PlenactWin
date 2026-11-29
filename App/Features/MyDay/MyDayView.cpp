@@ -26,6 +26,12 @@ using namespace Microsoft::UI::Xaml;
 using namespace Microsoft::UI::Xaml::Controls;
 
 
+/**************************************************************************************************/
+/** @name       Anonymous namespace (MyDayView.cpp)
+ *  @brief      Daily planning date and control helpers
+ *  @details    Creates local date keys and consistent text/action controls for the My day surface.
+ */
+/**************************************************************************************************/
 namespace
 {
 
@@ -83,6 +89,12 @@ namespace
 }
 
 
+/**************************************************************************************************/
+/** @namespace  winrt::Plenact::implementation
+ *  @brief      My day panel and desktop planning navigation
+ *  @details    Presents direction, priorities, and commitments; manages panel sizing, dismissal, and daily planning routes.
+ */
+/**************************************************************************************************/
 namespace winrt::Plenact::implementation
 {
 

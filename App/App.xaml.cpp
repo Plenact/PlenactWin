@@ -40,6 +40,12 @@ using namespace Microsoft::UI::Xaml;
 //                                       PRIVATE COMPONENTS                                       //
 //************************************************************************************************//
 
+/**************************************************************************************************/
+/** @name       Anonymous namespace (App.xaml.cpp)
+ *  @brief      Native application icon helpers
+ *  @details    Loads appropriately sized executable icons and applies them to the desktop window.
+ */
+/**************************************************************************************************/
 namespace
 {
 
@@ -113,6 +119,12 @@ namespace
 //                                      FUNCTION DEFINITIONS                                      //
 //************************************************************************************************//
 
+/**************************************************************************************************/
+/** @namespace  winrt::Plenact::implementation
+ *  @brief      Application startup and window lifetime
+ *  @details    Initializes the WinUI application and creates the main window when the application launches.
+ */
+/**************************************************************************************************/
 namespace winrt::Plenact::implementation
 {
 

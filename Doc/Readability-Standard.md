@@ -152,6 +152,34 @@ help explain the real contract. Include units, nullability, side effects, cancel
 and failure behavior when relevant. Do not add empty tags, placeholder `x` text, or a return-value
 section to a function that has no return value. Preconditions and postconditions must match code.
 
+### Namespace section headers
+
+Place a compact documentation banner immediately above every maintained namespace block.
+Use `@namespace` with the full qualified name for named scopes, and `@name` with a descriptive
+anonymous-namespace label for file-local helper scopes. Include a brief purpose and useful
+scope/ownership details, using the same banner width and aligned tag fields as function headers.
+Preserve two blank lines before the banner and the agreed spacing inside the namespace.
+
+```cpp
+/**************************************************************************************************/
+/** @namespace  winrt::Plenact::implementation
+ *  @brief      Desktop window declarations and shared state
+ *  @details    Declares the window handlers and state used by Shell and feature implementations.
+ */
+/**************************************************************************************************/
+namespace winrt::Plenact::implementation
+{
+
+    // Namespace contents.
+}
+```
+
+An anonymous section can use `@name       Anonymous namespace (Component.cpp)` with a
+file-specific description of its helpers. Do not add scope banners to `using namespace` imports
+or namespace aliases such as `namespace fs = std::filesystem;`; keep aliases explained inline.
+The C++ documentation check flags missing named and anonymous namespace headers; descriptions
+and full-name accuracy still require human review. IDL namespace headers follow the same convention.
+
 ## 6. Declaration and definition descriptors
 
 Provide a meaningful descriptor for **every authored variable declaration/definition**, including

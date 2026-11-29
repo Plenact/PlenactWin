@@ -49,6 +49,12 @@ using namespace Windows::Data::Json;
 //                                       PRIVATE COMPONENTS                                       //
 //************************************************************************************************//
 
+/**************************************************************************************************/
+/** @name       Anonymous namespace (DemoWorkspaceTest.cpp)
+ *  @brief      Workspace regression assertion and calendar helpers
+ *  @details    Supports model regression assertions and calendar fixtures without launching the desktop interface.
+ */
+/**************************************************************************************************/
 namespace
 {
 

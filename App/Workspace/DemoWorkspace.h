@@ -23,6 +23,12 @@
 #endif
 
 
+/**************************************************************************************************/
+/** @namespace  demo
+ *  @brief      Offline planning data model and operations
+ *  @details    Defines Boards, Lists, Cards, daily plans, priority links, templates, and the shared local workspace API.
+ */
+/**************************************************************************************************/
 namespace demo
 {
 

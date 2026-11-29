@@ -34,6 +34,12 @@ using namespace Microsoft::UI::Xaml;
 using namespace Microsoft::UI::Xaml::Controls;
 
 
+/**************************************************************************************************/
+/** @name       Anonymous namespace (AccountSettings.cpp)
+ *  @brief      Local portrait conversion and selection helpers
+ *  @details    Decodes stored portraits and uses native file dialogs and image codecs to prepare bounded PNG thumbnails.
+ */
+/**************************************************************************************************/
 namespace
 {
 
@@ -225,6 +231,12 @@ namespace
 }
 
 
+/**************************************************************************************************/
+/** @namespace  winrt::Plenact::implementation
+ *  @brief      Local profile and account settings interface
+ *  @details    Implements MainWindow profile editing, portrait presentation, and local account/settings interactions.
+ */
+/**************************************************************************************************/
 namespace winrt::Plenact::implementation
 {
 

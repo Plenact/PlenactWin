@@ -43,6 +43,12 @@
 //                                       PRIVATE COMPONENTS                                       //
 //************************************************************************************************//
 
+/**************************************************************************************************/
+/** @name       Anonymous namespace (StandaloneLauncher.cpp)
+ *  @brief      Standalone extraction and child-process helpers
+ *  @details    Reads the embedded payload, manages temporary extraction, and runs the packaged application process.
+ */
+/**************************************************************************************************/
 namespace
 {
 
