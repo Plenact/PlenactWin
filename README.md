@@ -4,6 +4,12 @@ Plenact for Windows is a local workspace built with C++ and WinUI 3. On first la
 workspace from the checked-in Model 1.0 fixture and saves the editable copy at
 `%LOCALAPPDATA%\Plenact\workspace.json`; the fixture itself remains unchanged.
 
+## Shared ecosystem documentation
+
+See [platform status](../Doc/Platform-Status.md) and [documentation ownership](../Doc/Documentation-Map.md).
+This README and [Windows documentation](Doc/README.md) own local desktop behavior. Shared iOS design
+references do not imply identical desktop features or completed canonical synchronization.
+
 Select a Board from the upper-right Board picker or the Application menu. Create and rename Boards, add
 and rename Lists, and create or edit Cards and their Notes. Drag List headers to reorder Lists and
 drag Cards within or between Lists shown together. Use a Card's context menu to move it to a List in
