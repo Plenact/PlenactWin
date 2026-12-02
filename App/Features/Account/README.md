@@ -6,3 +6,6 @@ this interface does not establish a cloud account session.
 
 Window declarations live in [Shell](../../Shell/README.md), and persisted workspace fields live in
 [Workspace](../../Workspace/README.md).
+
+Account & Settings also provides **Your Data > Export User Data** for the saved Windows workspace
+and owned attachments. Export leaves visible unsaved profile drafts unchanged.

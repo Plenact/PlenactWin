@@ -15,3 +15,5 @@ Keep this documentation aligned with source moves, entry-point changes, and esta
 - [Shared design](../../Doc/Design/README.md): common intent with explicit iOS implementation scope.
 
 Windows runtime/build details stay in this repository; shared narrative mirrors are not maintained here.
+
+- [User-data export](User-Data-Export.md): saved workspace/attachment ZIP, failure behavior, and format boundaries.

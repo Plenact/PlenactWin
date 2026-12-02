@@ -9,3 +9,6 @@ Contains the local workspace data structures and operations used by the desktop 
 The native [regression suite](../../Test/WinUI/README.md) exercises these operations. The checked-in
 [fixture](../../Data/README.md) is separate from the user's saved workspace and must remain frozen
 unless an intentional fixture change is part of the task.
+
+UserDataExport.h/.cpp snapshots the current model and writes a cancellable Windows-local ZIP
+containing the workspace and owned originals. See [export format](../../Doc/User-Data-Export.md).

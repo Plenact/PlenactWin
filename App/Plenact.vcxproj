@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <!-- Plenact.vcxproj - MSBuild project inputs, dependencies, and output settings. -->
 <Project ToolsVersion="15.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <Import Project="packages\Microsoft.Windows.SDK.BuildTools.10.0.28000.2270\build\Microsoft.Windows.SDK.BuildTools.props" Condition="Exists('packages\Microsoft.Windows.SDK.BuildTools.10.0.28000.2270\build\Microsoft.Windows.SDK.BuildTools.props')" />
@@ -123,6 +123,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="Workspace\DemoWorkspace.h" />
+    <ClInclude Include="Workspace\UserDataExport.h" />
     <ClInclude Include="Resources\Resource.h" />
     <ClInclude Include="Presentation\TodaySlogan.h" />
     <ClInclude Include="pch.h" />
@@ -138,6 +139,9 @@
     <Page Include="Shell\MainWindow.xaml" />
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="Workspace\UserDataExport.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="Workspace\DemoWorkspace.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>

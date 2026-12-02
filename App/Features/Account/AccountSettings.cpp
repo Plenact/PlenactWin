@@ -1,4 +1,4 @@
-/**************************************************************************************************/
+﻿/**************************************************************************************************/
 /** @file       AccountSettings.cpp
  *  @brief      Desktop local profile and planning preference editor
  */
@@ -10,6 +10,9 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "UserDataExport.h"
+#include <filesystem>
+#include <exception>
 
 #include <stdexcept>
 #include <algorithm>
@@ -40,8 +43,43 @@ using namespace Microsoft::UI::Xaml::Controls;
  *  @details    Decodes stored portraits and uses native file dialogs and image codecs to prepare bounded PNG thumbnails.
  */
 /**************************************************************************************************/
+
 namespace
 {
+
+    /** @fn         std::wstring chooseUserDataExport(HWND owner)
+     *  @brief      Select a user-controlled ZIP destination with native overwrite confirmation
+     */
+    std::wstring chooseUserDataExport(HWND owner)
+    {
+
+        auto picker = create_instance<IFileSaveDialog>(CLSID_FileSaveDialog); /* Native owner-bound save dialog. */
+        DWORD options{}; /* Existing shell behavior augmented with explicit filesystem/overwrite rules. */
+
+        check_hresult(picker->GetOptions(&options));
+        check_hresult(picker->SetOptions(options | FOS_FORCEFILESYSTEM | FOS_OVERWRITEPROMPT | FOS_STRICTFILETYPES | FOS_NOCHANGEDIR));
+        COMDLG_FILTERSPEC type{L"Plenact Windows user data (*.zip)", L"*.zip"}; /* Local archive format. */
+
+        check_hresult(picker->SetFileTypes(1, &type));
+        check_hresult(picker->SetDefaultExtension(L"zip"));
+        check_hresult(picker->SetFileName(L"Plenact User Data.zip"));
+        check_hresult(picker->SetTitle(L"Export User Data"));
+        const auto result = picker->Show(owner); /* Cancellation is an ordinary, non-error outcome. */
+
+        if (result == HRESULT_FROM_WIN32(ERROR_CANCELLED))
+
+            return {};
+        check_hresult(result);
+        com_ptr<IShellItem> item; /* User-selected destination. */
+        check_hresult(picker->GetResult(item.put()));
+        PWSTR raw = nullptr; /* Shell-allocated absolute path; freed after copying. */
+
+        check_hresult(item->GetDisplayName(SIGDN_FILESYSPATH, &raw));
+        std::unique_ptr<wchar_t, decltype(&CoTaskMemFree)> path(raw, CoTaskMemFree); /* Scope-owned shell allocation. */
+
+        return std::wstring(path.get());
+    }
+
 
     constexpr DWORD maxPortraitBytes = 384 * 1024; /* Maximum accepted encoded portrait payload in bytes */
 
@@ -237,6 +275,7 @@ namespace
  *  @details    Implements MainWindow profile editing, portrait presentation, and local account/settings interactions.
  */
 /**************************************************************************************************/
+
 namespace winrt::Plenact::implementation
 {
 
@@ -299,6 +338,88 @@ namespace winrt::Plenact::implementation
         }
 
         updateProfileLayout(DesktopNavigation().IsPaneOpen());
+    }
+
+
+    /** @fn         winrt::fire_and_forget MainWindow::exportUserData(Button, TextBlock, ContentDialog, std::shared_ptr<std::atomic_bool>)
+     *  @brief      Export a saved snapshot on a worker thread while keeping account drafts unchanged
+     *  @details    Closing settings or the window requests cancellation. Success is reported only after atomic publication.
+     */
+    winrt::fire_and_forget MainWindow::exportUserData(Button button, TextBlock status, ContentDialog dialog,
+                                                      std::shared_ptr<std::atomic_bool> cancelled)
+    {
+
+        auto lifetime = get_strong(); /* Keep the window implementation alive through the asynchronous operation. */
+
+        if (m_userDataExportBusy) {
+
+            status.Text(L"Another export is finishing. Please try again shortly.");
+            co_return;
+        }
+
+        try {
+
+            HWND owner{}; /* Owner for the native save picker. */
+
+            check_hresult(lifetime.as<IWindowNative>()->get_WindowHandle(&owner));
+            auto destination = chooseUserDataExport(owner); /* Explicit destination, or empty on cancellation. */
+
+            if (destination.empty()) {
+
+                status.Text(L"Export cancelled.");
+                status.StartBringIntoView();
+                co_return;
+            }
+
+            auto snapshot     = demo::prepareUserDataExport(m_workspace); /* Saved state, independent of visible unsaved profile fields. */
+            const auto source = m_workspacePath;                          /* Stable source-store location for attachment discovery. */
+
+            m_userDataExportBusy = true;
+            button.IsEnabled(false);
+            dialog.IsPrimaryButtonEnabled(false);
+            status.Text(L"Exporting saved workspace and attachments... Cancel closes this panel and cancels the export.");
+            auto closed = Closed(auto_revoke, [cancelled](auto const&, auto const&) {
+
+                cancelled->store(true);
+            }); /* Cancel during shutdown. */
+
+            apartment_context uiThread; /* Return to the UI apartment before changing controls. */
+            std::exception_ptr failure; /* Worker failures cross apartments without touching UI controls. */
+
+            co_await resume_background();
+
+            try {
+
+                demo::writeUserDataExport(snapshot, source, destination, [cancelled] {
+
+                    return cancelled->load();
+                });
+
+            } catch (...) {
+
+                failure = std::current_exception();
+            }
+
+            co_await uiThread;
+
+            if (failure)
+                std::rethrow_exception(failure);
+            status.Text(L"Export saved: " + destination);
+        } catch (demo::UserDataExportCancelled const&) {
+
+            status.Text(L"Export cancelled. No incomplete export was published.");
+        } catch (hresult_error const& failure) {
+
+            status.Text(L"Export failed: " + std::wstring(failure.message()));
+        } catch (std::exception const& failure) {
+
+            status.Text(L"Export failed: " + to_hstring(failure.what()));
+        }
+
+        m_userDataExportBusy = false;
+        status.StartBringIntoView();
+        button.IsEnabled(true);
+        dialog.IsPrimaryButtonEnabled(true);
     }
 
 
@@ -389,6 +510,42 @@ namespace winrt::Plenact::implementation
         error.TextWrapping(TextWrapping::Wrap);
         error.Visibility(Visibility::Collapsed);
         content.Children().Append(error);
+
+        TextBlock dataHeading; /* Account section label for locally owned user data. */
+
+        dataHeading.Text(L"Your Data");
+        dataHeading.FontSize(18);
+        content.Children().Append(dataHeading);
+        TextBlock exportDescription; /* Clarify exactly which saved values are captured. */
+
+        exportDescription.Text(
+            L"Export your saved Windows workspace, profile, and attachment files to a ZIP. Save profile changes first to include them.");
+        exportDescription.TextWrapping(TextWrapping::Wrap);
+        content.Children().Append(exportDescription);
+        Button exportButton; /* Whole-workspace export entry point. */
+
+        exportButton.Content(box_value(L"Export User Data"));
+        content.Children().Append(exportButton);
+        TextBlock exportStatus; /* Inline progress, cancellation, and success/failure outcome. */
+
+        exportStatus.TextWrapping(TextWrapping::Wrap);
+        content.Children().Append(exportStatus);
+        auto exportCancelled = std::make_shared<std::atomic_bool>(false); /* Settings closure cancels any associated worker. */
+
+        dialog.Closing([exportCancelled](auto const&, ContentDialogClosingEventArgs const&) {
+
+            exportCancelled->store(true);
+        });
+
+        exportButton.Click(
+            [this, exportStatus, weakDialog = make_weak(dialog), exportCancelled](auto const& sender, RoutedEventArgs const&) {
+
+                if (auto openDialog = weakDialog.get()) {
+
+                    exportUserData(sender.template as<Button>(), exportStatus, openDialog, exportCancelled);
+                }
+
+            });
 
         name.TextChanged([preview](auto const& sender, TextChangedEventArgs const&) {
 

@@ -21,6 +21,8 @@
 #include <winrt/Microsoft.UI.Xaml.Media.Animation.h>
 
 //Standard Library Includes
+#include <atomic>
+#include <memory>
 #include <functional>
 #include <optional>
 #include <string_view>
@@ -36,6 +38,7 @@
  *  @details    Declares MainWindow handlers, model state, and collaborators used across the Shell and feature implementations.
  */
 /**************************************************************************************************/
+
 namespace winrt::Plenact::implementation
 {
 
@@ -275,6 +278,14 @@ namespace winrt::Plenact::implementation
         bool tryToggleNavigationShortcut();
         bool tryOpenMyDayShortcut();
 
+        bool m_userDataExportBusy = false; /* Prevent overlapping whole-workspace exports across settings dialogs. */
+
+        winrt::fire_and_forget exportUserData(winrt::Microsoft::UI::Xaml::Controls::Button button,
+                                              winrt::Microsoft::UI::Xaml::Controls::TextBlock status,
+                                              winrt::Microsoft::UI::Xaml::Controls::ContentDialog dialog,
+                                              std::shared_ptr<std::atomic_bool> cancelled);
+
+
         //Editing Commands
         void createBoard();
         void renameBoard();
@@ -330,6 +341,7 @@ namespace winrt::Plenact::implementation
  *  @details    Connects the MainWindow implementation to its C++/WinRT factory base without defining another window type.
  */
 /**************************************************************************************************/
+
 namespace winrt::Plenact::factory_implementation
 {
 

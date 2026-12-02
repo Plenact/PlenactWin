@@ -55,6 +55,7 @@ using namespace Windows::Data::Json;
  *  @details    Supports model regression assertions and calendar fixtures without launching the desktop interface.
  */
 /**************************************************************************************************/
+
 namespace
 {
 
@@ -140,6 +141,10 @@ namespace
 //                                      FUNCTION DEFINITIONS                                      //
 //************************************************************************************************//
 
+// Whole-workspace export regressions share the native fixture runner.
+void runUserDataExportTests(std::wstring const& fixturePath);
+
+
 /**************************************************************************************************/
 /** @fn         int wmain(int argc, wchar_t** argv)
  *  @brief      Test program entry point
@@ -160,6 +165,7 @@ int wmain(int argc, wchar_t** argv)
 
         require(argc == 2, "Pass the fixture path as the only argument.");
         init_apartment();
+        runUserDataExportTests(argv[1]);
         require(demo::ui::sloganOn(calendarDate(2026, 10, 15)) == L"small steps today, bringing your plans to life",
                 "The daily slogan must start at the iOS catalog anchor.");
         require(demo::ui::sloganOn(calendarDate(2026, 11, 14, 23)) == L"begin again today, with patience on your side"

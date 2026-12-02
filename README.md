@@ -276,3 +276,10 @@ On launch, an untouched My day panel slides down after 1.75 seconds using the ex
 clicks/touch, scrolling, or keyboard input cancel this startup-only dismissal. Navigation
 also cancels it; reopening My day manually never rearms the timer. Open popups or Card
 details prevent automatic dismissal. No daily plan or saved panel-height preference changes.
+
+### Export your Windows user data
+
+Account & Settings now includes **Your Data > Export User Data**. Save the current local workspace
+and owned attachment originals into one ZIP with a manifest. Unsaved profile drafts are not included;
+Cancel stops the export. See [export contents, limits, and verification](Doc/User-Data-Export.md).
+This is a Windows-local export; iOS-format compatibility and in-app restore are not provided.

@@ -13,3 +13,6 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\App\Scripts\Build.ps1 
 The runner receives [complete-workspace.json](../../Data/complete-workspace.json) as its fixture.
 Build outputs stay in the ignored x64 directory. Interactive UI behavior needs separate in-app
 verification in addition to these model regressions.
+
+UserDataExportTest.cpp exercises complete local export and failure/cancellation preservation paths
+using independent temporary workspaces; it runs through the same native regression executable.

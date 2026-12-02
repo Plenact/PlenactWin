@@ -38,6 +38,8 @@
   <ItemGroup>
     <ClInclude Include="..\..\App\Presentation\TodaySlogan.h" />
     <ClCompile Include="DemoWorkspaceTest.cpp" />
+    <ClCompile Include="UserDataExportTest.cpp" />
+    <ClCompile Include="..\..\App\Workspace\UserDataExport.cpp" />
     <ClCompile Include="..\..\App\Workspace\DemoWorkspace.cpp" />
     <ClCompile Include="..\..\App\Workspace\SampleCardContent.cpp" />
   </ItemGroup>
