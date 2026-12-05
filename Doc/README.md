@@ -336,3 +336,5 @@ This is a Windows-local export; iOS-format compatibility and in-app restore are 
 
 Customize automatic or fixed daily palettes, window phrases, subtitles, and start times in
 Account & Settings. Preview, reset, Save, and Cancel are described in [Daily moods](Daily-Moods.md).
+
+- [Contextual header actions](Header-Actions.md): capture, navigation, settings access, and temporary view filters.

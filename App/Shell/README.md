@@ -6,3 +6,6 @@ navigation, rendering, editors, and event handlers. MainWindow.idl declares the 
 [Feature implementations](../Features/README.md) currently contribute methods to the same
 MainWindow class. Generated XAML and C++/WinRT files are produced by the build and are not edited
 here. Preserve WinRT class identities and package-root asset URIs when moving window files.
+
+HeaderActions.cpp owns contextual header commands, destination selection, and temporary filter
+dialogs. See [Header actions](../../Doc/Header-Actions.md) for view-specific behavior.

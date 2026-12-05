@@ -1460,6 +1460,15 @@ namespace winrt::Plenact::implementation
         BoardPickerButton().Foreground(Media::SolidColorBrush(ink));
         BoardPickerButton().Resources().Insert(box_value(L"ButtonForegroundPointerOver"), Media::SolidColorBrush(ink));
         BoardPickerButton().Resources().Insert(box_value(L"ButtonForegroundPressed"), Media::SolidColorBrush(ink));
+
+        for (auto button : {HeaderCreateButton(), HeaderSecondaryButton(), HeaderLatestButton(), HeaderSettingsButton(),
+                            HeaderSearchButton(), NotificationsButton()}) {
+
+            button.Foreground(Media::SolidColorBrush(ink));
+            button.Resources().Insert(box_value(L"ButtonForegroundPointerOver"), Media::SolidColorBrush(ink));
+            button.Resources().Insert(box_value(L"ButtonForegroundPressed"), Media::SolidColorBrush(ink));
+        }
+
         FocusSlogan().Foreground(Media::SolidColorBrush(ink));
         FocusSlogan().Text(subtitle);
         auto gradient =
@@ -2048,6 +2057,7 @@ namespace winrt::Plenact::implementation
             m_planListId.clear();
 
             m_customViewId.clear();
+            m_boardFilter = {}; /* Board-specific temporary narrowing never leaks into a different Board. */
             m_viewBoardId = board.id;
         }
 
@@ -2069,6 +2079,7 @@ namespace winrt::Plenact::implementation
         Microsoft::UI::Xaml::Automation::AutomationProperties::SetName(BoardPickerButton(), title + L". Switch board");
         updateNotifications();
         updateViewNavigation();
+        updateHeaderActions();
 
         bool libraryOpen = m_currentView == WorkspaceView::Library; /* Whether Library navigation shortcuts apply to the current view */
 
@@ -2883,6 +2894,9 @@ namespace winrt::Plenact::implementation
 
             rows.Clear();
             rows.Append(heading(m_activityAllBoards ? L"All boards" : L"Changes in " + currentBoard().title, 18));
+
+            if (m_activityCategory)
+                rows.Append(label(L"A change-type filter is active. Use Filter to adjust or clear it.", 13));
             const bool legacy = std::any_of(m_workspace.activity.begin(), m_workspace.activity.end(), [](auto const& entry) {
 
                 return entry.boardIds.empty();
@@ -2897,6 +2911,9 @@ namespace winrt::Plenact::implementation
             std::size_t count = 0;    /* Number of changes visible in the requested scope. */
 
             for (auto const& entry : m_workspace.activity) {
+
+                if (m_activityCategory && demo::ui::activityCategory(entry.description) != m_activityCategory)
+                    continue;
 
                 if (!m_activityAllBoards
                     && std::find(entry.boardIds.begin(), entry.boardIds.end(), m_workspace.selectedBoardId) == entry.boardIds.end()) {
@@ -2933,7 +2950,8 @@ namespace winrt::Plenact::implementation
 
             if (!count) {
 
-                rows.Append(label(m_activityAllBoards
+                rows.Append(label(m_activityCategory ? L"No recorded changes match this filter."
+                                  : m_activityAllBoards
                                       ? L"Your changes will appear here as you organize your plans."
                                       : L"No recorded changes for this board yet. Changes you make here will appear in this timeline.",
                                   14));
@@ -2944,6 +2962,7 @@ namespace winrt::Plenact::implementation
         scope.SelectionChanged([this, render](auto const& sender, SelectionChangedEventArgs const&) {
 
             m_activityAllBoards = sender.template as<ComboBox>().SelectedIndex() == 1;
+            updateHeaderActions();
             render();
         });
 
@@ -3513,8 +3532,11 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     void MainWindow::showBoard()
     {
-        bool todayView = m_currentView == WorkspaceView::Today; /* Whether the Day planning tab is active */
-        bool weekView  = m_currentView == WorkspaceView::Week;  /* Whether the Week planning tab is active */
+        bool filtered = m_boardFilter.active()
+                     && (m_currentView == WorkspaceView::Plans || m_currentView == WorkspaceView::PlanLists
+                         || m_currentView == WorkspaceView::Custom); /* Only Kanban views have Card filters. */
+        bool todayView = m_currentView == WorkspaceView::Today;      /* Whether the Day planning tab is active */
+        bool weekView  = m_currentView == WorkspaceView::Week;       /* Whether the Week planning tab is active */
         bool plansView =
             m_currentView == WorkspaceView::Plans || m_currentView == WorkspaceView::PlanLists; /* Board Kanban or focused List. */
         bool allPlans   = plansView && m_planListId.empty();      /* Whether all planning Lists should be included */
@@ -3620,7 +3642,7 @@ namespace winrt::Plenact::implementation
         m_cardCounts.resize(board.lists.size());
         m_columns.resize(board.lists.size());
         BoardColumns().Orientation(Orientation::Horizontal);
-        BoardScroll().AllowDrop(allPlans);
+        BoardScroll().AllowDrop(allPlans && !m_boardFilter.active());
         BoardScroll().HorizontalScrollMode(ScrollMode::Enabled);
         BoardScroll().HorizontalScrollBarVisibility(ScrollBarVisibility::Visible);
         BoardScroll().VerticalScrollMode(ScrollMode::Disabled);
@@ -3685,7 +3707,7 @@ namespace winrt::Plenact::implementation
             column.BorderThickness(Thickness{1, 1, 1, 1});
             column.CornerRadius(CornerRadius{12, 12, 12, 12});
             column.Padding(Thickness{10, 10, 10, 10});
-            column.AllowDrop(true);
+            column.AllowDrop(!filtered);
 
             Grid layout;             /* Display surface grouping layout in show Board */
             RowDefinition headerRow; /* Layout definition controlling space for header Row */
@@ -3785,7 +3807,7 @@ namespace winrt::Plenact::implementation
             StackPanel cardArea; /* Display surface grouping card Area in show Board */
             ListView cards;      /* Card records or locations matching the current view */
 
-            cards.CanDragItems(true);
+            cards.CanDragItems(!filtered);
             cards.IsItemClickEnabled(true);
             cards.SelectionMode(ListViewSelectionMode::None);
             ScrollViewer::SetVerticalScrollMode(cards, ScrollMode::Disabled);
@@ -4131,7 +4153,25 @@ namespace winrt::Plenact::implementation
 
         cardItems.clear();
         m_cardCounts.at(listIndex).Text(std::to_wstring(list.cards.size()));
-        m_emptyLabels.at(listIndex).Visibility(list.cards.empty() ? Visibility::Visible : Visibility::Collapsed);
+        demo::ui::CardFilter emptyFilter; /* Daily calendar views remain unfiltered. */
+        auto const& visibleFilter =
+            (m_currentView == WorkspaceView::Plans || m_currentView == WorkspaceView::PlanLists || m_currentView == WorkspaceView::Custom)
+                ? m_boardFilter
+                : emptyFilter;
+        SYSTEMTIME filterNow{}; /* Current local date for transient date criteria. */
+
+        GetLocalTime(&filterNow);
+        auto filterToday   = formatDate(filterNow);    /* Inclusive day boundary. */
+        auto filterHorizon = dateOffset(filterNow, 7); /* Exclusive seven-day boundary. */
+        auto visibleCount  = std::count_if(list.cards.begin(), list.cards.end(), [&](auto const& card) {
+
+            return demo::ui::matchesCard(card, visibleFilter, filterToday, filterHorizon);
+        }); /* Filtered count without mutating or reindexing the model. */
+
+        m_cardCounts.at(listIndex).Text(visibleFilter.active() ? std::to_wstring(visibleCount) + L" / " + std::to_wstring(list.cards.size())
+                                                               : std::to_wstring(list.cards.size()));
+        m_emptyLabels.at(listIndex).Text(visibleFilter.active() ? L"No Cards match these filters." : L"No cards in this List yet.");
+        m_emptyLabels.at(listIndex).Visibility(visibleCount == 0 ? Visibility::Visible : Visibility::Collapsed);
 
         /* Traversal index cardIndex; loop continues while cardIndex < list.cards.size() */
         for (std::size_t cardIndex = 0; cardIndex < list.cards.size(); ++cardIndex) {
@@ -4139,6 +4179,9 @@ namespace winrt::Plenact::implementation
             auto const& card = list.cards[cardIndex]; /* Card record being inspected or updated in this operation */
 
             ListViewItem button; /* Action control returned to the caller */
+
+            button.Visibility(demo::ui::matchesCard(card, visibleFilter, filterToday, filterHorizon) ? Visibility::Visible
+                                                                                                     : Visibility::Collapsed);
 
             button.HorizontalAlignment(HorizontalAlignment::Stretch);
             button.HorizontalContentAlignment(HorizontalAlignment::Stretch);

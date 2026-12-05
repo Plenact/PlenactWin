@@ -209,11 +209,38 @@ namespace winrt::Plenact::implementation
     }
 
 
+    /** @fn void MainWindow::showLibraryExamplePicker()
+     *  @brief Choose a read-only example, then use its existing destination-and-copy workflow.
+     */
+    void MainWindow::showLibraryExamplePicker()
+    {
+        MenuFlyout examples; /* Named built-in choices, not a writable example catalog. */
+
+        examples.Placement(Primitives::FlyoutPlacementMode::BottomEdgeAlignedRight);
+
+        for (auto const& list : libraryExamples()) {
+
+            MenuFlyoutItem choice; /* Preview this source before creating a copy. */
+
+            choice.Text(list.title);
+            choice.Click([this, list](auto const&, auto const&) {
+
+                showLibraryList(list);
+            });
+
+            examples.Items().Append(choice);
+        }
+
+        examples.ShowAt(HeaderCreateButton());
+    }
+
+
     /** @fn         void MainWindow::showLibraryView()
      *  @brief      Presents workspace content, personal templates, examples, or local data information
      */
     void MainWindow::showLibraryView()
     {
+        updateHeaderActions();
         const bool content = m_librarySection == LibrarySection::Content; /* Child controls owned by the current editor or preview */
 
         LibraryFilters().Visibility(content ? Visibility::Visible : Visibility::Collapsed);
@@ -282,6 +309,14 @@ namespace winrt::Plenact::implementation
 
             for (auto const& list : entries) { /* Current list from entries; iteration preserves collection order */
 
+                if (!m_catalogQuery.empty() && !demo::ui::filterContains(list.title, m_catalogQuery)
+                    && std::none_of(list.cards.begin(), list.cards.end(), [this](auto const& card) {
+
+                           return demo::ui::filterContains(card.title, m_catalogQuery)
+                               || demo::ui::filterContains(card.description, m_catalogQuery);
+                       }))
+                    continue;
+
                 /* Single displayed result, action, or activity entry */
 
                 auto row = libraryRow(list.title, std::to_wstring(list.cards.size()) + L" Cards");
@@ -294,7 +329,10 @@ namespace winrt::Plenact::implementation
                 results.Append(row);
             }
 
-            if (entries.empty()) {
+            if (results.Size() == 0 && !m_catalogQuery.empty()) {
+
+                results.Append(libraryText(L"No entries match this filter. Use Filter to adjust or clear it."));
+            } else if (entries.empty()) {
 
                 results.Append(libraryText(L"To save your first template, select a List in My content and choose Save as template."));
             }
@@ -344,9 +382,15 @@ namespace winrt::Plenact::implementation
 
             for (auto const& board : m_workspace.boards) {
 
+                if (!m_libraryFilter.boardId.empty() && board.id != m_libraryFilter.boardId)
+                    continue;
+
                 for (auto const& list : board.lists) {
 
                     for (auto const& card : list.cards) {
+
+                        if (!demo::ui::matchesCard(card, m_libraryFilter, today, horizon))
+                            continue;
 
                         if (!matches(card.title) && !matches(card.description) && !matches(card.start) && !matches(card.due)
                             && std::none_of(card.labels.begin(), card.labels.end(), matches)) {
@@ -441,9 +485,15 @@ namespace winrt::Plenact::implementation
             return;
         }
 
+        auto filterToday   = libraryDayOffset(0); /* Card-filter date lower bound. */
+        auto filterHorizon = libraryDayOffset(7); /* Exclusive next-seven-days boundary. */
+
         for (auto const& board : m_workspace.boards) { /* Current board from m_workspace.boards; iteration preserves collection order */
 
-            if ((kind <= 0 || kind == 1) && matches(board.title)) {
+            if (!m_libraryFilter.boardId.empty() && board.id != m_libraryFilter.boardId)
+                continue;
+
+            if (!m_libraryFilter.cardCriteria() && (kind <= 0 || kind == 1) && matches(board.title)) {
 
                 auto row = libraryRow(board.title, L"Board"); /* Single displayed result, action, or activity entry */
 
@@ -470,7 +520,7 @@ namespace winrt::Plenact::implementation
 
             for (auto const& list : board.lists) { /* Current list from board.lists; iteration preserves collection order */
 
-                if ((kind <= 0 || kind == 2) && matches(list.title)) {
+                if (!m_libraryFilter.cardCriteria() && (kind <= 0 || kind == 2) && matches(list.title)) {
 
                     auto row = libraryRow(list.title, L"List · " + board.title); /* Single displayed result, action, or activity entry */
 
@@ -488,6 +538,9 @@ namespace winrt::Plenact::implementation
                 }
 
                 for (auto const& card : list.cards) { /* Current card from list.cards; iteration preserves collection order */
+
+                    if (!demo::ui::matchesCard(card, m_libraryFilter, filterToday, filterHorizon))
+                        continue;
 
                     if (!matches(card.title) && !matches(card.description) && !matches(card.start) && !matches(card.due)
                         && std::none_of(card.labels.begin(), card.labels.end(), matches)) {

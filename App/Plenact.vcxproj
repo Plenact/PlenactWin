@@ -127,6 +127,7 @@
     <ClInclude Include="Resources\Resource.h" />
     <ClInclude Include="Presentation\TodaySlogan.h" />
     <ClInclude Include="Presentation\DailyMoods.h" />
+    <ClInclude Include="Presentation\ViewFilters.h" />
     <ClInclude Include="pch.h" />
     <ClInclude Include="App.xaml.h">
       <DependentUpon>App.xaml</DependentUpon>
@@ -159,6 +160,7 @@
     </ClCompile>
     <ClCompile Include="Features\MyDay\MyDayView.cpp" />
     <ClCompile Include="Features\Account\AccountSettings.cpp" />
+    <ClCompile Include="Shell\HeaderActions.cpp" />
     <ClCompile Include="Shell\MainWindow.xaml.cpp">
       <DependentUpon>MainWindow.xaml</DependentUpon>
     </ClCompile>

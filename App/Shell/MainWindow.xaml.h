@@ -15,6 +15,7 @@
 //Project Includes
 #include "MainWindow.g.h"
 #include "DemoWorkspace.h"
+#include "../Presentation/ViewFilters.h"
 
 //Library Includes
 #include <winrt/Microsoft.UI.Dispatching.h>
@@ -67,6 +68,19 @@ namespace winrt::Plenact::implementation
         void ShowAbout_Click(winrt::Windows::Foundation::IInspectable const&, winrt::Microsoft::UI::Xaml::RoutedEventArgs const&);
 
         void BoardPickerButton_Click(winrt::Windows::Foundation::IInspectable const&, winrt::Microsoft::UI::Xaml::RoutedEventArgs const&);
+
+        void HeaderCreate_Click(winrt::Windows::Foundation::IInspectable const&, winrt::Microsoft::UI::Xaml::RoutedEventArgs const&);
+        void HeaderSecondary_Click(winrt::Windows::Foundation::IInspectable const&, winrt::Microsoft::UI::Xaml::RoutedEventArgs const&);
+        void HeaderLatest_Click(winrt::Windows::Foundation::IInspectable const&, winrt::Microsoft::UI::Xaml::RoutedEventArgs const&);
+        void updateHeaderActions();
+        void showHeaderFilters();
+        void showHeaderCardDialog();
+        void showLibraryExamplePicker();
+        void goToTodayColumn();
+        demo::ui::CardFilter m_boardFilter;   /* Session-only planning criteria, reset on Board changes. */
+        demo::ui::CardFilter m_libraryFilter; /* Independent session-only Library Card criteria. */
+        std::wstring m_catalogQuery;          /* Template and example title search. */
+        int m_activityCategory = 0;           /* Zero includes all change kinds; other values select a recorded verb group. */
 
         void Search_Click(winrt::Windows::Foundation::IInspectable const&, winrt::Microsoft::UI::Xaml::RoutedEventArgs const&);
 

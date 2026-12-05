@@ -19,6 +19,7 @@
 //Project Includes
 #include "..\..\App\Workspace\DemoWorkspace.h"
 #include "..\..\App\Presentation\TodaySlogan.h"
+#include "..\..\App\Presentation\ViewFilters.h"
 
 //Standard Library Includes
 #include <algorithm>
@@ -1375,6 +1376,50 @@ int wmain(int argc, wchar_t** argv)
                 demo::parseWorkspace(to_string(root.Stringify()));
             },
             "Invalid date should fail.");
+        demo::Card filteredCard; /* Isolated filter boundary fixture, never persisted to user data. */
+        filteredCard.title       = L"Prepare a creative afternoon";
+        filteredCard.description = L"Bring sketching supplies";
+        filteredCard.labels      = {L"Creative", L"Personal"};
+        filteredCard.members     = {L"Justin Reina"};
+        filteredCard.due         = L"2026-12-05T16:00";
+        demo::ui::CardFilter filter; /* Empty criteria include every Card. */
+        require(demo::ui::matchesCard(filteredCard, filter, L"2026-12-05", L"2026-12-12"), "Empty filters must include Cards.");
+        filter.label      = L"CREAT";
+        filter.member     = L"justin";
+        filter.query      = L"supplies";
+        filter.dates      = 2;
+        filter.completion = 1;
+        require(demo::ui::matchesCard(filteredCard, filter, L"2026-12-05", L"2026-12-12"),
+                "Label/member/query/date criteria must combine case-insensitively.");
+        filter.member = L"Someone else";
+        require(!demo::ui::matchesCard(filteredCard, filter, L"2026-12-05", L"2026-12-12"), "Independent criteria use AND rather than OR.");
+        filter           = {};
+        filter.dates     = 3;
+        filteredCard.due = L"2026-12-12";
+        require(!demo::ui::matchesCard(filteredCard, filter, L"2026-12-05", L"2026-12-12"), "Next-seven-days excludes the horizon.");
+        filteredCard.due = L"2026-12-11";
+        require(demo::ui::matchesCard(filteredCard, filter, L"2026-12-05", L"2026-12-12"),
+                "Next-seven-days includes its last full calendar day.");
+        filter.dates     = 1;
+        filteredCard.due = L"2026-12-04";
+        require(demo::ui::matchesCard(filteredCard, filter, L"2026-12-05", L"2026-12-12"), "Overdue includes incomplete earlier Cards.");
+        filteredCard.completed = true;
+        require(!demo::ui::matchesCard(filteredCard, filter, L"2026-12-05", L"2026-12-12"), "Completed Cards are not overdue work.");
+        filter            = {};
+        filter.completion = 2;
+        require(demo::ui::matchesCard(filteredCard, filter, L"2026-12-05", L"2026-12-12"),
+                "Completion filters use Card completion rather than checklist progress.");
+        filter       = {};
+        filter.dates = 4;
+        filteredCard.due.clear();
+        require(demo::ui::matchesCard(filteredCard, filter, L"2026-12-05", L"2026-12-12"), "Undated Cards can be found explicitly.");
+        filteredCard.due = L"not-a-date";
+        require(!demo::ui::matchesCard(filteredCard, filter, L"2026-12-05", L"2026-12-12"), "Malformed dates must not count as undated.");
+        require(demo::ui::activityCategory(L"Moved Card: Added example") == 3
+                    && demo::ui::activityCategory(L"Added Card: Moved example") == 1
+                    && demo::ui::activityCategory(L"Renamed Board: Focus") == 2 && demo::ui::activityCategory(L"Restored Card: Focus") == 4
+                    && demo::ui::activityCategory(L"Legacy change") == 5,
+                "Activity filtering must inspect action prefixes, not words inside titles.");
         std::cout << "DemoWorkspace tests passed.\n";
 
         return 0;

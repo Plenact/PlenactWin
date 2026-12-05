@@ -165,18 +165,45 @@
                                FontSize="13"
                                Foreground="#465D52" TextTrimming="CharacterEllipsis" />
                 </StackPanel>
-                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                    <Button Width="36" Height="36" Padding="0" Background="#EAF1E9"
+                <StackPanel x:Name="HeaderActionBar" Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                    <StackPanel.Resources>
+                        <Style TargetType="Button">
+                            <Setter Property="Background" Value="Transparent" />
+                            <Setter Property="BorderThickness" Value="0" />
+                            <Setter Property="CornerRadius" Value="8" />
+                            <Setter Property="Width" Value="36" />
+                            <Setter Property="Height" Value="36" />
+                            <Setter Property="Padding" Value="0" />
+                        </Style>
+                        <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="Transparent" />
+                        <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="Transparent" />
+                    </StackPanel.Resources>
+                    <Button x:Name="HeaderCreateButton" Click="HeaderCreate_Click" AutomationProperties.Name="Add card" ToolTipService.ToolTip="Add card">
+                        <FontIcon Glyph="&#xE710;" FontFamily="Segoe MDL2 Assets" FontSize="18" />
+                    </Button>
+                    <Button x:Name="HeaderSecondaryButton" Click="HeaderSecondary_Click" AutomationProperties.Name="My day" ToolTipService.ToolTip="My day">
+                        <Grid>
+                            <FontIcon x:Name="HeaderSecondaryIcon" Glyph="&#xE80F;" FontFamily="Segoe MDL2 Assets" FontSize="16" />
+                            <Ellipse x:Name="HeaderFilterBadge" Width="6" Height="6" Fill="#0078D4" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-4,-5,0" Visibility="Collapsed" />
+                        </Grid>
+                    </Button>
+                    <Button x:Name="HeaderLatestButton" Click="HeaderLatest_Click" AutomationProperties.Name="Go to latest" ToolTipService.ToolTip="Go to latest matching change" Visibility="Collapsed">
+                        <FontIcon Glyph="&#xE74A;" FontFamily="Segoe MDL2 Assets" FontSize="16" />
+                    </Button>
+                    <Button x:Name="HeaderSettingsButton" Click="AccountSettings_Click" AutomationProperties.Name="Account and settings" ToolTipService.ToolTip="Account &amp; Settings" Visibility="Collapsed">
+                        <FontIcon Glyph="&#xE713;" FontFamily="Segoe MDL2 Assets" FontSize="16" />
+                    </Button>
+                    <Button x:Name="HeaderSearchButton" Width="36" Height="36" Padding="0" Background="Transparent"
                             BorderThickness="0" CornerRadius="8" Click="Search_Click"
                             AutomationProperties.Name="Search workspace"
                             ToolTipService.ToolTip="Search workspace">
-                        <FontIcon Glyph="&#xE721;" FontFamily="Segoe MDL2 Assets" FontSize="16" Foreground="#315F54" />
+                        <FontIcon Glyph="&#xE721;" FontFamily="Segoe MDL2 Assets" FontSize="16" />
                     </Button>
-                    <Button x:Name="NotificationsButton" Width="36" Height="36" Padding="0" Background="#EAF1E9"
+                    <Button x:Name="NotificationsButton" Width="36" Height="36" Padding="0" Background="Transparent"
                             BorderThickness="0" CornerRadius="8" AutomationProperties.Name="Notifications"
                             ToolTipService.ToolTip="Notifications">
                         <Grid>
-                            <FontIcon Glyph="&#xEA8F;" FontFamily="Segoe MDL2 Assets" FontSize="16" Foreground="#315F54" />
+                            <FontIcon Glyph="&#xEA8F;" FontFamily="Segoe MDL2 Assets" FontSize="16" />
                             <Border x:Name="NotificationBadge" Background="#315F54" CornerRadius="8"
                                     HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-7,-9,0"
                                     Padding="3,0" MinWidth="14" Visibility="Collapsed">
