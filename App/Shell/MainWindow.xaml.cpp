@@ -3859,7 +3859,7 @@ namespace winrt::Plenact::implementation
             ScrollViewer::SetVerticalScrollMode(cards, ScrollMode::Disabled);
             ScrollViewer::SetVerticalScrollBarVisibility(cards, ScrollBarVisibility::Disabled);
 
-            auto emptyLabel = label(L"No cards in this List yet.", 13); /* Readable empty Label displayed in the current view */
+            auto emptyLabel = label(L"", 13); /* Readable empty Label displayed in the current view */
 
             cardArea.Children().Append(cards);
             cardArea.Children().Append(emptyLabel);
@@ -4225,8 +4225,8 @@ namespace winrt::Plenact::implementation
 
         m_cardCounts.at(listIndex).Text(visibleFilter.active() ? std::to_wstring(visibleCount) + L" / " + std::to_wstring(list.cards.size())
                                                                : std::to_wstring(list.cards.size()));
-        m_emptyLabels.at(listIndex).Text(visibleFilter.active() ? L"No Cards match these filters." : L"No cards in this List yet.");
-        m_emptyLabels.at(listIndex).Visibility(visibleCount == 0 ? Visibility::Visible : Visibility::Collapsed);
+        m_emptyLabels.at(listIndex).Text(visibleFilter.active() ? L"No Cards match these filters." : L"");
+        m_emptyLabels.at(listIndex).Visibility(visibleFilter.active() && visibleCount == 0 ? Visibility::Visible : Visibility::Collapsed);
 
         /* Traversal index cardIndex; loop continues while cardIndex < list.cards.size() */
         for (std::size_t cardIndex = 0; cardIndex < list.cards.size(); ++cardIndex) {
