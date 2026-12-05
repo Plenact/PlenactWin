@@ -4,9 +4,9 @@ Plenact for Windows is a local Plenact application built with C++ and WinUI 3. O
 
 ## Opens
 
-* Hey and can we use color pickers instead of RGB hex codes now, for Account and Settings color assignments (e.g. like with mood color settings now, for example)
+Thanks!
 
-* Smooth the My day entry and placement
+* Hey now I was wondering if we could adjust slightly the timing and sizing of our My day entry and placement now on the Plenact application, where it feels a little bold and spacious now, taking the user out of their vibe and energy. Could we try that?
 
 * title bar color now?
 

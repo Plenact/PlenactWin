@@ -6,8 +6,8 @@ clock; a fixed Morning, Day, Evening, or Night selection ignores the time. Autom
 are Morning 06:00, Day 10:00, Evening 17:00, and Night 21:00. Night continues across midnight.
 The existing minute timer checks for clock, timezone, and date changes while the app is open.
 
-Expand a mood to customize its start time (24-hour HH:mm), two opaque background colors
-(#RRGGBB), window-title phrase, and up to twenty subtitles (one per line). Boundaries must stay
+Expand a mood to customize its start time (24-hour HH:mm), two background colors using swatch buttons and native visual color pickers,
+window-title phrase, and up to twenty subtitles (one per line). Boundaries must stay
 in Morning, Day, Evening, Night order. Each subtitle can contain up to 240 characters and each
 window phrase up to 160. The app appends ` | Plenact` to the window phrase. The Board/context
 title remains unchanged. One subtitle is chosen per local date and mood, without rotating while
@@ -15,9 +15,13 @@ you work.
 
 **Preview this mood** temporarily applies that phase regardless of the clock. **Preview selected
 setting** previews the automatic/fixed choice. **Reset this mood** restores that editor's preset;
-**Reset all moods** restores all four presets and Follow the day. Reset values remain drafts.
+**Reset all moods** restores all four presets and Follow the day. Reset values remain drafts and update the visible color swatches.
 Save writes the complete account/settings draft; Cancel discards it and restores saved appearance.
 Preview does not alter the workspace or what Export User Data captures.
+
+The visual pickers expose a color spectrum, adjustment slider, and preview; numeric RGB/hex
+fields and alpha controls are hidden. Color selections remain draft values until Save. Existing
+#RRGGBB storage and export values are retained for compatibility.
 
 The backdrop transitions over 800 ms when Windows animations are enabled; first launch and
 disabled animations apply colors immediately. The header uses the first color as a solid background; its text uses green, black, or white

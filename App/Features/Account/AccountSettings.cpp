@@ -28,6 +28,7 @@
 #include <microsoft.ui.xaml.window.h>
 #include <winrt/Windows.Storage.Streams.h>
 #include <winrt/Microsoft.UI.Xaml.Media.Imaging.h>
+#include <winrt/Microsoft.UI.Xaml.Automation.h>
 
 #pragma comment(lib, "windowscodecs.lib")
 #pragma comment(lib, "crypt32.lib")
@@ -48,6 +49,88 @@ using namespace Microsoft::UI::Xaml::Controls;
 
 namespace
 {
+    /** @fn         Windows::UI::Color moodPickerColor(std::wstring const& value)
+     *  @brief      Convert the verified stored opaque color into a native picker value.
+     */
+    Windows::UI::Color moodPickerColor(std::wstring const& value)
+    {
+        auto rgb = std::stoul(value.substr(1), nullptr, 16); /* Verified stored RGB components. */
+
+        return Windows::UI::Color{255, static_cast<uint8_t>(rgb >> 16), static_cast<uint8_t>(rgb >> 8), static_cast<uint8_t>(rgb)};
+    }
+
+
+    /** @fn         std::wstring moodPickerValue(Windows::UI::Color const& value)
+     *  @brief      Preserve the existing portable RGB representation behind the visual editor.
+     */
+    std::wstring moodPickerValue(Windows::UI::Color const& value)
+    {
+        wchar_t text[8]{}; /* Exact opaque #RRGGBB representation; no alpha channel is stored. */
+        swprintf_s(text, L"#%02X%02X%02X", static_cast<unsigned>(value.R), static_cast<unsigned>(value.G), static_cast<unsigned>(value.B));
+
+        return text;
+    }
+
+
+    /** @fn         Button moodColorButton(ColorPicker const& picker, std::wstring const& name)
+     *  @brief      Show a live swatch and open the native spectrum with visual selection and an editable hex RGB field.
+     */
+    Button moodColorButton(ColorPicker const& picker, std::wstring const& name)
+    {
+        picker.IsAlphaEnabled(false);
+        picker.IsAlphaSliderVisible(false);
+        picker.IsAlphaTextInputVisible(false);
+        picker.IsColorChannelTextInputVisible(false);
+        picker.IsHexInputVisible(true);
+        picker.IsMoreButtonVisible(false);
+        picker.IsColorPreviewVisible(true);
+        picker.IsColorSliderVisible(true);
+        picker.Width(280);
+        Microsoft::UI::Xaml::Automation::AutomationProperties::SetName(picker, name + L" color picker");
+        Border swatch; /* Live opaque color sample, including after resets. */
+
+        swatch.Width(24);
+        swatch.Height(24);
+        swatch.CornerRadius(CornerRadius{4, 4, 4, 4});
+        swatch.BorderThickness(Thickness{1, 1, 1, 1});
+        swatch.BorderBrush(Media::SolidColorBrush(Windows::UI::Color{100, 80, 80, 80}));
+        swatch.Background(Media::SolidColorBrush(picker.Color()));
+        picker.ColorChanged([weakSwatch = make_weak(swatch)](ColorPicker const&, ColorChangedEventArgs const& args) {
+
+            if (auto sample = weakSwatch.get()) {
+
+                sample.Background(Media::SolidColorBrush(args.NewColor()));
+            }
+
+        });
+
+        StackPanel row; /* Named action and color swatch remain compact when the picker is closed. */
+
+        row.Orientation(Orientation::Horizontal);
+        row.Spacing(10);
+        row.Children().Append(swatch);
+        TextBlock label; /* Readable purpose instead of a color code. */
+
+        label.Text(name);
+        label.VerticalAlignment(VerticalAlignment::Center);
+        row.Children().Append(label);
+        Button button; /* Native Button retains keyboard activation and focus indication. */
+
+        button.Content(row);
+        button.HorizontalAlignment(HorizontalAlignment::Stretch);
+        button.HorizontalContentAlignment(HorizontalAlignment::Left);
+        Microsoft::UI::Xaml::Automation::AutomationProperties::SetName(button, L"Choose " + name + L" color");
+        ToolTipService::SetToolTip(button, box_value(L"Choose " + name + L" color"));
+        Flyout flyout; /* Dismiss returns to the settings draft; Save and Cancel still own persistence. */
+
+        flyout.Placement(Controls::Primitives::FlyoutPlacementMode::BottomEdgeAlignedLeft);
+        flyout.Content(picker);
+        button.Flyout(flyout);
+
+        return button;
+    }
+
+
     /** @fn         std::wstring chooseUserDataExport(HWND owner)
      *  @brief      Select a user-controlled ZIP destination with native overwrite confirmation
      */
@@ -526,8 +609,8 @@ namespace winrt::Plenact::implementation
         struct MoodEditor
         {
             TextBox start;     /* Local HH:mm boundary. */
-            TextBox first;     /* Upper-left opaque color. */
-            TextBox last;      /* Lower-right opaque color. */
+            ColorPicker first; /* Upper-left opaque color draft. */
+            ColorPicker last;  /* Lower-right opaque color draft. */
             TextBox title;     /* Window phrase. */
             TextBox subtitles; /* One encouragement per line. */
         };
@@ -539,8 +622,8 @@ namespace winrt::Plenact::implementation
             wchar_t time[6]{}; /* Canonical 24-hour display. */
             swprintf_s(time, L"%02d:%02d", mood.startMinute / 60, mood.startMinute % 60);
             editor.start.Text(time);
-            editor.first.Text(mood.firstColor);
-            editor.last.Text(mood.lastColor);
+            editor.first.Color(moodPickerColor(mood.firstColor));
+            editor.last.Color(moodPickerColor(mood.lastColor));
             editor.title.Text(mood.title);
             std::wstring lines; /* Ordered subtitle collection. */
 
@@ -576,8 +659,8 @@ namespace winrt::Plenact::implementation
 
                     throw std::runtime_error("Hours must be between 00 and 23.");
                 mood.startMinute = hour * 60 + (time[3] - L'0') * 10 + time[4] - L'0';
-                mood.firstColor  = editor.first.Text();
-                mood.lastColor   = editor.last.Text();
+                mood.firstColor  = moodPickerValue(editor.first.Color());
+                mood.lastColor   = moodPickerValue(editor.last.Color());
                 mood.title       = editor.title.Text();
                 mood.subtitles   = demo::splitMoodSubtitles(std::wstring(editor.subtitles.Text()));
             }
@@ -602,10 +685,6 @@ namespace winrt::Plenact::implementation
             fields.Spacing(10);
             editor.start.Header(box_value(L"Starts at (24-hour HH:mm)"));
             editor.start.MaxLength(5);
-            editor.first.Header(box_value(L"Background start (#RRGGBB)"));
-            editor.first.MaxLength(7);
-            editor.last.Header(box_value(L"Background end (#RRGGBB)"));
-            editor.last.MaxLength(7);
             editor.title.Header(box_value(L"Window title phrase"));
             editor.title.MaxLength(160);
             editor.subtitles.Header(box_value(L"Subtitles (one per line, up to 20)"));
@@ -614,8 +693,8 @@ namespace winrt::Plenact::implementation
             editor.subtitles.MaxLength(5000);
             fill(editor, m_workspace.appearance.moods[i]);
             fields.Children().Append(editor.start);
-            fields.Children().Append(editor.first);
-            fields.Children().Append(editor.last);
+            fields.Children().Append(moodColorButton(editor.first, L"Background start"));
+            fields.Children().Append(moodColorButton(editor.last, L"Background end"));
             fields.Children().Append(editor.title);
             fields.Children().Append(editor.subtitles);
             Button previewMood; /* Explicit preview does not write user data. */
