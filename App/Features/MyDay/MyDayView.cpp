@@ -32,6 +32,7 @@ using namespace Microsoft::UI::Xaml::Controls;
  *  @details    Creates local date keys and consistent text/action controls for the My day surface.
  */
 /**************************************************************************************************/
+
 namespace
 {
 
@@ -95,6 +96,7 @@ namespace
  *  @details    Presents direction, priorities, and commitments; manages panel sizing, dismissal, and daily planning routes.
  */
 /**************************************************************************************************/
+
 namespace winrt::Plenact::implementation
 {
 
@@ -264,7 +266,6 @@ namespace winrt::Plenact::implementation
         MyDayContent().Children().Clear();
         MyDayOverlay().Visibility(Visibility::Visible);
         updateMyDayHeight();
-        BoardName().Text(L"My day");
         auto date = dayKey(); /* Calendar value or stored date document being inspected */
         /* Matching saved position in the current retained collection */
         auto saved = std::find_if(m_workspace.dailyPlans.begin(), m_workspace.dailyPlans.end(), [&date](auto const& plan) {

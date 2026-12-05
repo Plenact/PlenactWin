@@ -26,7 +26,7 @@ See [platform status](../Doc/Platform-Status.md) and [documentation ownership](.
 This README and [Windows documentation](Doc/README.md) own local desktop behavior. Shared iOS design
 references do not imply identical desktop features or completed canonical synchronization.
 
-Select a Board from the upper-right Board picker or the Application menu. Create and rename Boards, add
+Select a Board using **Switch board** in the upper-right header. Create and rename Boards, add
 and rename Lists, and create or edit Cards and their Notes. Drag List headers to reorder Lists and
 drag Cards within or between Lists shown together. Use a Card's context menu to move it to a List in
 another tab. Changes are saved locally and restored when the app is reopened. Today shows the
@@ -96,11 +96,14 @@ Due soon includes overdue, incomplete Cards and due dates before the start of th
 from today. Selecting a collection result opens its original Card. Archived Cards remain under
 Workspace data > Archived Cards.
 
-The upper-right picker groups **My day** and **Library** under **Your workspace**, week Boards under
-**Weekly planning**, and other Boards under **Your Boards**, with visual dividers. Its selection marker
-tracks the screen being viewed; My day and Library do not mark an underlying Board as active. **My content** browses and searches
-Boards, Lists, Cards, and Notes across the workspace. Select a result to preview it, then open its
-original. Search includes Card Notes, labels, and stored dates.
+The active Board's full name is displayed prominently beside the Plenact icon, separately from
+navigation controls. Long titles use available header width and show the full title in a tooltip.
+My day and Library show their own names there rather than presenting a hidden Board as active.
+**Switch board** on the upper right lists weekly and other Boards, marks the active Board, and
+includes **+ Create board...**. Choosing a Board opens its working view; creating one opens its
+new Kanban. The Application menu's Boards submenu keeps New, Rename, and Delete commands with
+explicit selected-Board context, rather than repeating the Board selection list. My day and
+Library are accessed from the sidebar and its existing shortcuts.
 
 **Examples** previews offline planning Lists. Choose a destination Board and **Add a copy** to
 create your own editable List. To make a reusable template from a List, select it in My content and
@@ -130,7 +133,7 @@ Focus the grip and use Up/Down to resize by 32 pixels, Home to fit content, or E
 Resizing does not dismiss the sheet.
 Click the exposed Day area, use the close button, or press Escape to reveal Day. Clicking within
 the sheet keeps it open; modal editors retain their own Escape behavior. The panel slides down off-screen on dismissal; both the rise and slide
-respect Windows' animation setting. Selecting My day again from the sidebar or upper-right picker reopens it.
+respect Windows' animation setting. Selecting My day again from the sidebar reopens it.
 Use **Shape my day** to save a direction for the local calendar day
 and choose priorities from existing Cards. **Adjust my plan** explicitly saves changes; Cancel
 discards the draft. Priorities open the original Cards and follow moves between Lists on their
@@ -149,7 +152,7 @@ My day or Library; browsing the menu without choosing a command leaves the sideb
 **Today** opens the current weekly Board directly in its Day tab, without the My day panel.
 Planning has a
 top context bar for **Day**, **Week**, **Boards**, and **Activity** on week Boards. Other Boards
-offer **Boards**, **Activity**, and custom views. **Boards** opens the editable Kanban directly. Open My day from the sidebar or upper-right picker.
+offer **Boards**, **Activity**, and custom views. **Boards** opens the editable Kanban directly. Open My day from the sidebar.
 
 ## Development requirements
 

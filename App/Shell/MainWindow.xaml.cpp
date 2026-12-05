@@ -1537,10 +1537,10 @@ namespace winrt::Plenact::implementation
 
     /**********************************************************************************************/
     /** @fn         void MainWindow::updateBoardsMenu()
-     *  @brief      Rebuilds the Boards menu and the header Board picker flyout
-     *  @details    Lists every Board with its selection state plus the Choose, New, Rename, and
-     *              Delete commands. Application menu commands dismiss the sidebar before navigation
-     *              or dialogs; simply browsing the menu keeps it open. Delete requires another Board.
+     *  @brief      Rebuilds Board management commands and the separate Board switcher
+     *  @details    The header switcher lists Boards and Create board; the Application menu keeps
+     *              management commands and explicit selected-Board context, without a duplicate picker.
+     *              Commands dismiss the sidebar; Delete requires another Board.
      */
     /**********************************************************************************************/
     void MainWindow::updateBoardsMenu()
@@ -1573,70 +1573,13 @@ namespace winrt::Plenact::implementation
                                                    pickerItems.Append(label);
             };
 
-        heading(L"Your workspace");
-        RadioMenuFlyoutItem home; /* My day menu entry or active-view predicate */
+        const bool boardOpen = m_currentView != WorkspaceView::MyDay && m_currentView != WorkspaceView::Library; /* Active Board surface. */
+        MenuFlyoutItem context; /* Management context is explicit even when Library or My day is showing. */
 
-        home.Text(L"My day");
-        home.GroupName(L"BoardPicker");
-        home.IsChecked(m_currentView == WorkspaceView::MyDay);
-        home.Click([this](auto const& sender, RoutedEventArgs const& args) {
-
-            MyDay_Click(sender, args);
-        });
-
-        pickerItems.Append(home);
-
-        RadioMenuFlyoutItem library; /* Library menu entry or active-view predicate */
-
-        library.Text(L"Library");
-        library.GroupName(L"BoardPicker");
-        library.IsChecked(m_currentView == WorkspaceView::Library);
-        library.Click([this](auto const&, RoutedEventArgs const&) {
-
-            openLibrary();
-        });
-
-        pickerItems.Append(library);
-
-        MenuFlyoutItem chooseBoard; /* Retained choose Board snapshot used by update Boards Menu */
-
-        chooseBoard.Text(L"Choose Board...");
-        chooseBoard.Click([this](auto const&, RoutedEventArgs const&) {
-
-            DesktopNavigation().IsPaneOpen(false);
-            showBoardPicker();
-        });
-
-        items.Append(chooseBoard);
-
-        for (auto const& board : m_workspace.boards) { /* Current board from m_workspace.boards; iteration preserves collection order */
-
-            RadioMenuFlyoutItem item; /* Checklist action or menu entry currently being inspected or rendered */
-
-            item.Text(board.title);
-            item.GroupName(L"BoardsMenu");
-            item.IsChecked(board.id == m_workspace.selectedBoardId);
-
-            auto id = board.id; /* Stable identity retained across callbacks and model updates */
-
-            item.Click([this, id](auto const& sender, RoutedEventArgs const& args) {
-
-                DesktopNavigation().IsPaneOpen(false);
-                selectBoard(id);
-
-                if ((m_currentView == WorkspaceView::Library || m_currentView == WorkspaceView::MyDay)
-                    && m_workspace.selectedBoardId == id) {
-
-                    Plans_Click(sender, args);
-                }
-
-            });
-
-            items.Append(item);
-        }
-
-        /* Whether the current surface represents a Board */
-        const bool boardOpen = m_currentView != WorkspaceView::MyDay && m_currentView != WorkspaceView::Library;
+        context.Text(L"Selected board: " + currentBoard().title);
+        context.IsEnabled(false);
+        items.Append(context);
+        items.Append(MenuFlyoutSeparator());
 
         for (bool weekly : {true, false}) {
 
@@ -1651,7 +1594,11 @@ namespace winrt::Plenact::implementation
                 continue;
             }
 
-            pickerItems.Append(MenuFlyoutSeparator());
+            if (pickerItems.Size()) {
+
+                pickerItems.Append(MenuFlyoutSeparator());
+            }
+
             heading(weekly ? L"Weekly planning" : L"Your Boards");
 
             /* Current board from m_workspace.boards; iteration preserves collection order */
@@ -1671,6 +1618,7 @@ namespace winrt::Plenact::implementation
 
                 pickerItem.Click([this, id](auto const& sender, RoutedEventArgs const& args) {
 
+                    DesktopNavigation().IsPaneOpen(false);
                     selectBoard(id);
 
                     if ((m_currentView == WorkspaceView::Library || m_currentView == WorkspaceView::MyDay)
@@ -1684,6 +1632,18 @@ namespace winrt::Plenact::implementation
                 pickerItems.Append(pickerItem);
             }
         }
+
+        pickerItems.Append(MenuFlyoutSeparator());
+        MenuFlyoutItem create; /* Discoverable creation beside the Board switching choices. */
+
+        create.Text(L"+ Create board...");
+        create.Click([this](auto const&, RoutedEventArgs const&) {
+
+            DesktopNavigation().IsPaneOpen(false);
+            createBoard();
+        });
+
+        pickerItems.Append(create);
 
         MenuFlyoutItem newBoard; /* Retained new Board snapshot used by update Boards Menu */
 
@@ -1981,7 +1941,13 @@ namespace winrt::Plenact::implementation
         SYSTEMTIME today{}; /* Current local calendar date used for scheduling or week titles */
 
         GetLocalTime(&today);
-        m_displayedDate = formatDate(today);
+        m_displayedDate          = formatDate(today);
+        const std::wstring title = m_currentView == WorkspaceView::Library ? L"Library"
+                                 : m_currentView == WorkspaceView::MyDay   ? L"My day"
+                                                                         : board.title; /* Actual surface, separate from Board switching. */
+
+        WorkspaceTitle().Text(title);
+        ToolTipService::SetToolTip(WorkspaceTitle(), box_value(title));
         updateNotifications();
         updateViewNavigation();
 
@@ -2013,7 +1979,6 @@ namespace winrt::Plenact::implementation
             showActivityView();
             break;
         case WorkspaceView::Library:
-            BoardName().Text(L"Library");
             showLibraryView();
             break;
         }
@@ -2718,7 +2683,6 @@ namespace winrt::Plenact::implementation
         m_cardCounts.clear();
         m_columns.clear();
         m_visibleColumnIndices.clear();
-        BoardName().Text(currentBoard().title);
         BoardColumns().Orientation(Orientation::Vertical);
         BoardScroll().AllowDrop(false);
         BoardScroll().HorizontalScrollMode(ScrollMode::Disabled);
@@ -2868,7 +2832,8 @@ namespace winrt::Plenact::implementation
 
     /**********************************************************************************************/
     /** @fn         void MainWindow::createBoard()
-     *  @brief      Prompts for a name and creates a new selected Board
+     *  @brief      Prompts for a name and opens a new Board in its Kanban view
+     *  @details    Creation works from Library and My day; failed saves restore the previous view.
      */
     /**********************************************************************************************/
     void MainWindow::createBoard()
@@ -2881,7 +2846,20 @@ namespace winrt::Plenact::implementation
 
             updated.selectedBoardId = board.id;
             updated.boards.push_back(std::move(board));
-            commitWorkspace(std::move(updated), L"Created Board: " + title);
+            const auto previousView = m_currentView; /* Restore navigation if saving the new Board fails. */
+
+            m_currentView = WorkspaceView::Plans;
+
+            try {
+
+                commitWorkspace(std::move(updated), L"Created Board: " + title);
+            } catch (...) {
+
+                m_currentView = previousView;
+
+                throw;
+            }
+
         });
 
     }
@@ -3500,7 +3478,6 @@ namespace winrt::Plenact::implementation
         m_emptyLabels.resize(board.lists.size());
         m_cardCounts.resize(board.lists.size());
         m_columns.resize(board.lists.size());
-        BoardName().Text(board.title);
         BoardColumns().Orientation(Orientation::Horizontal);
         BoardScroll().AllowDrop(allPlans);
         BoardScroll().HorizontalScrollMode(ScrollMode::Enabled);
