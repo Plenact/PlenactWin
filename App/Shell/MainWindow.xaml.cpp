@@ -1326,7 +1326,7 @@ namespace winrt::Plenact::implementation
 
     /**********************************************************************************************/
     /** @fn         void MainWindow::Plans_Click(IInspectable const&, RoutedEventArgs const&)
-     *  @brief      Switches to the Plans view
+     *  @brief      Opens the selected Board directly as Kanban columns
      */
     /**********************************************************************************************/
     void MainWindow::Plans_Click(Windows::Foundation::IInspectable const&, RoutedEventArgs const&)
@@ -1941,8 +1941,6 @@ namespace winrt::Plenact::implementation
             showBoard();
             break;
         case WorkspaceView::Plans:
-            showPlansView();
-            break;
         case WorkspaceView::PlanLists:
         case WorkspaceView::Custom:
             showBoard();
@@ -2667,113 +2665,6 @@ namespace winrt::Plenact::implementation
 
 
     /**********************************************************************************************/
-    /** @fn         void MainWindow::showPlansView()
-     *  @brief      Browses planning Lists and Boards using their existing workspace identities
-     */
-    /**********************************************************************************************/
-    void MainWindow::showPlansView()
-    {
-
-        prepareDirectoryView();
-
-        StackPanel directory; /* Directory holding workspace-owned attachment originals */
-
-        directory.MaxWidth(720);
-        directory.Spacing(8);
-        BoardColumns().Children().Append(directory);
-        auto rows = directory.Children(); /* Ordered controls displayed in the current directory */
-
-        rows.Append(heading(L"Plans", 24));
-
-        auto const& board = currentBoard(); /* Board record owning the current Lists */
-
-        rows.Append(heading(L"Lists in " + board.title, 16));
-
-        StackPanel actions; /* Related action controls or retained checklist actions for this component */
-
-        actions.Orientation(Orientation::Horizontal);
-        actions.Spacing(8);
-        Button openBoard; /* Retained open Board snapshot used by show Plans View */
-
-        openBoard.Content(box_value(L"Open Board"));
-        openBoard.Click([this](auto const&, RoutedEventArgs const&) {
-
-            m_planListId.clear();
-            m_currentView = WorkspaceView::PlanLists;
-            showCurrentView();
-            BoardScroll().ChangeView(0.0, 0.0, nullptr, true);
-        });
-
-        actions.Children().Append(openBoard);
-        Button addList; /* Retained add List snapshot used by show Plans View */
-
-        addList.Content(box_value(L"+ Add a List"));
-        addList.Click([this](auto const&, RoutedEventArgs const&) {
-
-            createList();
-        });
-
-        actions.Children().Append(addList);
-        rows.Append(actions);
-
-        /* Weekday List titles in the configured first-day order */
-        auto const weekdays   = demo::weekDayTitles(m_workspace.weekStartsOnSunday);
-        auto const todayLists = demo::todayListTitles(); /* Permanent Day List titles used by the planning views */
-        bool hasPlanningLists = false;                   /* Whether the Board already contains canonical planning Lists */
-
-        for (auto const& list : board.lists) { /* Current list from board.lists; iteration preserves collection order */
-
-            if (board.isWeekBoard
-                && (std::find(weekdays.begin(), weekdays.end(), list.title) != weekdays.end()
-                    || std::find(todayLists.begin() + 1, todayLists.end(), list.title) != todayLists.end())) {
-
-                continue;
-            }
-
-            hasPlanningLists = true;
-            /* Number of matching entries accumulated for the current result */
-            auto count = std::to_wstring(list.cards.size()) + (list.cards.size() == 1 ? L" Card" : L" Cards");
-            /* Record or display row currently being added to its ordered collection */
-            auto entry = directoryEntry(list.title, count);
-
-            entry.Click([this, id = list.id](auto const&, RoutedEventArgs const&) {
-
-                m_planListId  = id;
-                m_currentView = WorkspaceView::PlanLists;
-                showCurrentView();
-                BoardScroll().ChangeView(0.0, 0.0, nullptr, true);
-            });
-
-            rows.Append(entry);
-        }
-
-        if (!hasPlanningLists) {
-
-            rows.Append(label(L"Add a List to start planning.", 14));
-        }
-
-        rows.Append(heading(L"Boards", 16));
-
-        /* Current available from m_workspace.boards; iteration preserves collection order */
-        for (auto const& available : m_workspace.boards) {
-
-            auto const selected = available.id == board.id; /* Selected input, record, or identity retained before rebuilding the UI */
-            /* Record or display row currently being added to its ordered collection */
-            auto entry = directoryEntry(available.title, selected ? L"Current Board" : L"");
-
-            entry.IsEnabled(!selected);
-            entry.Click([this, id = available.id](auto const&, RoutedEventArgs const&) {
-
-                selectBoard(id);
-                BoardScroll().ChangeView(0.0, 0.0, nullptr, true);
-            });
-
-            rows.Append(entry);
-        }
-    }
-
-
-    /**********************************************************************************************/
     /** @fn         void MainWindow::showActivityView()
      *  @brief      Browses recently viewed and bookmarked Cards, due dates, labels, and changes
      */
@@ -3188,8 +3079,8 @@ namespace winrt::Plenact::implementation
 
             auto updated = m_workspace; /* Independent workspace draft; persisted before replacing live state */
 
-            auto& board = selectedBoard(updated); /* Board owning the new List and any active saved view. */
-            auto list = demo::createList(title); /* New List identity shared by the Board and its view selection. */
+            auto& board = selectedBoard(updated);  /* Board owning the new List and any active saved view. */
+            auto list   = demo::createList(title); /* New List identity shared by the Board and its view selection. */
 
             if (m_currentView == WorkspaceView::Custom) {
 
@@ -3213,6 +3104,7 @@ namespace winrt::Plenact::implementation
 
                 m_columns.back().StartBringIntoView();
             }
+
         });
 
     }
@@ -3584,11 +3476,12 @@ namespace winrt::Plenact::implementation
     void MainWindow::showBoard()
     {
 
-        bool todayView  = m_currentView == WorkspaceView::Today;     /* Whether the Day planning tab is active */
-        bool weekView   = m_currentView == WorkspaceView::Week;      /* Whether the Week planning tab is active */
-        bool plansView  = m_currentView == WorkspaceView::PlanLists; /* Whether the Lists-oriented planning surface is active */
-        bool allPlans   = plansView && m_planListId.empty();         /* Whether all planning Lists should be included */
-        bool customView = m_currentView == WorkspaceView::Custom;    /* Whether a saved custom List selection is active */
+        bool todayView = m_currentView == WorkspaceView::Today; /* Whether the Day planning tab is active */
+        bool weekView  = m_currentView == WorkspaceView::Week;  /* Whether the Week planning tab is active */
+        bool plansView =
+            m_currentView == WorkspaceView::Plans || m_currentView == WorkspaceView::PlanLists; /* Board Kanban or focused List. */
+        bool allPlans   = plansView && m_planListId.empty();      /* Whether all planning Lists should be included */
+        bool customView = m_currentView == WorkspaceView::Custom; /* Whether a saved custom List selection is active */
 
         auto const& board = currentBoard(); /* Board record owning the current Lists */
 
@@ -3701,11 +3594,11 @@ namespace winrt::Plenact::implementation
         auto daysFromWeekStart =
             m_workspace.weekStartsOnSunday ? static_cast<int>(today.wDayOfWeek) : static_cast<int>((today.wDayOfWeek + 6) % 7);
 
-        if (plansView) {
+        if (plansView && !m_planListId.empty()) {
 
             Button back; /* User control for back in show Board */
 
-            back.Content(box_value(L"Back to Plans"));
+            back.Content(box_value(L"Back to Board"));
             back.VerticalAlignment(VerticalAlignment::Top);
             back.Click([this](auto const&, RoutedEventArgs const&) {
 
@@ -4423,8 +4316,9 @@ namespace winrt::Plenact::implementation
     {
 
         if (!m_loaded
-            || (m_currentView != WorkspaceView::MyDay && m_currentView != WorkspaceView::PlanLists && m_currentView != WorkspaceView::Today
-                && m_currentView != WorkspaceView::Week && m_currentView != WorkspaceView::Custom)) {
+            || (m_currentView != WorkspaceView::MyDay && m_currentView != WorkspaceView::Plans && m_currentView != WorkspaceView::PlanLists
+                && m_currentView != WorkspaceView::Today && m_currentView != WorkspaceView::Week
+                && m_currentView != WorkspaceView::Custom)) {
 
             return;
         }

@@ -247,7 +247,6 @@ namespace winrt::Plenact::implementation
         //View Presentation
         void showCurrentView();
         void prepareDirectoryView();
-        void showPlansView();
         void updateAddViewButton();
         void showMyDayView();
         void startMyDayStartupDismissal();

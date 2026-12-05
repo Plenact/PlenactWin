@@ -16,7 +16,7 @@ drag Cards within or between Lists shown together. Use a Card's context menu to 
 another tab. Changes are saved locally and restored when the app is reopened. Today shows the
 selected Board's current weekday List (the same List shown in Week), followed by On the Table, In the Queue, and
 Scheduled. These three permanent Lists are added empty to week Boards, preserving
-any same-named Lists and their Cards. They cannot be renamed and are hidden from Plans, which shows
+any same-named Lists and their Cards. They cannot be renamed and are hidden from Boards, which shows
 the Board's other non-weekday Lists. Cards remain editable and movable between Lists.
 Scheduled is a holding List; placing a Card there does not assign dates or create reminders.
 The former Today List is migrated once: its Cards are appended to the current weekday in their
@@ -40,15 +40,15 @@ minute of a week change while open, independently of the weekday-order setting. 
 manually opts out of automatic titles but retains its week Board identity; other Board names are preserved.
 Non-week Boards (including Projects, Study, and newly created Boards) show Boards and Activity,
 followed by + Add view in the Planning context bar.
-Plans shows every List on these Boards, including any Today or weekday Lists retained from earlier
+Boards shows every List on these Boards, including any Today or weekday Lists retained from earlier
 demos. No retained content is deleted, and new calendar or Today Lists are not added to non-week Boards.
 Add view saves a unique name and one or more existing Lists from the current Board, in their displayed
 List order. Its navigation button appears only on that Board; definitions survive restart. Views refer to
 List IDs rather than copies, so renaming Lists and adding, editing, deleting, or reordering their
-Cards shares changes with Plans. Add or reorder source Lists in Plans; custom views keep their saved
-List selection and order. Switching Boards from a custom view returns to Plans.
-The demo also adds editable Projects and Study Boards, each with four Plans Lists and eight Cards
-containing Notes, labels, and sample checklists. Browse them in Plans after selecting a Board.
+Cards shares changes with Boards. Add or reorder source Lists in Boards; custom views keep their saved
+List selection and order. Switching Boards from a custom view returns to Boards.
+The demo also adds editable Projects and Study Boards, each with four planning Lists and eight Cards
+containing Notes, labels, and sample checklists. Browse them in Boards after selecting a Board.
 They are added once at launch without changing your selected Board. Existing Boards named
 Projects or Study are left untouched, and renamed or edited sample Boards are not reseeded.
 Use Boards > Delete current board to delete the selected Board after confirmation, including its
@@ -59,9 +59,11 @@ Week Board navigation appears in the Planning context bar. Activity shows the
 100 most recent local changes. Cards open in the desktop workspace described below. Legacy fixture
 attachment metadata without original files is not presented as available media.
 
-Plans opens a directory of the current Board's planning Lists and other Boards. Select a List to
-open it directly, or use **Open Board** for the existing side-by-side List layout and drag and drop.
-From either screen, **Back to Plans** returns to the directory.
+**Boards** opens the selected Board directly as side-by-side Kanban Lists, with editable Cards,
+drag and drop, and **+ Add another list** at the right. Week Boards show their non-weekday planning
+Lists here; Day and Week provide the calendar views. Switch Boards using the upper-right picker.
+Opening a specific List from Library keeps its focused view with **Back to Board** to restore
+the full planning Board.
 
 Activity opens **Saved**, with recently viewed and bookmarked Cards from across the workspace.
 Use **Bookmark** or **Remove bookmark** in Card details. **Due soon** includes overdue Cards and
@@ -116,8 +118,7 @@ The collapsible left navigation offers **My day**, **Today**, **Planning**, and 
 **Today** opens the current weekly Board directly in its Day tab, without the My day panel.
 Planning has a
 top context bar for **Day**, **Week**, **Boards**, and **Activity** on week Boards. Other Boards
-offer **Boards**, **Activity**, and custom views. **Boards** opens the planning List directory;
-**Open Board** enters the editable Kanban. The Plenact logo returns to My day.
+offer **Boards**, **Activity**, and custom views. **Boards** opens the editable Kanban directly. The Plenact logo returns to My day.
 
 ## Development requirements
 
@@ -168,7 +169,7 @@ The tests cover fixture decoding, local workspace persistence, automatic work-we
 weekday ordering and preference
 compatibility, scheduled date ranges, Activity compatibility, List and Card moves, details, and
 invalid input. The UI smoke path can be checked by switching the week start in Settings, checking
-the weekday order in Week, then checking Today, Plans, and Activity and restarting the app to
+the weekday order in Week, then checking Today, Boards, and Activity and restarting the app to
 confirm that the preference and changes remain. [The VS Code guide](Project/Vs/README.md)
 explains the shared build and debugger configuration.
 
