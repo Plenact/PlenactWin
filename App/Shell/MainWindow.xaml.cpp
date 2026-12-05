@@ -30,6 +30,7 @@
 #include <winrt/Microsoft.UI.Xaml.Input.h>
 #include <winrt/Windows.ApplicationModel.DataTransfer.h>
 #include <winrt/Microsoft.UI.Xaml.Automation.h>
+#include <winrt/Microsoft.UI.Xaml.Documents.h>
 #include <winrt/Microsoft.UI.Xaml.Media.Imaging.h>
 
 //Standard Library Includes
@@ -2114,6 +2115,33 @@ namespace winrt::Plenact::implementation
                                                                          : board.title; /* Actual surface, separate from Board switching. */
 
         WorkspaceTitle().Text(title);
+        auto annotation = title.rfind(L" (WW"); /* Only a trailing numeric week annotation receives emphasis. */
+
+        if (board.isWeekBoard && title == board.title && annotation != std::wstring::npos && title.back() == L')') {
+
+            auto digits = title.substr(annotation + 4, title.size() - annotation - 5); /* Work-week number without punctuation. */
+
+            if (!digits.empty() && digits.size() <= 2
+                && std::all_of(digits.begin(), digits.end(),
+                               [](wchar_t digit) {
+
+                                   return digit >= L'0' && digit <= L'9';
+                               })
+                && std::stoi(digits) >= 1 && std::stoi(digits) <= 53) {
+
+                Documents::Run dates; /* Upright date range, retaining the existing title styling. */
+
+                dates.Text(title.substr(0, annotation + 1));
+                Documents::Run week; /* Italic annotation, including its parentheses. */
+
+                week.Text(title.substr(annotation + 1));
+                week.FontStyle(Windows::UI::Text::FontStyle::Italic);
+                WorkspaceTitle().Inlines().Clear();
+                WorkspaceTitle().Inlines().Append(dates);
+                WorkspaceTitle().Inlines().Append(week);
+            }
+        }
+
         ToolTipService::SetToolTip(BoardPickerButton(), box_value(title + L"\nSwitch board or create a new board"));
         Microsoft::UI::Xaml::Automation::AutomationProperties::SetName(BoardPickerButton(), title + L". Switch board");
         updateNotifications();

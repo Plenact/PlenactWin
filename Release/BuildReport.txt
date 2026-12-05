@@ -1,9 +1,9 @@
-Release build started: Sat 11/28/2026 11:20:37.87
+Release build started: Sat 12/05/2026 13:10:09.26
 Building the Release application...
 MSBuild version 17.14.23+b0019275e for .NET Framework
 
   Determining projects to restore...
-  64 bit MIDLRT Processing D:\Documents\Work\Plenact\PlenactWin\App\MainWindow.idl
+  64 bit MIDLRT Processing D:\Documents\Work\Plenact\PlenactWin\App\Shell\MainWindow.idl
   MainWindow.idl
   64 bit MIDLRT Processing C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\winrt\winrtbase.idl
   winrtbase.idl
@@ -159,31 +159,28 @@ MSBuild version 17.14.23+b0019275e for .NET Framework
   Saved output metadata file Plenact.winmd.
   Validating metadata file Plenact\x64\Release\Merged\Plenact.winmd.
   WindowsAppSDKMLDeploymentMode=SelfContained
-  pch.cpp
+  UserDataExport.cpp
   DemoWorkspace.cpp
   SampleCardContent.cpp
-  AccountSettings.cpp
   App.xaml.cpp
-  CardWorkspace.cpp
-  XamlTypeInfo.Impl.g.cpp
-  module.g.cpp
   LibraryView.cpp
-  MainWindow.xaml.cpp
+  CardWorkspace.cpp
   MyDayView.cpp
+  AccountSettings.cpp
+  HeaderActions.cpp
+  MainWindow.xaml.cpp
   Generating code
   Finished generating code
-  XamlMetaDataProvider.cpp
   XamlTypeInfo.g.cpp
      Creating library D:\Documents\Work\Plenact\PlenactWin\App\x64\Release\StandalonePayload\Plenact.lib and object D:\Documents\Work\Plenact\PlenactWin\App\x64\Release\StandalonePayload\Plenact.exp
   Generating code
   Previous IPDB and IOBJ mismatch, fall back to full compilation.
-  All 15793 functions were compiled because no usable IPDB/IOBJ from previous compilation was found.
+  All 17840 functions were compiled because no usable IPDB/IOBJ from previous compilation was found.
   Finished generating code
   Plenact.vcxproj -> D:\Documents\Work\Plenact\PlenactWin\App\x64\Release\StandalonePayload\Plenact.exe
 Building the standalone launcher...
 MSBuild version 17.14.23+b0019275e for .NET Framework
 
-  StandaloneLauncher.cpp
   StandaloneLauncher.vcxproj -> D:\Documents\Work\Plenact\PlenactWin\App\x64\Release\StandaloneBuilder\StandaloneLauncher.exe
 Packaging the application and runtime into one executable...
 Release build complete: D:\Documents\Work\Plenact\PlenactWin\Release\Plenact.exe
