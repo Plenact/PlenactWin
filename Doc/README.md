@@ -338,3 +338,15 @@ Customize automatic or fixed daily palettes, window phrases, subtitles, and star
 Account & Settings. Preview, reset, Save, and Cancel are described in [Daily moods](Daily-Moods.md).
 
 - [Contextual header actions](Header-Actions.md): capture, navigation, settings access, and temporary view filters.
+
+### Compact My day presentation
+
+My day enters over 450 ms, with a maximum width of 1,080 px, 16 px sheet/panel padding,
+a 22 px title, and tighter content spacing. The sheet remains attached to the bottom edge.
+Saved height, drag/keyboard resizing, the 85% height ceiling, the 1,750 ms startup idle wait,
+and the 400 ms slide-down dismissal retain their existing behavior. Windows animation
+preferences continue to apply.
+
+On app startup, Day appears first and My day waits 200 ms before beginning its entrance.
+Input, navigation, or an open editor cancels this automatic offer. Opening My day manually
+remains immediate, and its 1,750 ms idle-dismissal wait begins after the delayed opening.

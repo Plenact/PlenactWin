@@ -966,9 +966,8 @@ namespace winrt::Plenact::implementation
 
             updateBoardsMenu();
             updateWeekStartMenu();
-            showCurrentView();
+            startMyDayStartupPresentation();
             m_sloganTimer.Start();
-            startMyDayStartupDismissal();
         } catch (hresult_error const& error) {
 
             BoardColumns().Children().Clear();

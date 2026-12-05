@@ -6,12 +6,9 @@ Plenact for Windows is a local Plenact application built with C++ and WinUI 3. O
 
 Thanks!
 
-* Hey now I was wondering if we could adjust slightly the timing and sizing of our My day entry and placement now on the Plenact application, where it feels a little bold and spacious now, taking the user out of their vibe and energy. Could we try that?
+* And I was wondering now about our chosen title bar color now, thoughts? What would you pick?
 
-* title bar color now?
+* Hey why do the Kanban cards in each of the views reset now, when My Day raises or drops? Their motion doing this is unexpected and distracting
 
-* why does Kanban cards reset when My Day raises or drops?
+* update, publish & share EXE
 
-- consider launching for the next desktop to the Windows App Store
-
-- update EXE

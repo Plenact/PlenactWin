@@ -339,12 +339,12 @@
             </Border>
             <Grid x:Name="MyDayOverlay" Grid.Row="2" Visibility="Collapsed">
                 <Border x:Name="MyDayBackdrop" Background="Transparent" />
-                <Border x:Name="MyDaySheet" VerticalAlignment="Bottom" Margin="24,0,24,0"
+                <Border x:Name="MyDaySheet" VerticalAlignment="Bottom" Margin="24,0,24,0" MaxWidth="1080"
                         Background="#F3F5EF" BorderBrush="#CCD7CE" BorderThickness="1,1,1,0" CornerRadius="18,18,0,0"
-                        Padding="20" Translation="0,0,24">
+                        Padding="16" Translation="0,0,24">
                     <Border.Shadow><ThemeShadow /></Border.Shadow>
                     <Border.RenderTransform><TranslateTransform x:Name="MyDaySheetTranslation" /></Border.RenderTransform>
-                    <Grid RowSpacing="12">
+                    <Grid RowSpacing="8">
                         <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
                         <Grid ColumnSpacing="12">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
@@ -356,7 +356,7 @@
                                         <Grid Background="Transparent">
                                             <Border Width="40" Height="4" CornerRadius="2" Background="#8FA399"
                                                     HorizontalAlignment="Center" VerticalAlignment="Top" />
-                                            <TextBlock Text="My day" FontSize="26" VerticalAlignment="Center" Margin="0,8,0,0" />
+                                            <TextBlock Text="My day" FontSize="22" VerticalAlignment="Center" Margin="0,8,0,0" />
                                         </Grid>
                                     </ControlTemplate>
                                 </primitives:Thumb.Template>

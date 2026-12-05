@@ -185,11 +185,68 @@ namespace winrt::Plenact::implementation
     }
 
 
+    /** @fn         void MainWindow::startMyDayStartupPresentation()
+     *  @brief      Render Day immediately, then offer My day after a startup-only 200 ms pause.
+     *  @details    Input, navigation, editors, or Card details cancel the delayed offer. Manual opening stays immediate.
+     */
+    void MainWindow::startMyDayStartupPresentation()
+    {
+        m_currentView = WorkspaceView::Today;
+        bool weekly   = std::any_of(m_workspace.boards.begin(), m_workspace.boards.end(), [](auto const& board) {
+
+            return board.isWeekBoard;
+        }); /* The existing weekly destination logic owns Board selection and persistence. */
+
+        if (weekly) {
+
+            openWeeklyPlanning(false);
+        } else {
+
+            showCurrentView();
+
+            return;
+        }
+
+        if (m_currentView != WorkspaceView::Today || !currentBoard().isWeekBoard)
+
+            return;
+        auto boardId = currentBoard().id; /* Never raise the sheet over a different destination. */
+
+        m_myDayStartupOpeningTimer = DispatcherQueue().CreateTimer();
+        m_myDayStartupOpeningTimer.IsRepeating(false);
+        m_myDayStartupOpeningTimer.Interval(std::chrono::milliseconds{200});
+        m_myDayStartupOpeningTimer.Tick([weak = get_weak(), boardId](auto const&, auto const&) {
+
+            if (auto self = weak.get()) {
+
+                self->cancelMyDayStartupDismissal();
+
+                if (self->m_currentView != WorkspaceView::Today || self->currentBoard().id != boardId || self->hasModalEditor()
+                    || self->CardOverlay().Visibility() == Visibility::Visible)
+
+                    return;
+                self->m_currentView = WorkspaceView::MyDay;
+                self->showCurrentView();
+                self->startMyDayStartupDismissal();
+            }
+
+        });
+
+        m_myDayStartupOpeningTimer.Start();
+    }
+
+
     /** @fn         void MainWindow::cancelMyDayStartupDismissal()
-     *  @brief      Cancels the startup-only dismissal without changing the displayed plan
+     *  @brief      Cancels startup-only opening and dismissal without changing the displayed plan
      */
     void MainWindow::cancelMyDayStartupDismissal()
     {
+        if (m_myDayStartupOpeningTimer) {
+
+            m_myDayStartupOpeningTimer.Stop();
+            m_myDayStartupOpeningTimer = nullptr;
+        }
+
         if (m_myDayStartupTimer) {
 
             m_myDayStartupTimer.Stop();
@@ -265,14 +322,14 @@ namespace winrt::Plenact::implementation
         StackPanel page; /* Display surface grouping page in show My Day View */
 
         page.MaxWidth(980);
-        page.Spacing(16);
+        page.Spacing(12);
         MyDayContent().Children().Append(page);
         page.Children().Append(dayText(date, 13));
 
         Grid panels; /* Display surface grouping panels in show My Day View */
 
-        panels.ColumnSpacing(18);
-        panels.RowSpacing(18);
+        panels.ColumnSpacing(14);
+        panels.RowSpacing(14);
         ColumnDefinition directionColumn; /* Layout definition controlling space for direction Column */
 
         directionColumn.Width(GridLength{3, GridUnitType::Star});
@@ -284,11 +341,11 @@ namespace winrt::Plenact::implementation
 
         StackPanel direction; /* Controls showing the saved daily direction and chosen priorities */
 
-        direction.Spacing(12);
-        direction.Children().Append(dayText(L"My direction", 22));
+        direction.Spacing(10);
+        direction.Children().Append(dayText(L"My direction", 20));
         direction.Children().Append(dayText(
             saved == m_workspace.dailyPlans.end() || saved->direction.empty() ? L"What would make today worthwhile?" : saved->direction,
-            18));
+            16));
 
         /* Action opening the daily direction and priority editor */
         auto edit = dayAction(saved == m_workspace.dailyPlans.end() ? L"Shape my day" : L"Adjust my plan");
@@ -299,7 +356,7 @@ namespace winrt::Plenact::implementation
         });
 
         direction.Children().Append(edit);
-        direction.Children().Append(dayText(L"Chosen priorities", 18));
+        direction.Children().Append(dayText(L"Chosen priorities", 16));
 
         if (saved == m_workspace.dailyPlans.end() || saved->priorities.empty()) {
 
@@ -376,8 +433,8 @@ namespace winrt::Plenact::implementation
 
         StackPanel commitments; /* Activities whose stored schedule includes the current day */
 
-        commitments.Spacing(10);
-        commitments.Children().Append(dayText(L"Commitments", 22));
+        commitments.Spacing(8);
+        commitments.Children().Append(dayText(L"Commitments", 20));
         commitments.Children().Append(dayText(L"Scheduled for today", 13));
         std::size_t count = 0; /* Number of matching entries accumulated for the current result */
 
@@ -437,7 +494,7 @@ namespace winrt::Plenact::implementation
 
                                                      border.Background(Media::SolidColorBrush(Windows::UI::Color{255, 255, 253, 249}));
                                                      border.CornerRadius(CornerRadius{12, 12, 12, 12});
-                                                     border.Padding(Thickness{20, 20, 20, 20});
+                                                     border.Padding(Thickness{16, 16, 16, 16});
                                                      border.Child(content);
 
                                                      return border;
@@ -474,7 +531,7 @@ namespace winrt::Plenact::implementation
 
             rise.From(BoardScroll().ActualHeight());
             rise.To(0.0);
-            rise.Duration(DurationHelper::FromTimeSpan(std::chrono::milliseconds{350}));
+            rise.Duration(DurationHelper::FromTimeSpan(std::chrono::milliseconds{450}));
             CubicEase ease; /* Easing curve applied to the current UI transition */
 
             ease.EasingMode(EasingMode::EaseOut);

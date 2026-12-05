@@ -19,8 +19,9 @@ setting** previews the automatic/fixed choice. **Reset this mood** restores that
 Save writes the complete account/settings draft; Cancel discards it and restores saved appearance.
 Preview does not alter the workspace or what Export User Data captures.
 
-The visual pickers expose a color spectrum, adjustment slider, and preview; numeric RGB/hex
-fields and alpha controls are hidden. Color selections remain draft values until Save. Existing
+The visual pickers expose a color spectrum, adjustment slider, preview, and an editable
+**RGB hex** field for precise #RRGGBB values. Separate numeric RGB channel fields and alpha
+controls are hidden. Color selections remain draft values until Save. Existing
 #RRGGBB storage and export values are retained for compatibility.
 
 The backdrop transitions over 800 ms when Windows animations are enabled; first launch and

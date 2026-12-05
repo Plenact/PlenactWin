@@ -252,6 +252,10 @@ namespace winrt::Plenact::implementation
         void updateAddViewButton();
         void animateBoardTitle(double offset, int durationMs = 150);
         void showMyDayView();
+        void startMyDayStartupPresentation();
+        winrt::Microsoft::UI::Dispatching::DispatcherQueueTimer m_myDayStartupOpeningTimer{
+
+            nullptr}; /* Startup-only opening delay, cancelled by input or navigation. */
         void startMyDayStartupDismissal();
         void cancelMyDayStartupDismissal();
         /* One-shot startup preview timer; cleared permanently by input or navigation. */
