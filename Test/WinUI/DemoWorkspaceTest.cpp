@@ -5,18 +5,6 @@
  *              work-week titles, fixture decoding, store persistence and compatibility, week-Board
  *              identity, Today List migration, custom-view creation and validation, scheduling,
  *              moves, deletions, and invalid input. Run by Build.ps1 -Test with the fixture path
- *
- *  @author     Justin Reina, Firmware Engineer
- *  @created    11/14/26
- *  @last rev   11/15/26
- *
- *  @section    Opens
- *      none listed
- *
- *  @section    Legal Disclaimer
- *      ©2026 Justin Reina. All rights reserved. All contents of this source file and/or any other
- *      related source files are the explicit property of Justin Reina. Do not distribute.
- *      Do not copy.
  */
 /**************************************************************************************************/
 

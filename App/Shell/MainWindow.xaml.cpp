@@ -773,6 +773,70 @@ namespace winrt::Plenact::implementation
 
             });
 
+            BoardPickerButton().PointerEntered([this](auto const&, auto const&) {
+
+                m_boardTitleHovered = true;
+                animateBoardTitle(m_boardTitlePressed ? 1.0 : -2.0);
+            });
+
+            BoardPickerButton().PointerExited([this](auto const&, auto const&) {
+
+                m_boardTitleHovered = false;
+
+                if (!m_boardTitlePressed) {
+
+                    animateBoardTitle(0);
+                }
+
+            });
+
+            Input::PointerEventHandler titlePress{[this](auto const&, Input::PointerRoutedEventArgs const& args) {
+
+                if (args.GetCurrentPoint(BoardPickerButton()).Properties().IsLeftButtonPressed()) {
+
+                    m_boardTitlePressed = true;
+                    animateBoardTitle(1, 80);
+                }
+
+            }}; /* Observe Button-handled presses without changing click behavior. */
+            Input::PointerEventHandler titleRelease{[this](auto const&, auto const&) {
+
+                m_boardTitlePressed = false;
+                animateBoardTitle(m_boardTitleHovered ? -2.0 : 0.0);
+            }}; /* Release, cancelled activation, and lost capture all leave the held state. */
+
+            BoardPickerButton().AddHandler(UIElement::PointerPressedEvent(), box_value(titlePress), true);
+            BoardPickerButton().AddHandler(UIElement::PointerReleasedEvent(), box_value(titleRelease), true);
+            BoardPickerButton().AddHandler(UIElement::PointerCanceledEvent(), box_value(titleRelease), true);
+            BoardPickerButton().AddHandler(UIElement::PointerCaptureLostEvent(), box_value(titleRelease), true);
+            Input::KeyEventHandler titleKeyDown{[this](auto const&, Input::KeyRoutedEventArgs const& args) {
+
+                if (!m_boardTitlePressed
+                    && (args.Key() == Windows::System::VirtualKey::Space || args.Key() == Windows::System::VirtualKey::Enter)) {
+
+                    m_boardTitlePressed = true;
+                    animateBoardTitle(1, 80);
+                }
+
+            }}; /* Match the soft press for keyboard activation without swallowing keys. */
+            Input::KeyEventHandler titleKeyUp{[this](auto const&, Input::KeyRoutedEventArgs const& args) {
+
+                if (args.Key() == Windows::System::VirtualKey::Space || args.Key() == Windows::System::VirtualKey::Enter) {
+
+                    m_boardTitlePressed = false;
+                    animateBoardTitle(m_boardTitleHovered ? -2.0 : 0.0);
+                }
+
+            }};
+
+            BoardPickerButton().AddHandler(UIElement::KeyDownEvent(), box_value(titleKeyDown), true);
+            BoardPickerButton().AddHandler(UIElement::KeyUpEvent(), box_value(titleKeyUp), true);
+            BoardPickerButton().LostFocus([this](auto const&, auto const&) {
+
+                m_boardTitlePressed = false;
+                animateBoardTitle(m_boardTitleHovered ? -2.0 : 0.0);
+            });
+
             AddViewButton().PointerEntered([this](auto const&, auto const&) {
 
                 m_addViewHovered = true;
@@ -1553,7 +1617,7 @@ namespace winrt::Plenact::implementation
         if (!m_boardPickerFlyout) {
 
             m_boardPickerFlyout = MenuFlyout();
-            m_boardPickerFlyout.Placement(Primitives::FlyoutPlacementMode::BottomEdgeAlignedRight);
+            m_boardPickerFlyout.Placement(Primitives::FlyoutPlacementMode::BottomEdgeAlignedLeft);
         }
 
         m_boardPickerFlyout.XamlRoot(Root().XamlRoot());
@@ -1947,7 +2011,8 @@ namespace winrt::Plenact::implementation
                                                                          : board.title; /* Actual surface, separate from Board switching. */
 
         WorkspaceTitle().Text(title);
-        ToolTipService::SetToolTip(WorkspaceTitle(), box_value(title));
+        ToolTipService::SetToolTip(BoardPickerButton(), box_value(title + L"\nSwitch board or create a new board"));
+        Microsoft::UI::Xaml::Automation::AutomationProperties::SetName(BoardPickerButton(), title + L". Switch board");
         updateNotifications();
         updateViewNavigation();
 
@@ -2056,6 +2121,52 @@ namespace winrt::Plenact::implementation
         showCurrentView();
 
         return true;
+    }
+
+
+    /**********************************************************************************************/
+    /** @fn         void MainWindow::animateBoardTitle(double offset, int durationMs)
+     *  @brief      Eases the title and chevron without moving the Button's clickable bounds.
+     *  @details    Continues from the current animated offset when interrupted. Windows reduced
+     *              animation mode suppresses motion entirely while retaining color feedback.
+     *  @param      offset      Vertical content offset in device-independent pixels.
+     *  @param      durationMs  Transition duration; 150 ms for hover/return and 80 ms for press.
+     */
+    /**********************************************************************************************/
+    void MainWindow::animateBoardTitle(double offset, int durationMs)
+    {
+
+        const auto from = BoardTitleTranslation().Y(); /* Current visible position before stopping the old clock. */
+
+        if (m_boardTitleAnimation) {
+
+            m_boardTitleAnimation.Stop();
+        }
+
+        if (!Windows::UI::ViewManagement::UISettings().AnimationsEnabled()) {
+
+            BoardTitleTranslation().Y(0);
+
+            return;
+        }
+
+        BoardTitleTranslation().Y(from);
+        using namespace Microsoft::UI::Xaml::Media::Animation;
+        m_boardTitleAnimation = Storyboard();
+        DoubleAnimation motion; /* Render translation only; layout, font metrics, and hit testing stay stable. */
+
+        motion.From(from);
+        motion.To(offset);
+        motion.Duration(DurationHelper::FromTimeSpan(std::chrono::milliseconds{durationMs}));
+        motion.EnableDependentAnimation(true);
+        CubicEase ease; /* Quiet easing without bounce or overshoot. */
+
+        ease.EasingMode(EasingMode::EaseOut);
+        motion.EasingFunction(ease);
+        Storyboard::SetTarget(motion, BoardTitleTranslation());
+        Storyboard::SetTargetProperty(motion, L"Y");
+        m_boardTitleAnimation.Children().Append(motion);
+        m_boardTitleAnimation.Begin();
     }
 
 

@@ -26,7 +26,7 @@ See [platform status](../Doc/Platform-Status.md) and [documentation ownership](.
 This README and [Windows documentation](Doc/README.md) own local desktop behavior. Shared iOS design
 references do not imply identical desktop features or completed canonical synchronization.
 
-Select a Board using **Switch board** in the upper-right header. Create and rename Boards, add
+Select a Board by clicking the active title beside the Plenact icon. Create and rename Boards, add
 and rename Lists, and create or edit Cards and their Notes. Drag List headers to reorder Lists and
 drag Cards within or between Lists shown together. Use a Card's context menu to move it to a List in
 another tab. Changes are saved locally and restored when the app is reopened. Today shows the
@@ -77,7 +77,7 @@ attachment metadata without original files is not presented as available media.
 
 **Boards** opens the selected Board directly as side-by-side Kanban Lists, with editable Cards,
 drag and drop, and **+ Add another list** at the right. Week Boards show their non-weekday planning
-Lists here; Day and Week provide the calendar views. Switch Boards using the upper-right picker.
+Lists here; Day and Week provide the calendar views. Switch Boards by clicking the active title beside the Plenact icon.
 Opening a specific List from Library keeps its focused view with **Back to Board** to restore
 the full planning Board.
 
@@ -96,14 +96,21 @@ Due soon includes overdue, incomplete Cards and due dates before the start of th
 from today. Selecting a collection result opens its original Card. Archived Cards remain under
 Workspace data > Archived Cards.
 
-The active Board's full name is displayed prominently beside the Plenact icon, separately from
-navigation controls. Long titles use available header width and show the full title in a tooltip.
-My day and Library show their own names there rather than presenting a hidden Board as active.
-**Switch board** on the upper right lists weekly and other Boards, marks the active Board, and
-includes **+ Create board...**. Choosing a Board opens its working view; creating one opens its
-new Kanban. The Application menu's Boards submenu keeps New, Rename, and Delete commands with
-explicit selected-Board context, rather than repeating the Board selection list. My day and
-Library are accessed from the sidebar and its existing shortcuts.
+The active Board's name is displayed prominently beside the Plenact icon. Click the title or
+its small dropdown indicator to switch Boards or choose **+ Create board...**; the picker opens
+below the title. Tab to the title and press Enter or Space for keyboard access. The separate
+upper-right Switch board button is removed, leaving search and notifications there.
+Long titles trim to available width and retain the full name in the title button's tooltip.
+The title and dropdown indicator use a subtle green text-color change on hover and a darker
+pressed color, without a background highlight or font-size shift. With Windows animations enabled,
+the title and indicator lift 2 pixels on hover over 150 ms, settle 1 pixel below rest on press
+over 80 ms, and ease back on release or exit. Only the visible content moves; the clickable area
+stays fixed. Interrupted transitions continue from the current position. With animations disabled,
+all motion is suppressed and the color feedback remains. Keyboard focus stays visible.
+My day and Library show their own context titles and can use the same picker to open a Board.
+The Application menu's Boards submenu keeps New, Rename, and Delete commands with explicit
+selected-Board context rather than a duplicate selection list. My day and Library remain
+available through the sidebar and its existing shortcuts.
 
 **Examples** previews offline planning Lists. Choose a destination Board and **Add a copy** to
 create your own editable List. To make a reusable template from a List, select it in My content and

@@ -136,28 +136,35 @@
                     <Image Source="ms-appx:///Assets/Plenact.png" Width="44" Height="44" Stretch="Uniform" />
                 </Button>
                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
-                    <TextBlock x:Name="WorkspaceTitle" Text="My day" FontSize="22"
-                               FontWeight="SemiBold" Foreground="#233F36" TextTrimming="CharacterEllipsis"
-                               IsTextSelectionEnabled="True" />
+                    <Button x:Name="BoardPickerButton" Click="BoardPickerButton_Click"
+                            Padding="0" Background="Transparent" Foreground="#233F36" BorderThickness="0" MinHeight="30"
+                            HorizontalAlignment="Left" HorizontalContentAlignment="Left"
+                            AutomationProperties.Name="Switch board" ToolTipService.ToolTip="Switch board or create a new board">
+                        <Button.Resources>
+                            <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="Transparent" />
+                            <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="Transparent" />
+                            <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#477666" />
+                            <SolidColorBrush x:Key="ButtonForegroundPressed" Color="#1F5143" />
+                        </Button.Resources>
+                        <Grid ColumnSpacing="8" IsHitTestVisible="False">
+                            <Grid.RenderTransform>
+                                <TranslateTransform x:Name="BoardTitleTranslation" />
+                            </Grid.RenderTransform>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock x:Name="WorkspaceTitle" Text="My day" FontSize="22"
+                                       FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                            <FontIcon Grid.Column="1" Glyph="&#xE70D;" FontFamily="Segoe MDL2 Assets"
+                                      FontSize="10" VerticalAlignment="Center" />
+                        </Grid>
+                    </Button>
                     <TextBlock x:Name="FocusSlogan" Text="begin again today, with patience on your side"
                                FontSize="13"
                                Foreground="#465D52" TextTrimming="CharacterEllipsis" />
                 </StackPanel>
                 <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                    <Button x:Name="BoardPickerButton"
-                            Click="BoardPickerButton_Click" Padding="0"
-                            Background="Transparent" BorderThickness="0"
-                            VerticalAlignment="Center"
-                            AutomationProperties.Name="Switch board" ToolTipService.ToolTip="Switch board or create a new board">
-                        <Border Background="#EAF1E9" CornerRadius="8" Padding="14,7">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <TextBlock Text="Switch board" FontWeight="SemiBold" Foreground="#315F54" />
-                                <FontIcon Glyph="&#xE70D;" FontFamily="Segoe MDL2 Assets"
-                                          FontSize="10" Foreground="#315F54"
-                                          VerticalAlignment="Center" />
-                            </StackPanel>
-                        </Border>
-                    </Button>
                     <Button Width="36" Height="36" Padding="0" Background="#EAF1E9"
                             BorderThickness="0" CornerRadius="8" Click="Search_Click"
                             AutomationProperties.Name="Search workspace"

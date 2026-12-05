@@ -156,6 +156,11 @@ namespace winrt::Plenact::implementation
 
         winrt::Microsoft::UI::Dispatching::DispatcherQueueTimer m_sloganTimer{nullptr}; /* minute timer for slogans and week titles */
 
+        bool m_boardTitleHovered = false; /* Pointer hover state; the Button hit area never moves. */
+        bool m_boardTitlePressed = false; /* Physical pointer or keyboard activation currently held. */
+
+        winrt::Microsoft::UI::Xaml::Media::Animation::Storyboard m_boardTitleAnimation{nullptr}; /* Interruptible content-only motion. */
+
         bool m_addViewHovered    = false; /* Retained add View Hovered state owned by the desktop window */
         bool m_addViewDialogOpen = false; /* Retained add View Dialog Open state owned by the desktop window */
 
@@ -233,6 +238,7 @@ namespace winrt::Plenact::implementation
         void showCurrentView();
         void prepareDirectoryView();
         void updateAddViewButton();
+        void animateBoardTitle(double offset, int durationMs = 150);
         void showMyDayView();
         void startMyDayStartupDismissal();
         void cancelMyDayStartupDismissal();

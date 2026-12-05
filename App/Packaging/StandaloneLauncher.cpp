@@ -4,18 +4,6 @@
  *  @details    The standalone Release build appends a zip payload and trailer to this launcher.
  *              At run time it extracts the application, runtime, and demo data into a temporary
  *              directory, runs Plenact.exe from there, and removes the directory on exit.
- *
- *  @author     Justin Reina, Firmware Engineer
- *  @created    11/14/26
- *  @last rev   11/15/26
- *
- *  @section    Opens
- *      none listed
- *
- *  @section    Legal Disclaimer
- *      ©2026 Justin Reina. All rights reserved. All contents of this source file and/or any other
- *      related source files are the explicit property of Justin Reina. Do not distribute.
- *      Do not copy.
  */
 /**************************************************************************************************/
 
