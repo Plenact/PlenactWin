@@ -38,3 +38,14 @@ extension; matching iOS behavior or cross-platform import compatibility is not i
 
 Verification covers schedule boundaries, midnight wrap, fixed selections, round-trip persistence,
 older stores, invalid settings, and export retention in the native workspace/export tests.
+
+## Quieter title-bar companion colors
+
+The window title bar uses a separate neutral frame for each preset: Morning warm ivory
+(`#F4ECE5`), Day soft cream (`#F0EDE4`), Evening warm gray (`#DED5CE`), and Night charcoal
+green (`#202C2C`). The main workspace header and background retain the selected mood colors.
+
+For customized background palettes, the title bar derives a light or dark neutral with a 15%
+tint from the background start color. Its title, Application menu icon, and native caption
+buttons use independently selected contrasting ink. Wording/time changes alone keep the preset
+companion color. This is derived presentation, with no extra saved preference or export field.

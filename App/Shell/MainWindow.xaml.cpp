@@ -1439,21 +1439,51 @@ namespace winrt::Plenact::implementation
             return component <= 0.04045 ? component / 12.92 : std::pow((component + 0.055) / 1.055, 2.4);
         };
 
-        double luminance     = 0.2126 * channel(first.R) + 0.7152 * channel(first.G) + 0.0722 * channel(first.B); /* Header contrast. */
-        auto darkInk         = color(L"#233F36"); /* Preserve Plenact's green when its contrast remains strong. */
-        double darkLuminance = 0.2126 * channel(darkInk.R) + 0.7152 * channel(darkInk.G) + 0.0722 * channel(darkInk.B);
-        auto ink             = (luminance + 0.05) / (darkLuminance + 0.05) >= 4.5
-                                 ? darkInk
-                                 : color(luminance > 0.179 ? L"#000000" : L"#FFFFFF"); /* At least 4.5:1 against the solid header. */
+        auto foreground = [&](Windows::UI::Color background) {
 
-        WindowTitleSurface().Background(Media::SolidColorBrush(first));
+            double luminance =
+                0.2126 * channel(background.R) + 0.7152 * channel(background.G) + 0.0722 * channel(background.B); /* Surface contrast. */
+            auto darkInk         = color(L"#233F36"); /* Preserve Plenact green wherever it remains readable. */
+            double darkLuminance = 0.2126 * channel(darkInk.R) + 0.7152 * channel(darkInk.G) + 0.0722 * channel(darkInk.B);
+
+            return (luminance + 0.05) / (darkLuminance + 0.05) >= 4.5 ? darkInk : color(luminance > 0.179 ? L"#000000" : L"#FFFFFF");
+        }; /* Select ink independently for the workspace header and quieter title bar. */
+
+        auto ink = foreground(first); /* Existing workspace header contrast. */
+        std::array<wchar_t const*, 4> titlePresets{L"#F4ECE5", L"#F0EDE4", L"#DED5CE",
+                                                   L"#202C2C"}; /* Morning, Day, Evening, Night neutrals. */
+        auto titleColor = color(titlePresets[index]);           /* Dedicated title-bar companion for an unchanged preset palette. */
+
+        demo::DailyAppearance defaultAppearance;               /* Own the preset palette throughout comparison. */
+        auto const& defaults = defaultAppearance.moods[index]; /* Palette comparison ignores changes to wording and start times. */
+        auto sameColor       = [](std::wstring const& left, std::wstring const& right) {
+
+            return std::stoul(left.substr(1), nullptr, 16) == std::stoul(right.substr(1), nullptr, 16);
+        }; /* Hexadecimal spelling and case do not affect preset recognition. */
+
+        if (!sameColor(mood.firstColor, defaults.firstColor) || !sameColor(mood.lastColor, defaults.lastColor)) {
+
+            double brightness =
+                0.2126 * channel(first.R) + 0.7152 * channel(first.G) + 0.0722 * channel(first.B); /* Customized palette family. */
+            auto base = color(brightness > 0.179 ? L"#F0EEEA" : L"#202626"); /* Readable neutral frame for custom light or dark palettes. */
+            auto mix  = [](uint8_t neutral, uint8_t tint) {
+
+                return static_cast<uint8_t>((neutral * 85 + tint * 15 + 50) / 100);
+            }; /* Retain only a restrained hint of the user's chosen color. */
+
+            titleColor = Windows::UI::Color{255, mix(base.R, first.R), mix(base.G, first.G), mix(base.B, first.B)};
+        }
+
+        auto titleInk = foreground(titleColor); /* Caption controls and title text share the title bar's own contrast. */
+
+        WindowTitleSurface().Background(Media::SolidColorBrush(titleColor));
         MoodHeader().Background(Media::SolidColorBrush(first));
-        ApplicationMenuIcon().Foreground(Media::SolidColorBrush(ink));
-        AppWindow().TitleBar().ButtonForegroundColor(ink);
-        AppWindow().TitleBar().ButtonBackgroundColor(first);
-        AppWindow().TitleBar().ButtonInactiveForegroundColor(ink);
-        AppWindow().TitleBar().ButtonInactiveBackgroundColor(first);
-        WindowMoodTitle().Foreground(Media::SolidColorBrush(ink));
+        ApplicationMenuIcon().Foreground(Media::SolidColorBrush(titleInk));
+        AppWindow().TitleBar().ButtonForegroundColor(titleInk);
+        AppWindow().TitleBar().ButtonBackgroundColor(titleColor);
+        AppWindow().TitleBar().ButtonInactiveForegroundColor(titleInk);
+        AppWindow().TitleBar().ButtonInactiveBackgroundColor(titleColor);
+        WindowMoodTitle().Foreground(Media::SolidColorBrush(titleInk));
         WindowMoodTitle().Text(mood.title + L" | Plenact");
         Title(mood.title + L" | Plenact");
         BoardPickerButton().Foreground(Media::SolidColorBrush(ink));
