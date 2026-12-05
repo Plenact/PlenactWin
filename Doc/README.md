@@ -350,3 +350,8 @@ preferences continue to apply.
 On app startup, Day appears first and My day waits 200 ms before beginning its entrance.
 Input, navigation, or an open editor cancels this automatic offer. Opening My day manually
 remains immediate, and its 1,750 ms idle-dismissal wait begins after the delayed opening.
+
+My day opening and dismissal reuse the already-rendered Day Board when its Board, local
+date, and saved data remain current. Card controls and scroll positions stay in place during
+the sheet animation. Model edits, date changes, and changes of planning surface still rebuild
+the Board as needed.

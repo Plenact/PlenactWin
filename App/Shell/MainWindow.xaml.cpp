@@ -1690,6 +1690,7 @@ namespace winrt::Plenact::implementation
         }
 
         demo::saveWorkspaceStore(m_workspacePath, workspace);
+        m_renderedDayBoardId.clear(); /* Successful model edits require fresh Card controls. */
         m_workspace = std::move(workspace);
         updateBoardsMenu();
         updateWeekStartMenu();
@@ -2027,14 +2028,14 @@ namespace winrt::Plenact::implementation
 
 
     /**********************************************************************************************/
-    /** @fn         void MainWindow::showCurrentView()
+    /** @fn         void MainWindow::showCurrentView(bool reuseDayBoard)
      *  @brief      Renders the current navigation view for the selected Board
      *  @details    Switching Boards clears any custom view selection and returns to Plans; Today
      *              and Week fall back to Plans on non-week Boards; the displayed date is recorded
      *              so the minute timer can detect day changes
      */
     /**********************************************************************************************/
-    void MainWindow::showCurrentView()
+    void MainWindow::showCurrentView(bool reuseDayBoard)
     {
         cancelMyDayStartupDismissal();
 
@@ -2118,13 +2119,18 @@ namespace winrt::Plenact::implementation
         switch (m_currentView) {
 
         case WorkspaceView::MyDay:
-            m_currentView = board.isWeekBoard ? WorkspaceView::Today : WorkspaceView::PlanLists;
-            showBoard();
-            m_currentView = WorkspaceView::MyDay;
+            if (m_renderedDayBoardId != board.id || m_renderedDayDate != m_displayedDate) {
+
+                m_currentView = board.isWeekBoard ? WorkspaceView::Today : WorkspaceView::PlanLists;
+                showBoard();
+                m_currentView = WorkspaceView::MyDay;
+            }
+
             showMyDayView();
             break;
         case WorkspaceView::Today:
-            showBoard();
+            if (!reuseDayBoard || m_renderedDayBoardId != board.id || m_renderedDayDate != m_displayedDate)
+                showBoard();
             break;
         case WorkspaceView::Week:
             showBoard();
@@ -2868,6 +2874,7 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     void MainWindow::prepareDirectoryView()
     {
+        m_renderedDayBoardId.clear(); /* Activity replaces the column presentation. */
         BoardColumns().Children().Clear();
         m_cardLists.clear();
         m_cardItems.clear();
@@ -3561,6 +3568,7 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     void MainWindow::showBoard()
     {
+        m_renderedDayBoardId.clear(); /* Never reuse partially rebuilt controls or another planning surface. */
         bool filtered = m_boardFilter.active()
                      && (m_currentView == WorkspaceView::Plans || m_currentView == WorkspaceView::PlanLists
                          || m_currentView == WorkspaceView::Custom); /* Only Kanban views have Card filters. */
@@ -4036,6 +4044,12 @@ namespace winrt::Plenact::implementation
 
         addList.Visibility((todayView || weekView || allPlans || customView) ? Visibility::Visible : Visibility::Collapsed);
         columns.Append(addList);
+
+        if (todayView) {
+
+            m_renderedDayBoardId = board.id;
+            m_renderedDayDate    = formatDate(today);
+        }
     }
 
 

@@ -676,7 +676,7 @@ namespace winrt::Plenact::implementation
         }
 
         m_currentView = currentBoard().isWeekBoard ? WorkspaceView::Today : WorkspaceView::Plans;
-        showCurrentView();
+        showCurrentView(true); /* Dismissing a sheet is not a reason to recreate the Day Board. */
         TodayView().Focus(FocusState::Pointer);
     }
 

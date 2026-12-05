@@ -247,7 +247,10 @@ namespace winrt::Plenact::implementation
         void showError(std::wstring const& message);
 
         //View Presentation
-        void showCurrentView();
+        void showCurrentView(bool reuseDayBoard = false);
+        std::wstring m_renderedDayBoardId; /* Day controls eligible for reuse under My day; cleared on data or layout changes. */
+        std::wstring m_renderedDayDate;    /* Local calendar day represented by those controls. */
+
         void prepareDirectoryView();
         void updateAddViewButton();
         void animateBoardTitle(double offset, int durationMs = 150);

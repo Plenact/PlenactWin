@@ -4,11 +4,5 @@ Plenact for Windows is a local Plenact application built with C++ and WinUI 3. O
 
 ## Opens
 
-Thanks!
-
-* And I was wondering now about our chosen title bar color now, thoughts? What would you pick?
-
-* Hey why do the Kanban cards in each of the views reset now, when My Day raises or drops? Their motion doing this is unexpected and distracting
-
 * update, publish & share EXE
 
