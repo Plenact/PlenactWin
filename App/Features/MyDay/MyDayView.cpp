@@ -100,7 +100,7 @@ namespace winrt::Plenact::implementation
 
     /**********************************************************************************************/
     /** @fn         void MainWindow::ToggleNavigation_Click(IInspectable const&, RoutedEventArgs const&)
-     *  @brief      Expands or collapses desktop navigation from the title toolbar
+     *  @brief      Expands or collapses desktop navigation from the Plenact icon
      */
     /**********************************************************************************************/
     void MainWindow::ToggleNavigation_Click(Windows::Foundation::IInspectable const&, RoutedEventArgs const&)

@@ -47,7 +47,7 @@ to the selected Board; cancelling leaves the Board unchanged. The new List is br
 and is saved with the workspace. Day shows additional planning Lists after its current weekday
 and permanent Lists. Creating a List in a saved custom view also appends its ID to that view
 without changing any other saved view. Change the week
-start between Sunday and Monday from System > Settings in the Application menu at the bottom of the left navigation; the preference is saved locally.
+start between Sunday and Monday from System > Settings in the title-bar Application menu; the preference is saved locally.
 Older workspaces receive missing sample weekday Lists on the Synthetic demo Board only; custom
 Boards and their existing Lists and Cards remain unchanged.
 The original Synthetic demo Board is titled for the current Monday-Sunday ISO work week, such as
@@ -116,7 +116,7 @@ week. Save commits the profile and preference together; Cancel discards the draf
 name returns the generic avatar when no photo is saved. These values are stored with this PC's local workspace.
 The expanded navigation shows a large circular portrait. Choose a local PNG, JPEG, or BMP in
 Account & Settings; Save stores a small PNG thumbnail with the workspace. Choose **Use initials**
-and Save to clear the photo. The sidebar hides completely when collapsed. Use the top-left hamburger to reopen it.
+and Save to clear the photo. The sidebar hides completely when collapsed. Click the orange Plenact icon or press Ctrl+Space to reopen it.
 The account menu also offers week-start shortcuts and local workspace status.
 
 ## Desktop planning beta
@@ -130,7 +130,7 @@ Focus the grip and use Up/Down to resize by 32 pixels, Home to fit content, or E
 Resizing does not dismiss the sheet.
 Click the exposed Day area, use the close button, or press Escape to reveal Day. Clicking within
 the sheet keeps it open; modal editors retain their own Escape behavior. The panel slides down off-screen on dismissal; both the rise and slide
-respect Windows' animation setting. Selecting My day again or clicking the logo reopens it.
+respect Windows' animation setting. Selecting My day again from the sidebar or upper-right picker reopens it.
 Use **Shape my day** to save a direction for the local calendar day
 and choose priorities from existing Cards. **Adjust my plan** explicitly saves changes; Cancel
 discards the draft. Priorities open the original Cards and follow moves between Lists on their
@@ -141,13 +141,15 @@ its start or due date. **Open my Day** and **Review my Week** open the weekly pl
 A new local day starts a separate daily plan while previous plans remain in the workspace file.
 
 The collapsible left navigation offers **My day**, **Today**, **Planning**, and **Library**.
-Choosing a command from the lower **Application menu (⋯)** dismisses the sidebar before
+The title-bar **hamburger (☰)** opens the Application menu; the **orange Plenact icon** or
+**Ctrl+Space** opens or closes the sidebar. The former lower Application menu button is removed.
+Choosing a command from the Application menu dismisses the sidebar before
 opening its destination or dialog. Board selection opens that Board directly, including from
 My day or Library; browsing the menu without choosing a command leaves the sidebar open.
 **Today** opens the current weekly Board directly in its Day tab, without the My day panel.
 Planning has a
 top context bar for **Day**, **Week**, **Boards**, and **Activity** on week Boards. Other Boards
-offer **Boards**, **Activity**, and custom views. **Boards** opens the editable Kanban directly. The Plenact logo returns to My day.
+offer **Boards**, **Activity**, and custom views. **Boards** opens the editable Kanban directly. Open My day from the sidebar or upper-right picker.
 
 ## Development requirements
 

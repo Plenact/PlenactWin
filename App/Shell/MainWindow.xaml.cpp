@@ -1293,11 +1293,11 @@ namespace winrt::Plenact::implementation
 
 
     /**********************************************************************************************/
-    /** @fn         void MainWindow::Logo_Click(IInspectable const&, RoutedEventArgs const&)
+    /** @fn         void MainWindow::MyDay_Click(IInspectable const&, RoutedEventArgs const&)
      *  @brief      Returns to the desktop My day home from any Board
      */
     /**********************************************************************************************/
-    void MainWindow::Logo_Click(Windows::Foundation::IInspectable const&, RoutedEventArgs const&)
+    void MainWindow::MyDay_Click(Windows::Foundation::IInspectable const&, RoutedEventArgs const&)
     {
 
         if (!m_workspace.boards.empty()) {
@@ -1581,7 +1581,7 @@ namespace winrt::Plenact::implementation
         home.IsChecked(m_currentView == WorkspaceView::MyDay);
         home.Click([this](auto const& sender, RoutedEventArgs const& args) {
 
-            Logo_Click(sender, args);
+            MyDay_Click(sender, args);
         });
 
         pickerItems.Append(home);
@@ -2181,7 +2181,7 @@ namespace winrt::Plenact::implementation
 
             if (index == 0) {
 
-                Logo_Click(MyDayNavigation(), args);
+                MyDay_Click(MyDayNavigation(), args);
                 MyDayNavigation().Focus(FocusState::Pointer);
             } else if (index == 1) {
 

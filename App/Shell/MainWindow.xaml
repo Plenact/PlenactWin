@@ -18,9 +18,38 @@
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <Button Width="40" Height="32" Padding="0" Background="Transparent"
-                        BorderThickness="0" Click="ToggleNavigation_Click"
-                        AutomationProperties.Name="Toggle navigation" ToolTipService.ToolTip="Expand or collapse navigation (Ctrl+Space)">
+                        BorderThickness="0"
+                        AutomationProperties.Name="Application menu" ToolTipService.ToolTip="Application menu">
                     <FontIcon Glyph="&#xE700;" FontFamily="Segoe MDL2 Assets" FontSize="18" Foreground="#315F54" />
+                    <Button.Flyout>
+                        <MenuFlyout>
+                            <MenuFlyoutSubItem Text="File" />
+                            <MenuFlyoutSubItem x:Name="BoardsMenu" Text="Boards" />
+                            <MenuFlyoutSubItem Text="System">
+                                <MenuFlyoutItem Text="Local workspace status"
+                                                Click="ShowSystemStatus_Click" />
+                                <MenuFlyoutSubItem Text="Settings">
+                                    <MenuFlyoutSubItem Text="Week starts on">
+                                        <RadioMenuFlyoutItem x:Name="WeekStartsMonday"
+                                                             Text="Monday"
+                                                             GroupName="WeekStart"
+                                                             IsChecked="True"
+                                                             Click="WeekStartsMonday_Click" />
+                                        <RadioMenuFlyoutItem x:Name="WeekStartsSunday"
+                                                             Text="Sunday"
+                                                             GroupName="WeekStart"
+                                                             Click="WeekStartsSunday_Click" />
+                                    </MenuFlyoutSubItem>
+                                </MenuFlyoutSubItem>
+                            </MenuFlyoutSubItem>
+                            <MenuFlyoutSubItem Text="Help">
+                                <MenuFlyoutItem Text="How to use this demo"
+                                                Click="ShowDemoHelp_Click" />
+                                <MenuFlyoutItem Text="About" Click="ShowAbout_Click" />
+                            </MenuFlyoutSubItem>
+                            <MenuFlyoutItem Text="Exit" Click="Exit_Click" />
+                        </MenuFlyout>
+                    </Button.Flyout>
                 </Button>
                 <Grid x:Name="TitleBar" Grid.Column="1">
                     <TextBlock Text="A calm place, bringing your plans into action | Plenact"
@@ -81,43 +110,6 @@
                     <NavigationViewItem.Icon><SymbolIcon Symbol="Library" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
             </NavigationView.MenuItems>
-            <NavigationView.PaneFooter>
-                <Button Width="40" Height="40" Padding="0" Background="Transparent"
-                        BorderThickness="0" VerticalAlignment="Center"
-                        AutomationProperties.Name="Application menu" ToolTipService.ToolTip="Application menu">
-                    <FontIcon Glyph="&#xE712;" FontFamily="Segoe MDL2 Assets" FontSize="18"
-                              Foreground="#315F54" />
-                    <Button.Flyout>
-                        <MenuFlyout>
-                            <MenuFlyoutSubItem Text="File" />
-                            <MenuFlyoutSubItem x:Name="BoardsMenu" Text="Boards" />
-                            <MenuFlyoutSubItem Text="System">
-                                <MenuFlyoutItem Text="Local workspace status"
-                                                Click="ShowSystemStatus_Click" />
-                                <MenuFlyoutSubItem Text="Settings">
-                                    <MenuFlyoutSubItem Text="Week starts on">
-                                        <RadioMenuFlyoutItem x:Name="WeekStartsMonday"
-                                                             Text="Monday"
-                                                             GroupName="WeekStart"
-                                                             IsChecked="True"
-                                                             Click="WeekStartsMonday_Click" />
-                                        <RadioMenuFlyoutItem x:Name="WeekStartsSunday"
-                                                             Text="Sunday"
-                                                             GroupName="WeekStart"
-                                                             Click="WeekStartsSunday_Click" />
-                                    </MenuFlyoutSubItem>
-                                </MenuFlyoutSubItem>
-                            </MenuFlyoutSubItem>
-                            <MenuFlyoutSubItem Text="Help">
-                                <MenuFlyoutItem Text="How to use this demo"
-                                                Click="ShowDemoHelp_Click" />
-                                <MenuFlyoutItem Text="About" Click="ShowAbout_Click" />
-                            </MenuFlyoutSubItem>
-                            <MenuFlyoutItem Text="Exit" Click="Exit_Click" />
-                        </MenuFlyout>
-                    </Button.Flyout>
-                </Button>
-            </NavigationView.PaneFooter>
             <NavigationView.Content>
         <Grid>
             <Grid.Background>
@@ -139,8 +131,8 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <Button Width="44" Height="44" Padding="0" VerticalAlignment="Center"
-                        Background="Transparent" BorderThickness="0" Click="Logo_Click"
-                        AutomationProperties.Name="Plenact, go to My day" ToolTipService.ToolTip="Go to My day">
+                        Background="Transparent" BorderThickness="0" Click="ToggleNavigation_Click"
+                        AutomationProperties.Name="Plenact, toggle sidebar" ToolTipService.ToolTip="Open or close sidebar (Ctrl+Space)">
                     <Image Source="ms-appx:///Assets/Plenact.png" Width="44" Height="44" Stretch="Uniform" />
                 </Button>
                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
