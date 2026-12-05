@@ -141,6 +141,9 @@ its start or due date. **Open my Day** and **Review my Week** open the weekly pl
 A new local day starts a separate daily plan while previous plans remain in the workspace file.
 
 The collapsible left navigation offers **My day**, **Today**, **Planning**, and **Library**.
+Choosing a command from the lower **Application menu (⋯)** dismisses the sidebar before
+opening its destination or dialog. Board selection opens that Board directly, including from
+My day or Library; browsing the menu without choosing a command leaves the sidebar open.
 **Today** opens the current weekly Board directly in its Day tab, without the My day panel.
 Planning has a
 top context bar for **Day**, **Week**, **Boards**, and **Activity** on week Boards. Other Boards

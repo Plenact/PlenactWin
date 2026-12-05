@@ -956,6 +956,8 @@ namespace winrt::Plenact::implementation
     void MainWindow::ShowSystemStatus_Click(Windows::Foundation::IInspectable const&, RoutedEventArgs const&)
     {
 
+        DesktopNavigation().IsPaneOpen(false);
+
         ContentDialog dialog; /* Modal editor retaining its draft until Save or Cancel */
 
         dialog.XamlRoot(Root().XamlRoot());
@@ -974,6 +976,8 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     void MainWindow::ShowAbout_Click(Windows::Foundation::IInspectable const&, RoutedEventArgs const&)
     {
+
+        DesktopNavigation().IsPaneOpen(false);
 
         try {
 
@@ -1031,6 +1035,8 @@ namespace winrt::Plenact::implementation
     void MainWindow::WeekStartsMonday_Click(Windows::Foundation::IInspectable const&, RoutedEventArgs const&)
     {
 
+        DesktopNavigation().IsPaneOpen(false);
+
         setWeekStart(false);
     }
 
@@ -1042,6 +1048,8 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     void MainWindow::WeekStartsSunday_Click(Windows::Foundation::IInspectable const&, RoutedEventArgs const&)
     {
+
+        DesktopNavigation().IsPaneOpen(false);
 
         setWeekStart(true);
     }
@@ -1257,6 +1265,8 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     void MainWindow::ShowDemoHelp_Click(Windows::Foundation::IInspectable const&, RoutedEventArgs const&)
     {
+
+        DesktopNavigation().IsPaneOpen(false);
 
         ContentDialog dialog; /* Modal editor retaining its draft until Save or Cancel */
 
@@ -1529,7 +1539,8 @@ namespace winrt::Plenact::implementation
     /** @fn         void MainWindow::updateBoardsMenu()
      *  @brief      Rebuilds the Boards menu and the header Board picker flyout
      *  @details    Lists every Board with its selection state plus the Choose, New, Rename, and
-     *              Delete commands; Delete is disabled when only one Board remains
+     *              Delete commands. Application menu commands dismiss the sidebar before navigation
+     *              or dialogs; simply browsing the menu keeps it open. Delete requires another Board.
      */
     /**********************************************************************************************/
     void MainWindow::updateBoardsMenu()
@@ -1592,6 +1603,7 @@ namespace winrt::Plenact::implementation
         chooseBoard.Text(L"Choose Board...");
         chooseBoard.Click([this](auto const&, RoutedEventArgs const&) {
 
+            DesktopNavigation().IsPaneOpen(false);
             showBoardPicker();
         });
 
@@ -1607,9 +1619,17 @@ namespace winrt::Plenact::implementation
 
             auto id = board.id; /* Stable identity retained across callbacks and model updates */
 
-            item.Click([this, id](auto const&, RoutedEventArgs const&) {
+            item.Click([this, id](auto const& sender, RoutedEventArgs const& args) {
 
+                DesktopNavigation().IsPaneOpen(false);
                 selectBoard(id);
+
+                if ((m_currentView == WorkspaceView::Library || m_currentView == WorkspaceView::MyDay)
+                    && m_workspace.selectedBoardId == id) {
+
+                    Plans_Click(sender, args);
+                }
+
             });
 
             items.Append(item);
@@ -1670,6 +1690,7 @@ namespace winrt::Plenact::implementation
         newBoard.Text(L"New board...");
         newBoard.Click([this](auto const&, RoutedEventArgs const&) {
 
+            DesktopNavigation().IsPaneOpen(false);
             createBoard();
         });
 
@@ -1680,6 +1701,7 @@ namespace winrt::Plenact::implementation
         renameCurrent.Text(L"Rename current board...");
         renameCurrent.Click([this](auto const&, RoutedEventArgs const&) {
 
+            DesktopNavigation().IsPaneOpen(false);
             renameBoard();
         });
 
@@ -1692,6 +1714,7 @@ namespace winrt::Plenact::implementation
         deleteCurrent.IsEnabled(m_workspace.boards.size() > 1);
         deleteCurrent.Click([this](auto const&, RoutedEventArgs const&) {
 
+            DesktopNavigation().IsPaneOpen(false);
             deleteBoard();
         });
 
