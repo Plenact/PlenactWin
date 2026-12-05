@@ -216,6 +216,81 @@ int wmain(int argc, wchar_t** argv)
 
         demo::Workspace renamedWeekStore{renamedWeek.id, {renamedWeek}};
 
+        auto appearanceStore = renamedWeekStore; /* Isolated daily appearance persistence and compatibility fixture. */
+
+        demo::DailyAppearance defaults; /* Four phase baseline. */
+        demo::verifyAppearance(defaults);
+        require(demo::splitMoodSubtitles(L"First\rSecond\r\nThird\n\nFourth")
+                    == std::vector<std::wstring>{L"First", L"Second", L"Third", L"Fourth"},
+                "Native TextBox and file line endings must preserve individual subtitles.");
+        require(demo::dailyMoodIndex(defaults, 0) == 3 && demo::dailyMoodIndex(defaults, 359) == 3
+                    && demo::dailyMoodIndex(defaults, 360) == 0 && demo::dailyMoodIndex(defaults, 599) == 0
+                    && demo::dailyMoodIndex(defaults, 600) == 1 && demo::dailyMoodIndex(defaults, 1019) == 1
+                    && demo::dailyMoodIndex(defaults, 1020) == 2 && demo::dailyMoodIndex(defaults, 1259) == 2
+                    && demo::dailyMoodIndex(defaults, 1260) == 3 && demo::dailyMoodIndex(defaults, 1439) == 3,
+                "Automatic moods must change at exact boundaries and wrap across midnight.");
+
+        for (int mode = 1; mode <= 4; ++mode) {
+
+            defaults.mode = mode;
+            require(demo::dailyMoodIndex(defaults, 0) == static_cast<size_t>(mode - 1)
+                        && demo::dailyMoodIndex(defaults, 800) == static_cast<size_t>(mode - 1),
+                    "A fixed mood must ignore the clock.");
+        }
+
+        appearanceStore.appearance.mode                 = 4;
+        appearanceStore.appearance.moods[3].title       = L"A personal quiet place";
+        appearanceStore.appearance.moods[3].firstColor  = L"#123aBC";
+        appearanceStore.appearance.moods[3].subtitles   = {L"Keep a little space", L"Tomorrow awaits"};
+        appearanceStore.appearance.moods[0].startMinute = 330;
+        auto appearanceRoundTrip = demo::parseWorkspaceStore(demo::serializeWorkspaceStore(appearanceStore)); /* Saved customization. */
+
+        require(appearanceRoundTrip.appearance.mode == 4 && appearanceRoundTrip.appearance.moods[3].title == L"A personal quiet place"
+                    && appearanceRoundTrip.appearance.moods[3].firstColor == L"#123aBC"
+                    && appearanceRoundTrip.appearance.moods[3].subtitles.size() == 2
+                    && appearanceRoundTrip.appearance.moods[0].startMinute == 330,
+                "Mood customizations must round-trip without losing wording or schedule.");
+        auto legacyAppearance =
+            JsonObject::Parse(to_hstring(demo::serializeWorkspaceStore(appearanceStore))); /* Store from before appearance support. */
+        legacyAppearance.Remove(L"daily_appearance");
+        auto legacyMoodStore =
+            demo::parseWorkspaceStore(to_string(legacyAppearance.Stringify())); /* Defaults migrate without touching Boards. */
+        require(legacyMoodStore.appearance.mode == 0 && legacyMoodStore.appearance.moods[0].startMinute == 360
+                    && legacyMoodStore.boards.size() == appearanceStore.boards.size(),
+                "Older stores must receive default moods and preserve planning data.");
+        auto invalidAppearance = appearanceStore; /* Reject bad persisted values before writing. */
+
+        invalidAppearance.appearance.moods[0].firstColor = L"#xyz123";
+        requireFailure(
+            [&] {
+
+                demo::serializeWorkspaceStore(invalidAppearance);
+            },
+            "Invalid mood colors must fail.");
+        invalidAppearance                                 = appearanceStore;
+        invalidAppearance.appearance.moods[1].startMinute = invalidAppearance.appearance.moods[0].startMinute;
+        requireFailure(
+            [&] {
+
+                demo::serializeWorkspaceStore(invalidAppearance);
+            },
+            "Overlapping mood boundaries must fail.");
+        invalidAppearance = appearanceStore;
+        invalidAppearance.appearance.moods[2].subtitles.clear();
+        requireFailure(
+            [&] {
+
+                demo::serializeWorkspaceStore(invalidAppearance);
+            },
+            "Empty subtitle sets must fail.");
+        legacyAppearance.SetNamedValue(L"daily_appearance", JsonObject());
+        requireFailure(
+            [&] {
+
+                demo::parseWorkspaceStore(to_string(legacyAppearance.Stringify()));
+            },
+            "Malformed mood objects must fail explicitly.");
+
         auto historyStore = renamedWeekStore; /* Isolated old/new history compatibility fixture. */
 
         historyStore.activity.push_back({demo::createId(), L"2026-12-04 08:00:00", L"Earlier change"});

@@ -11,6 +11,8 @@
 #include "pch.h"
 #include "MainWindow.xaml.h"
 #include "UserDataExport.h"
+#include <sstream>
+#include <array>
 #include <filesystem>
 #include <exception>
 
@@ -509,7 +511,198 @@ namespace winrt::Plenact::implementation
 
         error.TextWrapping(TextWrapping::Wrap);
         error.Visibility(Visibility::Collapsed);
-        content.Children().Append(error);
+
+
+        TextBlock appearanceHeading; /* Compact entry to the four optional customization panels. */
+
+        appearanceHeading.Text(L"Appearance - Daily moods");
+        appearanceHeading.FontSize(18);
+        content.Children().Append(appearanceHeading);
+        TextBlock appearanceHelp; /* Explain draft preview and local scheduling. */
+
+        appearanceHelp.Text(L"Follow your local day, or keep a favorite mood. Customize a mood below, then Preview. "
+                            L"Save keeps changes; Cancel restores your saved appearance.");
+        appearanceHelp.TextWrapping(TextWrapping::Wrap);
+        content.Children().Append(appearanceHelp);
+        ComboBox appearanceMode; /* Automatic schedule or fixed mood. */
+
+        appearanceMode.Header(box_value(L"Daily mood"));
+
+        for (auto label : {L"Follow the day", L"Morning - Begin", L"Day - Focus", L"Evening - Gather", L"Night - Rest"})
+            appearanceMode.Items().Append(box_value(label));
+        appearanceMode.SelectedIndex(m_workspace.appearance.mode);
+        content.Children().Append(appearanceMode);
+
+
+        struct MoodEditor
+        {
+
+            TextBox start;     /* Local HH:mm boundary. */
+            TextBox first;     /* Upper-left opaque color. */
+            TextBox last;      /* Lower-right opaque color. */
+            TextBox title;     /* Window phrase. */
+            TextBox subtitles; /* One encouragement per line. */
+        };
+
+
+        std::array<MoodEditor, 4> editors; /* Controls retain unsaved values independently of the workspace. */
+        auto fill = [](MoodEditor const& editor, demo::DailyMood const& mood) {
+
+            wchar_t time[6]{}; /* Canonical 24-hour display. */
+            swprintf_s(time, L"%02d:%02d", mood.startMinute / 60, mood.startMinute % 60);
+            editor.start.Text(time);
+            editor.first.Text(mood.firstColor);
+            editor.last.Text(mood.lastColor);
+            editor.title.Text(mood.title);
+            std::wstring lines; /* Ordered subtitle collection. */
+
+            for (auto const& line : mood.subtitles) {
+
+                if (!lines.empty())
+                    lines += L"\r\n";
+                lines += line;
+            }
+
+            editor.subtitles.Text(lines);
+        };
+
+        auto readAppearance = [editors, appearanceMode] {
+
+            demo::DailyAppearance draft; /* Complete isolated settings snapshot. */
+            draft.mode = appearanceMode.SelectedIndex();
+
+            for (size_t i = 0; i < editors.size(); ++i) {
+
+                auto const& editor = editors[i];     /* One phase's inputs. */
+                auto& mood         = draft.moods[i]; /* Parsed destination. */
+
+                std::wstring time(editor.start.Text()); /* Require HH:mm, avoiding locale ambiguity. */
+
+                if (time.size() != 5 || time[2] != L':' || time[0] < L'0' || time[0] > L'2' || time[1] < L'0' || time[1] > L'9'
+                    || time[3] < L'0' || time[3] > L'5' || time[4] < L'0' || time[4] > L'9')
+
+                    throw std::runtime_error("Use 24-hour start times, HH:mm (for example 06:00).");
+                int hour = (time[0] - L'0') * 10 + time[1] - L'0'; /* Parsed hour. */
+
+                if (hour > 23)
+
+                    throw std::runtime_error("Hours must be between 00 and 23.");
+                mood.startMinute = hour * 60 + (time[3] - L'0') * 10 + time[4] - L'0';
+                mood.firstColor  = editor.first.Text();
+                mood.lastColor   = editor.last.Text();
+                mood.title       = editor.title.Text();
+                mood.subtitles   = demo::splitMoodSubtitles(std::wstring(editor.subtitles.Text()));
+            }
+
+            demo::verifyAppearance(draft);
+
+            return draft;
+        };
+
+        std::array<wchar_t const*, 4> moodNames{L"Morning - Begin", L"Day - Focus", L"Evening - Gather",
+                                                L"Night - Rest"}; /* Stable phase order. */
+
+        for (size_t i = 0; i < editors.size(); ++i) {
+
+            auto editor = editors[i]; /* Native controls are shared handles. */
+            Expander section;         /* Customization remains tucked away until requested. */
+
+            section.Header(box_value(moodNames[i]));
+            section.HorizontalAlignment(HorizontalAlignment::Stretch);
+            StackPanel fields; /* Editable phase values. */
+
+            fields.Spacing(10);
+            editor.start.Header(box_value(L"Starts at (24-hour HH:mm)"));
+            editor.start.MaxLength(5);
+            editor.first.Header(box_value(L"Background start (#RRGGBB)"));
+            editor.first.MaxLength(7);
+            editor.last.Header(box_value(L"Background end (#RRGGBB)"));
+            editor.last.MaxLength(7);
+            editor.title.Header(box_value(L"Window title phrase"));
+            editor.title.MaxLength(160);
+            editor.subtitles.Header(box_value(L"Subtitles (one per line, up to 20)"));
+            editor.subtitles.AcceptsReturn(true);
+            editor.subtitles.TextWrapping(TextWrapping::Wrap);
+            editor.subtitles.MaxLength(5000);
+            fill(editor, m_workspace.appearance.moods[i]);
+            fields.Children().Append(editor.start);
+            fields.Children().Append(editor.first);
+            fields.Children().Append(editor.last);
+            fields.Children().Append(editor.title);
+            fields.Children().Append(editor.subtitles);
+            Button previewMood; /* Explicit preview does not write user data. */
+
+            previewMood.Content(box_value(L"Preview this mood"));
+            previewMood.Click([this, readAppearance, i, error](auto const&, auto const&) {
+
+                try {
+
+                    auto draft = readAppearance(); /* Only verified palettes reach rendering. */
+
+                    m_appearancePreview = true;
+                    applyAppearance(draft, static_cast<int>(i));
+                    error.Visibility(Visibility::Collapsed);
+                } catch (std::exception const& failure) {
+
+                    error.Text(to_hstring(failure.what()));
+                    error.Visibility(Visibility::Visible);
+                }
+
+            });
+
+            fields.Children().Append(previewMood);
+            Button resetMood; /* Reset remains an unsaved draft. */
+
+            resetMood.Content(box_value(L"Reset this mood"));
+            resetMood.Click([fill, editor, i](auto const&, auto const&) {
+
+                fill(editor, demo::DailyAppearance{}.moods[i]);
+            });
+
+            fields.Children().Append(resetMood);
+            section.Content(fields);
+            content.Children().Append(section);
+        }
+
+        Button resetAppearance; /* All defaults, still reversible with Cancel. */
+
+        resetAppearance.Content(box_value(L"Reset all moods"));
+        resetAppearance.Click([fill, editors, appearanceMode](auto const&, auto const&) {
+
+            demo::DailyAppearance defaults; /* Original Plenact presets and schedule. */
+            appearanceMode.SelectedIndex(0);
+
+            for (size_t i = 0; i < editors.size(); ++i)
+                fill(editors[i], defaults.moods[i]);
+        });
+
+        content.Children().Append(resetAppearance);
+        Button previewSchedule; /* Preview fixed selection or the current automatic phase. */
+
+        previewSchedule.Content(box_value(L"Preview selected setting"));
+        previewSchedule.Click([this, readAppearance, error](auto const&, auto const&) {
+
+            try {
+
+                auto draft = readAppearance(); /* Complete verified draft. */
+
+                m_appearancePreview = true;
+                applyAppearance(draft);
+                error.Visibility(Visibility::Collapsed);
+            } catch (std::exception const& failure) {
+
+                error.Text(to_hstring(failure.what()));
+                error.Visibility(Visibility::Visible);
+            }
+
+        });
+
+        content.Children().Append(previewSchedule);
+        dialog.Closed([this](auto const&, auto const&) {
+
+            m_appearancePreview = false;
+            updateSlogan();
+        });
 
         TextBlock dataHeading; /* Account section label for locally owned user data. */
 
@@ -593,8 +786,15 @@ namespace winrt::Plenact::implementation
 
         scroll.MaxHeight((std::max)(200.0, (std::min)(460.0, Root().ActualHeight() - 220)));
         scroll.Content(content);
-        dialog.Content(scroll);
-        dialog.PrimaryButtonClick([this, name, weekStart, error, photo](auto const&, ContentDialogButtonClickEventArgs const& args) {
+        StackPanel dialogBody; /* Keep errors outside the scrolling editor, beside Save and Cancel. */
+
+        dialogBody.Spacing(8);
+        dialogBody.Children().Append(scroll);
+        error.MaxHeight(64);
+        dialogBody.Children().Append(error);
+        dialog.Content(dialogBody);
+        dialog.PrimaryButtonClick([this, name, weekStart, error, photo, readAppearance](auto const&,
+                                                                                        ContentDialogButtonClickEventArgs const& args) {
 
             try {
 
@@ -606,6 +806,7 @@ namespace winrt::Plenact::implementation
 
                 auto updated = m_workspace; /* Independent workspace draft; persisted before replacing live state */
 
+                updated.appearance         = readAppearance();
                 updated.profileDisplayName = std::move(displayName);
                 updated.profilePhoto       = *photo;
                 updated.weekStartsOnSunday = weekStart.SelectedIndex() == 1;

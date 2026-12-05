@@ -5,3 +5,7 @@ Focus header. The selection is stable for a local calendar day and is covered by
 
 Keep presentation helpers here when they are shared UI concerns. Persistent model operations
 belong in [Workspace](../Workspace/README.md).
+
+DailyMoods.h defines the four editable daily mood defaults, schedule selection, and preference
+verification. Saved appearance replaces the legacy slogan catalog in the desktop header.
+See [Daily moods](../../Doc/Daily-Moods.md) for controls and persistence boundaries.

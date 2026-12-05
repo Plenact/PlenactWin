@@ -12,6 +12,7 @@
 //************************************************************************************************//
 
 //Standard Library Includes
+#include "../Presentation/DailyMoods.h"
 #include <string>
 #include <vector>
 
@@ -245,6 +246,7 @@ namespace demo
         bool richSampleContentSeeded{};      /* one-time pristine demo enrichment and example-template seeding */
         double myDayHeightRatio{};           /* zero fits content; otherwise saved fraction of the Board area */
         std::vector<List> listTemplates{};   /* independent reusable Lists */
+        DailyAppearance appearance{};        /* Local editable daily mood preferences, included in exports. */
     };
 
 

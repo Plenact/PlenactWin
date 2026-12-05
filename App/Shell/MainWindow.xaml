@@ -11,7 +11,7 @@
             <RowDefinition Height="32" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
-        <Border Grid.Row="0" Background="#FFFDF9">
+        <Border x:Name="WindowTitleSurface" Grid.Row="0" Background="#FFFDF9">
             <Grid Padding="12,0" ColumnSpacing="8">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="40" />
@@ -20,12 +20,13 @@
                 <Button Width="40" Height="32" Padding="0" Background="Transparent"
                         BorderThickness="0"
                         AutomationProperties.Name="Application menu" ToolTipService.ToolTip="Application menu">
-                    <FontIcon Glyph="&#xE700;" FontFamily="Segoe MDL2 Assets" FontSize="18" Foreground="#315F54" />
+                    <FontIcon x:Name="ApplicationMenuIcon" Glyph="&#xE700;" FontFamily="Segoe MDL2 Assets" FontSize="18" Foreground="#315F54" />
                     <Button.Flyout>
                         <MenuFlyout>
                             <MenuFlyoutSubItem Text="File" />
                             <MenuFlyoutSubItem x:Name="BoardsMenu" Text="Boards" />
                             <MenuFlyoutSubItem Text="System">
+                                <MenuFlyoutItem Text="Account &amp; Settings" Click="AccountSettings_Click" />
                                 <MenuFlyoutItem Text="Local workspace status"
                                                 Click="ShowSystemStatus_Click" />
                                 <MenuFlyoutSubItem Text="Settings">
@@ -52,7 +53,7 @@
                     </Button.Flyout>
                 </Button>
                 <Grid x:Name="TitleBar" Grid.Column="1">
-                    <TextBlock Text="A calm place, bringing your plans into action | Plenact"
+                    <TextBlock x:Name="WindowMoodTitle" Text="A calm place, bringing your plans into action | Plenact"
                                FontSize="12" Foreground="#263B34" VerticalAlignment="Center"
                                TextTrimming="CharacterEllipsis" />
                 </Grid>
@@ -111,7 +112,7 @@
                 </NavigationViewItem>
             </NavigationView.MenuItems>
             <NavigationView.Content>
-        <Grid>
+        <Grid x:Name="MoodSurface">
             <Grid.Background>
                 <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
                     <GradientStop Color="#DFC5A4" Offset="0" />
@@ -124,7 +125,7 @@
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
-            <Grid Padding="28,15" ColumnSpacing="12">
+            <Grid x:Name="MoodHeader" Padding="28,15" ColumnSpacing="12">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />

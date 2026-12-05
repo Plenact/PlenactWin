@@ -159,12 +159,17 @@ void runUserDataExportTests(std::wstring const& fixturePath)
     put(attachments / L"archive.txt", "Archived original\n");
     put(attachments / L"template.txt", "Template original\n");
     put(attachments / L"retained-orphan.bin", std::string("retained\0original", 17));
+    workspace.appearance.mode           = 4;
+    workspace.appearance.moods[3].title = L"Exported quiet space";
     demo::saveWorkspaceStore(store.wstring(), workspace);
     const auto sourceBytes = read(store);                             /* Saved file bytes must never change during export. */
     const auto coverBytes  = read(attachments / L"cover-\u03bb.png"); /* Original image must retain exact bytes. */
     auto snapshot          = demo::prepareUserDataExport(workspace);  /* Immutable saved values before any later draft edits. */
 
     workspace.profileDisplayName = L"Unsaved later draft";
+    expect(demo::parseWorkspaceStore(snapshot.workspaceJson).appearance.mode == 4
+               && demo::parseWorkspaceStore(snapshot.workspaceJson).appearance.moods[3].title == L"Exported quiet space",
+           "User-data exports must retain customized daily moods.");
     expect(demo::parseWorkspaceStore(snapshot.workspaceJson).profileDisplayName == L"Export Test Guide",
            "Export snapshot must not follow later drafts.");
     expect(snapshot.referencedFiles.size() == 3, "Active, archived, and template originals must all be required.");

@@ -331,3 +331,8 @@ and owned attachment originals into one ZIP with a manifest. Unsaved profile dra
 Cancel stops the export. See [export contents, limits, and verification](Doc/User-Data-Export.md).
 This is a Windows-local export; iOS-format compatibility and in-app restore are not provided.
 
+
+## Daily moods
+
+Customize automatic or fixed daily palettes, window phrases, subtitles, and start times in
+Account & Settings. Preview, reset, Save, and Cancel are described in [Daily moods](Daily-Moods.md).

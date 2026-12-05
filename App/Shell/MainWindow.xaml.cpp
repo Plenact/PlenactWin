@@ -24,6 +24,7 @@
 #include <winrt/Windows.UI.Text.h>
 #include <winrt/Windows.System.h>
 #include <winrt/Microsoft.UI.Input.h>
+#include <winrt/Microsoft.UI.Windowing.h>
 #include <winrt/Windows.UI.Core.h>
 #include <winrt/Windows.UI.ViewManagement.h>
 #include <winrt/Microsoft.UI.Xaml.Input.h>
@@ -34,6 +35,7 @@
 //Standard Library Includes
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <cwctype>
 #include <filesystem>
 #include <iomanip>
@@ -1433,15 +1435,114 @@ namespace winrt::Plenact::implementation
     void MainWindow::updateSlogan()
     {
 
-        auto const slogan = demo::ui::todaySlogan(); /* Date-selected encouragement shown beneath the Focus heading */
+        if (!m_appearancePreview)
+            applyAppearance(m_workspace.appearance);
+    }
 
-        if (slogan == m_displayedSlogan) {
+
+    /**********************************************************************************************/
+    /** @fn         void MainWindow::applyAppearance(demo::DailyAppearance const& settings, int previewIndex)
+     *  @brief      Applies a readable mood and stable daily wording without changing navigation.
+     */
+    /**********************************************************************************************/
+    void MainWindow::applyAppearance(demo::DailyAppearance const& settings, int previewIndex)
+    {
+
+        SYSTEMTIME now{}; /* Local wall clock, including day changes and system time adjustments. */
+
+        GetLocalTime(&now);
+        auto index       = previewIndex < 0 ? demo::dailyMoodIndex(settings, now.wHour * 60 + now.wMinute)
+                                            : static_cast<size_t>(previewIndex); /* Selected phase. */
+        auto const& mood = settings.moods.at(index);                             /* Verified draft or saved phase. */
+        auto const& subtitle =
+            mood.subtitles[(now.wYear * 366u + now.wMonth * 31u + now.wDay) % mood.subtitles.size()]; /* Stable choice all day. */
+        auto key = mood.firstColor + mood.lastColor + mood.title + L"\n" + subtitle;                  /* Appearance identity. */
+
+        if (key == m_appearanceKey)
 
             return;
+        auto color = [](std::wstring const& value) {
+
+            auto rgb = std::stoul(value.substr(1), nullptr, 16); /* Verified hexadecimal RGB. */
+
+            return Windows::UI::Color{255, static_cast<uint8_t>(rgb >> 16), static_cast<uint8_t>(rgb >> 8), static_cast<uint8_t>(rgb)};
+        };
+
+        auto first   = color(mood.firstColor); /* Header and first gradient endpoint. */
+        auto last    = color(mood.lastColor);  /* Final gradient endpoint. */
+        auto channel = [](uint8_t value) {
+
+            double component = value / 255.0; /* Linearized sRGB for readable foreground selection. */
+
+            return component <= 0.04045 ? component / 12.92 : std::pow((component + 0.055) / 1.055, 2.4);
+        };
+
+        double luminance     = 0.2126 * channel(first.R) + 0.7152 * channel(first.G) + 0.0722 * channel(first.B); /* Header contrast. */
+        auto darkInk         = color(L"#233F36"); /* Preserve Plenact's green when its contrast remains strong. */
+        double darkLuminance = 0.2126 * channel(darkInk.R) + 0.7152 * channel(darkInk.G) + 0.0722 * channel(darkInk.B);
+        auto ink             = (luminance + 0.05) / (darkLuminance + 0.05) >= 4.5
+                                 ? darkInk
+                                 : color(luminance > 0.179 ? L"#000000" : L"#FFFFFF"); /* At least 4.5:1 against the solid header. */
+
+        WindowTitleSurface().Background(Media::SolidColorBrush(first));
+        MoodHeader().Background(Media::SolidColorBrush(first));
+        ApplicationMenuIcon().Foreground(Media::SolidColorBrush(ink));
+        AppWindow().TitleBar().ButtonForegroundColor(ink);
+        AppWindow().TitleBar().ButtonBackgroundColor(first);
+        AppWindow().TitleBar().ButtonInactiveForegroundColor(ink);
+        AppWindow().TitleBar().ButtonInactiveBackgroundColor(first);
+        WindowMoodTitle().Foreground(Media::SolidColorBrush(ink));
+        WindowMoodTitle().Text(mood.title + L" | Plenact");
+        Title(mood.title + L" | Plenact");
+        BoardPickerButton().Foreground(Media::SolidColorBrush(ink));
+        BoardPickerButton().Resources().Insert(box_value(L"ButtonForegroundPointerOver"), Media::SolidColorBrush(ink));
+        BoardPickerButton().Resources().Insert(box_value(L"ButtonForegroundPressed"), Media::SolidColorBrush(ink));
+        FocusSlogan().Foreground(Media::SolidColorBrush(ink));
+        FocusSlogan().Text(subtitle);
+        auto gradient =
+            MoodSurface().Background().as<Media::LinearGradientBrush>(); /* Existing brush retains interrupted transition colors. */
+        auto stops     = gradient.GradientStops();                       /* Three endpoints in the established desktop backdrop. */
+        auto oldFirst  = stops.GetAt(0).Color();                         /* Effective colors before stopping the previous transition. */
+        auto oldMiddle = stops.GetAt(1).Color();
+        auto oldLast   = stops.GetAt(2).Color();
+
+        if (m_moodAnimation)
+            m_moodAnimation.Stop();
+        stops.GetAt(0).Color(oldFirst);
+        stops.GetAt(1).Color(oldMiddle);
+        stops.GetAt(2).Color(oldLast);
+        Windows::UI::Color middle{255, static_cast<uint8_t>((first.R + last.R) / 2), static_cast<uint8_t>((first.G + last.G) / 2),
+                                  static_cast<uint8_t>((first.B + last.B) / 2)}; /* Blended center. */
+        using namespace Media::Animation;
+        m_moodAnimation = Storyboard();
+        std::array<Windows::UI::Color, 3> colors{first, middle, last}; /* Target gradient. */
+        bool animate =
+            !m_appearanceKey.empty() && Windows::UI::ViewManagement::UISettings().AnimationsEnabled(); /* Initial render is immediate. */
+
+        for (uint32_t i = 0; i < 3; ++i) {
+
+            auto stop = stops.GetAt(i); /* Animated stop. */
+
+            if (animate) {
+
+                ColorAnimation transition; /* Gentle palette transition without layout changes. */
+
+                transition.From(stop.Color());
+                transition.To(colors[i]);
+                transition.Duration(DurationHelper::FromTimeSpan(std::chrono::milliseconds{800}));
+                transition.EnableDependentAnimation(true);
+                Storyboard::SetTarget(transition, stop);
+                Storyboard::SetTargetProperty(transition, L"Color");
+                m_moodAnimation.Children().Append(transition);
+            } else {
+
+                stop.Color(colors[i]);
+            }
         }
 
-        m_displayedSlogan = slogan;
-        FocusSlogan().Text(slogan.data());
+        if (animate)
+            m_moodAnimation.Begin();
+        m_appearanceKey = std::move(key);
     }
 
 
@@ -1595,6 +1696,7 @@ namespace winrt::Plenact::implementation
         m_workspace = std::move(workspace);
         updateBoardsMenu();
         updateWeekStartMenu();
+        updateSlogan();
         showCurrentView();
     }
 

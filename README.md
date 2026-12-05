@@ -7,3 +7,14 @@ Plenact for Windows is a local Plenact application built with C++ and WinUI 3. O
 * moods and color :)
 * consider more buttons too!
 * Smooth the My day entry and placement
+* why does Kanban cards reset when My Day raises or drops?
+
+
+
+* oh
+
+    struct App : AppT<App>
+    {
+
+        //Constructors
+        App();

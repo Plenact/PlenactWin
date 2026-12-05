@@ -147,7 +147,6 @@ namespace winrt::Plenact::implementation
         std::wstring m_workspacePath;                       /* save location under %LOCALAPPDATA%\Plenact */
         WorkspaceView m_currentView = WorkspaceView::MyDay; /* navigation view currently shown */
         bool m_loaded               = false;                /* guards one-time Root_Loaded initialization */
-        std::wstring_view m_displayedSlogan;                /* slogan currently shown in the header */
         std::wstring m_displayedDate;                       /* date last rendered, for day-change detection */
         std::wstring m_planListId;                          /* focused Plans List, empty for all Lists */
         bool m_activityAllBoards = false;                   /* Timeline scope defaults to the currently selected Board. */
@@ -168,6 +167,11 @@ namespace winrt::Plenact::implementation
 
         //Header Refresh
         void updateSlogan();
+        void applyAppearance(demo::DailyAppearance const& settings, int previewIndex = -1);
+        bool m_appearancePreview = false; /* Keep an explicit settings preview until the dialog closes. */
+        std::wstring m_appearanceKey;     /* Last applied palette and wording, avoiding redundant animations. */
+
+        winrt::Microsoft::UI::Xaml::Media::Animation::Storyboard m_moodAnimation{nullptr}; /* Current background transition. */
         void updateNotifications();
         void updateWeekTitle();
 

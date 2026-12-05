@@ -126,6 +126,7 @@
     <ClInclude Include="Workspace\UserDataExport.h" />
     <ClInclude Include="Resources\Resource.h" />
     <ClInclude Include="Presentation\TodaySlogan.h" />
+    <ClInclude Include="Presentation\DailyMoods.h" />
     <ClInclude Include="pch.h" />
     <ClInclude Include="App.xaml.h">
       <DependentUpon>App.xaml</DependentUpon>

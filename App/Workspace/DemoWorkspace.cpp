@@ -488,6 +488,8 @@ namespace
     void validateWorkspace(demo::Workspace const& workspace)
     {
 
+        demo::verifyAppearance(workspace.appearance);
+
         if (workspace.boards.empty()) {
 
             throw std::runtime_error("The local workspace must contain at least one Board.");
@@ -1241,6 +1243,37 @@ demo::Workspace demo::parseWorkspaceStore(std::string const& json)
 
     Workspace result{text(root, L"selected_board_id"), {}, {}, false};
 
+    if (root.HasKey(L"daily_appearance")) {
+
+        auto appearance = root.GetNamedObject(L"daily_appearance"); /* Optional desktop-local preferences; older stores use defaults. */
+        auto modes      = appearance.GetNamedArray(L"moods");       /* Exactly four ordered phases. */
+        double mode     = appearance.GetNamedNumber(L"mode");       /* Reject fractional values instead of silently truncating. */
+
+        if (mode < 0 || mode > 4 || mode != static_cast<int>(mode) || modes.Size() != 4)
+
+            throw std::runtime_error("Invalid daily mood settings.");
+        result.appearance.mode = static_cast<int>(mode);
+
+        for (uint32_t i = 0; i < 4; ++i) {
+
+            auto item    = modes.GetObjectAt(i);                 /* Persisted phase. */
+            auto& mood   = result.appearance.moods[i];           /* Destination default replaced by explicit saved values. */
+            double start = item.GetNamedNumber(L"start_minute"); /* Whole local minute. */
+
+            if (start < 0 || start >= 1440 || start != static_cast<int>(start))
+
+                throw std::runtime_error("Invalid daily mood start time.");
+            mood.startMinute = static_cast<int>(start);
+            mood.firstColor  = text(item, L"first_color");
+            mood.lastColor   = text(item, L"last_color");
+            mood.title       = text(item, L"title");
+            mood.subtitles.clear();
+
+            for (auto const& line : item.GetNamedArray(L"subtitles"))
+                mood.subtitles.push_back(std::wstring(line.GetString()));
+        }
+    }
+
     if (root.HasKey(L"profile_photo")) {
 
         result.profilePhoto = text(root, L"profile_photo");
@@ -1379,6 +1412,29 @@ std::string demo::serializeWorkspaceStore(Workspace const& workspace)
 
     root.SetNamedValue(L"store_version", JsonValue::CreateNumberValue(1));
     setString(root, L"selected_board_id", workspace.selectedBoardId);
+    JsonObject appearance; /* Complete desktop preference snapshot, also carried by user-data exports. */
+
+    appearance.SetNamedValue(L"mode", JsonValue::CreateNumberValue(workspace.appearance.mode));
+    JsonArray moods; /* Four ordered phases with editable palettes and wording. */
+
+    for (auto const& mood : workspace.appearance.moods) {
+
+        JsonObject item; /* One phase. */
+
+        item.SetNamedValue(L"start_minute", JsonValue::CreateNumberValue(mood.startMinute));
+        setString(item, L"first_color", mood.firstColor);
+        setString(item, L"last_color", mood.lastColor);
+        setString(item, L"title", mood.title);
+        JsonArray subtitles; /* Ordered encouragement choices. */
+
+        for (auto const& line : mood.subtitles)
+            subtitles.Append(JsonValue::CreateStringValue(line));
+        item.SetNamedValue(L"subtitles", subtitles);
+        moods.Append(item);
+    }
+
+    appearance.SetNamedValue(L"moods", moods);
+    root.SetNamedValue(L"daily_appearance", appearance);
 
     if (!workspace.profilePhoto.empty()) {
 
