@@ -25,7 +25,10 @@ drag reordering, and confirmed Card deletion share the same saved data in Today 
 Right-click a Card for Delete Card; deletion cannot be undone and Cancel is the default.
 The current weekday refreshes within a minute of a local day change; Cards stay on their original
 weekday. Missing current-day Lists are created empty on week Boards.
-Week shows the selected Board's seven weekday Lists and sample Cards in order. Change the week
+Week shows the selected Board's weekday Lists in calendar order, followed by its other planning Lists.
+Week and full Board views end with **+ Add another list**. Enter a name to append an empty List
+to the selected Board; cancelling leaves the Board unchanged. The new List is brought into view
+and is saved with the workspace. Day and saved custom views keep their existing List selections. Change the week
 start between Sunday and Monday from System > Settings in the Application menu at the bottom of the left navigation; the preference is saved locally.
 Older workspaces receive missing sample weekday Lists on the Synthetic demo Board only; custom
 Boards and their existing Lists and Cards remain unchanged.

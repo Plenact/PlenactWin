@@ -59,6 +59,7 @@ using namespace Microsoft::UI::Xaml::Media;
  *  @details    Builds shared controls, formats calendar values, locates local files, and resolves workspace records.
  */
 /**************************************************************************************************/
+
 namespace
 {
 
@@ -559,6 +560,7 @@ namespace
  *  @details    Implements startup, navigation, shortcuts, rendering, editors, reminders, and drag-and-drop interactions.
  */
 /**************************************************************************************************/
+
 namespace winrt::Plenact::implementation
 {
 
@@ -3188,6 +3190,11 @@ namespace winrt::Plenact::implementation
 
             selectedBoard(updated).lists.push_back(demo::createList(title));
             commitWorkspace(std::move(updated), L"Added List: " + title);
+
+            if (!m_columns.empty() && m_columns.back() && m_columns.back().Visibility() == Visibility::Visible) {
+
+                m_columns.back().StartBringIntoView();
+            }
         });
 
     }
@@ -3549,9 +3556,10 @@ namespace winrt::Plenact::implementation
      *  @brief      Renders the selected Board's Lists as columns for the current view
      *  @details    Builds a stable render order (every List gets a column; visibility selects the
      *              view): custom views show their saved Lists, Today shows the current weekday with
-     *              the permanent Today Lists, Week shows the seven weekdays with dates, and Plans
-     *              shows the remaining Lists. Wires List drag reordering (Plans), Card drag and
-     *              drop, rename context menus, tooltips, and the + Add a List button, and notes
+     *              the permanent Today Lists, Week shows weekdays with dates followed by other
+     *              planning Lists, and Plans shows the remaining Lists. Wires List drag reordering
+     *              (Plans), Card drag and
+     *              drop, rename context menus, tooltips, and the + Add another list button, and notes
      *              any missing weekday Lists in Week
      */
     /**********************************************************************************************/
@@ -3709,7 +3717,7 @@ namespace winrt::Plenact::implementation
             /* Matching is Visible position in the current retained collection */
             bool isVisible = customView            ? std::find(customIndices.begin(), customIndices.end(), listIndex) != customIndices.end()
                            : todayView             ? isTodayList
-                           : weekView              ? isWeekdayList
+                           : weekView              ? (isWeekdayList || !isTodayList)
                            : !m_planListId.empty() ? list.id == m_planListId
                                                    : !board.isWeekBoard || (!isTodayList && !isWeekdayList);
 
@@ -3982,7 +3990,7 @@ namespace winrt::Plenact::implementation
         if (weekView && std::find(foundWeekdays.begin(), foundWeekdays.end(), false) != foundWeekdays.end()) {
 
             /* Message listing canonical weekday Lists that are absent */
-            std::wstring missing = L"Add the missing weekday Lists from Plans: ";
+            std::wstring missing = L"Add the missing weekday Lists using + Add another list: ";
             bool first           = true; /* Beginning of the retained non-whitespace range */
 
             /* Traversal index index; loop continues while index < weekdayTitles.size() */
@@ -4005,13 +4013,13 @@ namespace winrt::Plenact::implementation
             columns.Append(label(missing, 14));
         }
 
-        Button addList; /* Retained add List snapshot used by show Board */
+        Button addList; /* Trailing list-creation entry for Week and complete Board views. */
 
         addList.Width(260);
         addList.MinHeight(52);
         addList.HorizontalAlignment(HorizontalAlignment::Left);
         addList.VerticalAlignment(VerticalAlignment::Top);
-        addList.Content(label(L"+ Add a List", 14));
+        addList.Content(label(L"+ Add another list", 14));
         addList.Background(color(255, 253, 249));
         addList.BorderBrush(color(222, 227, 221));
         addList.BorderThickness(Thickness{1, 1, 1, 1});
@@ -4021,7 +4029,7 @@ namespace winrt::Plenact::implementation
             createList();
         });
 
-        addList.Visibility(allPlans ? Visibility::Visible : Visibility::Collapsed);
+        addList.Visibility((weekView || allPlans) ? Visibility::Visible : Visibility::Collapsed);
         columns.Append(addList);
     }
 
