@@ -3188,7 +3188,25 @@ namespace winrt::Plenact::implementation
 
             auto updated = m_workspace; /* Independent workspace draft; persisted before replacing live state */
 
-            selectedBoard(updated).lists.push_back(demo::createList(title));
+            auto& board = selectedBoard(updated); /* Board owning the new List and any active saved view. */
+            auto list = demo::createList(title); /* New List identity shared by the Board and its view selection. */
+
+            if (m_currentView == WorkspaceView::Custom) {
+
+                auto view = std::find_if(board.views.begin(), board.views.end(), [this](auto const& item) {
+
+                    return item.id == m_customViewId;
+                }); /* Active saved selection receives the new List at its end. */
+
+                if (view == board.views.end()) {
+
+                    throw std::runtime_error("The selected view is no longer available.");
+                }
+
+                view->listIds.push_back(list.id);
+            }
+
+            board.lists.push_back(std::move(list));
             commitWorkspace(std::move(updated), L"Added List: " + title);
 
             if (!m_columns.empty() && m_columns.back() && m_columns.back().Visibility() == Visibility::Visible) {
@@ -3556,7 +3574,7 @@ namespace winrt::Plenact::implementation
      *  @brief      Renders the selected Board's Lists as columns for the current view
      *  @details    Builds a stable render order (every List gets a column; visibility selects the
      *              view): custom views show their saved Lists, Today shows the current weekday with
-     *              the permanent Today Lists, Week shows weekdays with dates followed by other
+     *              the permanent Today Lists and additional planning Lists; Week shows weekdays followed by other
      *              planning Lists, and Plans shows the remaining Lists. Wires List drag reordering
      *              (Plans), Card drag and
      *              drop, rename context menus, tooltips, and the + Add another list button, and notes
@@ -3716,7 +3734,7 @@ namespace winrt::Plenact::implementation
             bool isWeekdayList = weekday != weekdayTitles.end(); /* Retained is Weekday List snapshot used by show Board */
             /* Matching is Visible position in the current retained collection */
             bool isVisible = customView            ? std::find(customIndices.begin(), customIndices.end(), listIndex) != customIndices.end()
-                           : todayView             ? isTodayList
+                           : todayView             ? (isTodayList || !isWeekdayList)
                            : weekView              ? (isWeekdayList || !isTodayList)
                            : !m_planListId.empty() ? list.id == m_planListId
                                                    : !board.isWeekBoard || (!isTodayList && !isWeekdayList);
@@ -4013,7 +4031,7 @@ namespace winrt::Plenact::implementation
             columns.Append(label(missing, 14));
         }
 
-        Button addList; /* Trailing list-creation entry for Week and complete Board views. */
+        Button addList; /* Trailing list-creation entry for Day, Week, Boards, and saved custom views. */
 
         addList.Width(260);
         addList.MinHeight(52);
@@ -4029,7 +4047,7 @@ namespace winrt::Plenact::implementation
             createList();
         });
 
-        addList.Visibility((weekView || allPlans) ? Visibility::Visible : Visibility::Collapsed);
+        addList.Visibility((todayView || weekView || allPlans || customView) ? Visibility::Visible : Visibility::Collapsed);
         columns.Append(addList);
     }
 
