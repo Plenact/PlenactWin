@@ -3822,9 +3822,12 @@ namespace winrt::Plenact::implementation
 
             addCard.HorizontalAlignment(HorizontalAlignment::Stretch);
             addCard.Content(label(L"+ Add a Card", 13));
-            addCard.Background(color(255, 253, 249));
-            addCard.BorderBrush(color(222, 227, 221));
-            addCard.BorderThickness(Thickness{1, 1, 1, 1});
+            SolidColorBrush transparent(Windows::UI::Color{0, 0, 0, 0}); /* Preserve the hit area without painting a button surface. */
+            addCard.Background(transparent);
+            addCard.BorderThickness(Thickness{0, 0, 0, 0});
+            addCard.Resources().Insert(box_value(L"ButtonBackgroundPointerOver"), SolidColorBrush(Windows::UI::Color{24, 35, 63, 54}));
+            addCard.Resources().Insert(box_value(L"ButtonBackgroundPressed"), SolidColorBrush(Windows::UI::Color{40, 35, 63, 54}));
+            addCard.Resources().Insert(box_value(L"ButtonBackgroundDisabled"), transparent);
             addCard.CornerRadius(CornerRadius{8, 8, 8, 8});
             addCard.Click([this, listId](auto const&, RoutedEventArgs const&) {
 

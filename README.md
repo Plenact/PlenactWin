@@ -4,21 +4,14 @@ Plenact for Windows is a local Plenact application built with C++ and WinUI 3. O
 
 ## Opens
 
-* consider more buttons too!
-	Settings?
-	'+'
+* Hey and can we use color pickers instead of RGB hex codes now, for Account and Settings color assignments (e.g. like with mood color settings now, for example)
 
 * Smooth the My day entry and placement
 
+* title bar color now?
+
 * why does Kanban cards reset when My Day raises or drops?
-
-* Spread launch screen lower icons out by +5 px spacing between each?
-
-* no color behind the upper right icons in any of the views
-
-* use color pickers instead of RGB hex codes for account and settings color assignments (e.g. like with mood color settings now)
-
-* drop the no cards in list yet text
 
 - consider launching for the next desktop to the Windows App Store
 
+- update EXE
