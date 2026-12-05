@@ -35,13 +35,11 @@ using namespace Microsoft::UI::Xaml::Controls;
 
 namespace
 {
-
     /** @fn         std::wstring dayKey()
      *  @brief      Returns today's local calendar date for daily plan ownership
      */
     std::wstring dayKey()
     {
-
         SYSTEMTIME date{}; /* Calendar value or stored date document being inspected */
 
         GetLocalTime(&date);
@@ -61,7 +59,6 @@ namespace
      */
     TextBlock dayText(std::wstring const& text, double size = 14)
     {
-
         TextBlock block; /* Display surface grouping block in day Text */
 
         block.Text(text);
@@ -79,7 +76,6 @@ namespace
      */
     Button dayAction(std::wstring const& title)
     {
-
         Button button; /* Action control returned to the caller */
 
         button.Content(box_value(title));
@@ -99,7 +95,6 @@ namespace
 
 namespace winrt::Plenact::implementation
 {
-
     /**********************************************************************************************/
     /** @fn         void MainWindow::ToggleNavigation_Click(IInspectable const&, RoutedEventArgs const&)
      *  @brief      Expands or collapses desktop navigation from the Plenact icon
@@ -107,7 +102,6 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     void MainWindow::ToggleNavigation_Click(Windows::Foundation::IInspectable const&, RoutedEventArgs const&)
     {
-
         DesktopNavigation().IsPaneOpen(!DesktopNavigation().IsPaneOpen());
     }
 
@@ -119,7 +113,6 @@ namespace winrt::Plenact::implementation
      */
     void MainWindow::DesktopNavigation_ItemInvoked(NavigationView const&, NavigationViewItemInvokedEventArgs const& args)
     {
-
         auto item = args.InvokedItemContainer(); /* Checklist action or menu entry currently being inspected or rendered */
 
         if (!item || m_workspace.boards.empty()) {
@@ -157,7 +150,6 @@ namespace winrt::Plenact::implementation
      */
     void MainWindow::openWeeklyPlanning(bool week)
     {
-
         /* Board record owning the current Lists */
         auto board = std::find_if(m_workspace.boards.begin(), m_workspace.boards.end(), [](auto const& value) {
 
@@ -198,7 +190,6 @@ namespace winrt::Plenact::implementation
      */
     void MainWindow::cancelMyDayStartupDismissal()
     {
-
         if (m_myDayStartupTimer) {
 
             m_myDayStartupTimer.Stop();
@@ -214,7 +205,6 @@ namespace winrt::Plenact::implementation
      */
     void MainWindow::startMyDayStartupDismissal()
     {
-
         cancelMyDayStartupDismissal();
 
         if (m_currentView != WorkspaceView::MyDay || MyDayOverlay().Visibility() != Visibility::Visible) {
@@ -250,7 +240,6 @@ namespace winrt::Plenact::implementation
      */
     void MainWindow::showMyDayView()
     {
-
         /* Whether this render begins a newly visible panel interaction */
         const bool opening = m_myDayClosing || MyDayOverlay().Visibility() != Visibility::Visible;
 
@@ -504,7 +493,6 @@ namespace winrt::Plenact::implementation
      */
     void MainWindow::updateMyDayHeight()
     {
-
         const double available = BoardScroll().ActualHeight();      /* Current Board content height in device-independent pixels */
         const double maximum   = (std::max)(0.0, available * 0.85); /* Upper panel-height bound calculated from the available viewport */
 
@@ -523,7 +511,6 @@ namespace winrt::Plenact::implementation
      */
     void MainWindow::resizeMyDay(double height, bool save)
     {
-
         const double available = BoardScroll().ActualHeight(); /* Current Board content height in device-independent pixels */
 
         if (available <= 0 || !std::isfinite(height)) {
@@ -565,7 +552,6 @@ namespace winrt::Plenact::implementation
      */
     void MainWindow::hideMyDaySheet()
     {
-
         if (MyDayOverlay().Visibility() != Visibility::Visible || m_myDayClosing) {
 
             return;
@@ -627,7 +613,6 @@ namespace winrt::Plenact::implementation
      */
     void MainWindow::dismissMyDay()
     {
-
         if (m_currentView != WorkspaceView::MyDay) {
 
             return;
@@ -644,7 +629,6 @@ namespace winrt::Plenact::implementation
      */
     void MainWindow::editDailyPlan()
     {
-
         auto date = dayKey(); /* Calendar value or stored date document being inspected */
 
         demo::DailyPlan draft{date, {}, {}};

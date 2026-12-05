@@ -4,17 +4,21 @@ Plenact for Windows is a local Plenact application built with C++ and WinUI 3. O
 
 ## Opens
 
-* moods and color :)
 * consider more buttons too!
+	Settings?
+	'+'
+
 * Smooth the My day entry and placement
+
 * why does Kanban cards reset when My Day raises or drops?
 
+* Spread launch screen lower icons out by +5 px spacing between each?
 
+* no color behind the upper right icons in any of the views
 
-* oh
+* use color pickers instead of RGB hex codes for account and settings color assignments (e.g. like with mood color settings now)
 
-    struct App : AppT<App>
-    {
+* drop the no cards in list yet text
 
-        //Constructors
-        App();
+- consider launching for the next desktop to the Windows App Store
+

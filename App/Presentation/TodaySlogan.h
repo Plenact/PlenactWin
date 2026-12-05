@@ -27,9 +27,9 @@
  *  @details    Owns the immutable slogan catalog and local calendar-day selection helpers used by the desktop header.
  */
 /**************************************************************************************************/
+
 namespace demo::ui
 {
-
     //********************************************************************************************//
     //                                         VARIABLES                                          //
     //********************************************************************************************//
@@ -106,7 +106,6 @@ namespace demo::ui
 
     // clang-format on
 
-
     //********************************************************************************************//
     //                                    FUNCTION DEFINITIONS                                    //
     //********************************************************************************************//
@@ -127,7 +126,6 @@ namespace demo::ui
     /**********************************************************************************************/
     inline std::int64_t localDayNumber(SYSTEMTIME date)
     {
-
         date.wHour         = 0;
         date.wMinute       = 0;
         date.wSecond       = 0;
@@ -168,7 +166,6 @@ namespace demo::ui
     /**********************************************************************************************/
     inline std::wstring_view sloganOn(SYSTEMTIME date)
     {
-
         SYSTEMTIME anchor{}; /* Local calendar fields used for anchor */
 
         anchor.wYear  = 2026;
@@ -196,7 +193,6 @@ namespace demo::ui
     /**********************************************************************************************/
     inline std::wstring_view todaySlogan()
     {
-
         SYSTEMTIME today{}; /* Current local calendar date used for scheduling or week titles */
 
         GetLocalTime(&today);

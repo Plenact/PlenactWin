@@ -55,7 +55,6 @@ using namespace Windows::Data::Json;
 
 namespace
 {
-
     /**********************************************************************************************/
     /** @fn         template<typename T> bool moveWithin(std::vector<T>& items, std::size_t source,
      *                                                   std::size_t insertionIndex)
@@ -75,7 +74,6 @@ namespace
     template<typename T>
     bool moveWithin(std::vector<T>& items, std::size_t source, std::size_t insertionIndex)
     {
-
         if (source >= items.size() || insertionIndex > items.size()) {
 
             throw std::out_of_range("Invalid move.");
@@ -110,7 +108,6 @@ namespace
     /**********************************************************************************************/
     std::wstring text(JsonObject const& object, wchar_t const* key)
     {
-
         return std::wstring(object.GetNamedString(key));
     }
 
@@ -128,7 +125,6 @@ namespace
     /**********************************************************************************************/
     std::wstring optionalText(JsonObject const& object, wchar_t const* key)
     {
-
         auto value = object.GetNamedValue(key); /* Current decoded value or display object being prepared for its caller */
 
         if (value.ValueType() == JsonValueType::Null) {
@@ -155,7 +151,6 @@ namespace
     /**********************************************************************************************/
     int number(std::wstring const& value, std::size_t offset, std::size_t length)
     {
-
         int result = 0; /* Result accumulated for the caller of this operation */
 
         /* Traversal index index; loop continues while index < offset + length */
@@ -185,7 +180,6 @@ namespace
     /**********************************************************************************************/
     bool validDate(std::wstring const& value)
     {
-
         if (value.size() != 10 || value[4] != L'-' || value[7] != L'-') {
 
             return false;
@@ -222,7 +216,6 @@ namespace
     /**********************************************************************************************/
     bool validTime(std::wstring const& value)
     {
-
         if ((value.size() != 8 && value.size() != 12) || value[2] != L':' || value[5] != L':'
             || (value.size() == 12 && (value[8] != L'.' || number(value, 9, 3) < 0))) {
 
@@ -253,7 +246,6 @@ namespace
     /**********************************************************************************************/
     std::wstring dateText(JsonObject const& object, wchar_t const* key)
     {
-
         auto value = object.GetNamedValue(key); /* Current decoded value or display object being prepared for its caller */
 
         if (value.ValueType() == JsonValueType::Null) {
@@ -324,7 +316,6 @@ namespace
     /**********************************************************************************************/
     std::unordered_map<std::wstring, JsonObject> records(JsonArray const& array, wchar_t const* recordType)
     {
-
         /* Result accumulated for the caller of this operation */
 
         std::unordered_map<std::wstring, JsonObject> result;
@@ -362,7 +353,6 @@ namespace
     /**********************************************************************************************/
     std::vector<std::wstring> references(JsonArray const& array)
     {
-
         std::vector<std::wstring> result;      /* Result accumulated for the caller of this operation */
         std::unordered_set<std::wstring> seen; /* Identities already encountered while checking uniqueness */
 
@@ -397,7 +387,6 @@ namespace
     /**********************************************************************************************/
     JsonObject const& resolve(std::unordered_map<std::wstring, JsonObject> const& index, std::wstring const& id)
     {
-
         auto found = index.find(id); /* Matching found position in the current retained collection */
 
         if (found == index.end()) {
@@ -420,7 +409,6 @@ namespace
     /**********************************************************************************************/
     void setString(JsonObject const& object, wchar_t const* key, std::wstring const& value)
     {
-
         object.SetNamedValue(key, JsonValue::CreateStringValue(value));
     }
 
@@ -436,7 +424,6 @@ namespace
     /**********************************************************************************************/
     JsonArray stringArray(std::vector<std::wstring> const& values)
     {
-
         JsonArray result; /* Result accumulated for the caller of this operation */
 
         for (auto const& value : values) { /* Current value from values; iteration preserves collection order */
@@ -459,7 +446,6 @@ namespace
     /**********************************************************************************************/
     std::vector<std::wstring> readStringArray(JsonArray const& values)
     {
-
         std::vector<std::wstring> result; /* Result accumulated for the caller of this operation */
 
         result.reserve(values.Size());
@@ -487,7 +473,6 @@ namespace
     /**********************************************************************************************/
     void validateWorkspace(demo::Workspace const& workspace)
     {
-
         demo::verifyAppearance(workspace.appearance);
 
         if (workspace.boards.empty()) {
@@ -678,7 +663,6 @@ namespace
     /**********************************************************************************************/
     JsonObject serializeCard(demo::Card const& card)
     {
-
         JsonObject result; /* Result accumulated for the caller of this operation */
 
         setString(result, L"id", card.id);
@@ -787,7 +771,6 @@ namespace
     /**********************************************************************************************/
     demo::Card parseStoredCard(JsonObject const& object)
     {
-
         demo::Card result{text(object, L"id"),
                           text(object, L"title"),
                           text(object, L"notes"),
@@ -865,7 +848,6 @@ namespace
     /**********************************************************************************************/
     JsonObject serializeList(demo::List const& list)
     {
-
         JsonObject object; /* JSON object retaining the current record fields */
 
         setString(object, L"id", list.id);
@@ -901,7 +883,6 @@ namespace
     /**********************************************************************************************/
     demo::List parseStoredList(JsonObject const& object)
     {
-
         demo::List list{text(object, L"id"), text(object, L"title"), {}};
 
         /* Current value from object.GetNamedArray(L"cards"); iteration preserves collection order */
@@ -934,7 +915,6 @@ namespace
     /**********************************************************************************************/
     std::optional<std::wstring> scheduledDate(std::wstring const& value)
     {
-
         if (value.empty() || value.size() < 10 || value[4] != L'-') {
 
             return std::nullopt;
@@ -970,7 +950,6 @@ namespace
 /**************************************************************************************************/
 demo::Board demo::loadWorkspace(std::wstring const& path)
 {
-
     std::ifstream file(path, std::ios::binary);
 
     if (!file) {
@@ -1007,7 +986,6 @@ demo::Board demo::loadWorkspace(std::wstring const& path)
 /**************************************************************************************************/
 demo::Board demo::parseWorkspace(std::string const& json)
 {
-
     auto root = JsonObject::Parse(to_hstring(json)); /* Root document or filesystem location for the current operation */
 
     if (root.GetNamedString(L"user_data_model_version") != L"1.0") {
@@ -1156,7 +1134,6 @@ demo::Board demo::parseWorkspace(std::string const& json)
 /**************************************************************************************************/
 demo::Workspace demo::loadOrCreateWorkspace(std::wstring const& path, Board initialBoard)
 {
-
     std::error_code error; /* Failure details or inline error control used by the current operation */
     /* Filesystem value used for exists during load Or Create Workspace */
 
@@ -1194,7 +1171,6 @@ demo::Workspace demo::loadOrCreateWorkspace(std::wstring const& path, Board init
 /**************************************************************************************************/
 demo::Workspace demo::loadWorkspaceStore(std::wstring const& path)
 {
-
     std::ifstream file(std::filesystem::path(path), std::ios::binary);
 
     if (!file) {
@@ -1231,7 +1207,6 @@ demo::Workspace demo::loadWorkspaceStore(std::wstring const& path)
 /**************************************************************************************************/
 demo::Workspace demo::parseWorkspaceStore(std::string const& json)
 {
-
     auto root = JsonObject::Parse(to_hstring(json)); /* Root document or filesystem location for the current operation */
 
     if (root.GetNamedNumber(L"store_version") != 1) {
@@ -1405,7 +1380,6 @@ demo::Workspace demo::parseWorkspaceStore(std::string const& json)
 /**************************************************************************************************/
 std::string demo::serializeWorkspaceStore(Workspace const& workspace)
 {
-
     validateWorkspace(workspace);
 
     JsonObject root; /* Root document or filesystem location for the current operation */
@@ -1569,7 +1543,6 @@ std::string demo::serializeWorkspaceStore(Workspace const& workspace)
 /**************************************************************************************************/
 void demo::saveWorkspaceStore(std::wstring const& path, Workspace const& workspace)
 {
-
     auto const destination = std::filesystem::path(path); /* Selected target location for the copied or moved content */
     auto const parent      = destination.parent_path();   /* Parent directory that must exist before saving the workspace */
 
@@ -1636,7 +1609,6 @@ void demo::saveWorkspaceStore(std::wstring const& path, Workspace const& workspa
 /**************************************************************************************************/
 SYSTEMTIME demo::calendarDayOffset(SYSTEMTIME date, int days)
 {
-
     date.wHour         = 0;
     date.wMinute       = 0;
     date.wSecond       = 0;
@@ -1694,7 +1666,6 @@ SYSTEMTIME demo::calendarDayOffset(SYSTEMTIME date, int days)
 /**************************************************************************************************/
 std::wstring demo::currentWeekTitle(SYSTEMTIME date)
 {
-
     date = calendarDayOffset(date, 0);
 
     auto const monday = calendarDayOffset(date, -static_cast<int>((date.wDayOfWeek + 6) % 7)); /* First day of the current ISO work week */
@@ -1737,7 +1708,6 @@ std::wstring demo::currentWeekTitle(SYSTEMTIME date)
 /**************************************************************************************************/
 bool demo::updateWeekBoardTitles(Workspace& workspace, SYSTEMTIME date)
 {
-
     auto const title = currentWeekTitle(date); /* Display title supplied to the current UI or record */
     bool changed     = false;                  /* Whether the operation added or changed retained workspace content */
 
@@ -1772,7 +1742,6 @@ bool demo::updateWeekBoardTitles(Workspace& workspace, SYSTEMTIME date)
 /**************************************************************************************************/
 bool demo::cardScheduledBetween(Card const& card, std::wstring const& firstDate, std::wstring const& lastDate)
 {
-
     if (!validDate(firstDate) || !validDate(lastDate) || firstDate > lastDate) {
 
         throw std::invalid_argument("Invalid schedule date range.");
@@ -1803,7 +1772,6 @@ bool demo::cardScheduledBetween(Card const& card, std::wstring const& firstDate,
 /**************************************************************************************************/
 bool demo::isValidCalendarDate(std::wstring const& value)
 {
-
     return validDate(value);
 }
 
@@ -1820,7 +1788,6 @@ bool demo::isValidCalendarDate(std::wstring const& value)
 /**************************************************************************************************/
 std::wstring demo::createId()
 {
-
     GUID id{}; /* Stable identity retained across callbacks and model updates */
 
     if (FAILED(CoCreateGuid(&id))) {
@@ -1850,7 +1817,6 @@ std::wstring demo::createId()
 /**************************************************************************************************/
 demo::Board demo::createBoard(std::wstring title)
 {
-
     return {std::move(title), {}, createId()};
 }
 
@@ -1871,7 +1837,6 @@ demo::Board demo::createBoard(std::wstring title)
 /**************************************************************************************************/
 std::wstring demo::deleteBoard(Workspace& workspace, std::wstring const& id)
 {
-
     /* Matching found position in the current retained collection */
 
     auto found = std::find_if(workspace.boards.begin(), workspace.boards.end(), [&id](auto const& board) {
@@ -1915,7 +1880,6 @@ std::wstring demo::deleteBoard(Workspace& workspace, std::wstring const& id)
 /**************************************************************************************************/
 demo::List demo::createList(std::wstring title)
 {
-
     return {createId(), std::move(title), {}};
 }
 
@@ -1931,7 +1895,6 @@ demo::List demo::createList(std::wstring title)
 
 std::string demo::serializeCardExport(Card const& card)
 {
-
     JsonObject envelope; /* Local export document identifying its actual format */
 
     setString(envelope, L"format", L"Plenact.Windows.LocalCard.v1");
@@ -1952,7 +1915,6 @@ std::string demo::serializeCardExport(Card const& card)
 
 demo::List demo::copyListForPlanning(List const& source, std::wstring title)
 {
-
     auto list = createList(std::move(title)); /* List record or identity used to locate the selected content */
 
     list.cards = source.cards;
@@ -2027,7 +1989,6 @@ demo::List demo::copyListForPlanning(List const& source, std::wstring title)
 /**************************************************************************************************/
 demo::Card demo::createCard(std::wstring title, std::wstring notes)
 {
-
     return {createId(), std::move(title), std::move(notes), {}, {}, {}, {}, {}};
 }
 
@@ -2044,7 +2005,6 @@ demo::Card demo::createCard(std::wstring title, std::wstring notes)
 /**************************************************************************************************/
 std::vector<std::wstring> demo::weekDayTitles(bool weekStartsOnSunday)
 {
-
     if (weekStartsOnSunday) {
 
         return {L"Sunday", L"Monday", L"Tuesday", L"Wednesday", L"Thursday", L"Friday", L"Saturday"};
@@ -2065,7 +2025,6 @@ std::vector<std::wstring> demo::weekDayTitles(bool weekStartsOnSunday)
 /**************************************************************************************************/
 std::vector<std::wstring> demo::todayListTitles()
 {
-
     return {L"Today", L"On the Table", L"In the Queue", L"Scheduled"};
 }
 
@@ -2083,7 +2042,6 @@ std::vector<std::wstring> demo::todayListTitles()
 /**************************************************************************************************/
 bool demo::ensureTodayLists(Board& board)
 {
-
     auto const titles = todayListTitles(); /* Display headings indexed by the selected metadata field */
     bool changed      = false;             /* Whether the operation added or changed retained workspace content */
 
@@ -2122,7 +2080,6 @@ bool demo::ensureTodayLists(Board& board)
 /**************************************************************************************************/
 std::wstring demo::currentDayTitle(SYSTEMTIME date)
 {
-
     auto const day = calendarDayOffset(date, 0); /* Calendar day or normalized date key used for scheduling */
 
     return weekDayTitles(true).at(day.wDayOfWeek);
@@ -2146,7 +2103,6 @@ std::wstring demo::currentDayTitle(SYSTEMTIME date)
 /**************************************************************************************************/
 bool demo::ensureCurrentDayList(Board& board, SYSTEMTIME date)
 {
-
     auto const title = currentDayTitle(date); /* Display title supplied to the current UI or record */
     /* Matching found position in the current retained collection */
 
@@ -2208,7 +2164,6 @@ bool demo::ensureCurrentDayList(Board& board, SYSTEMTIME date)
 /**************************************************************************************************/
 demo::BoardView demo::createBoardView(Board const& board, std::wstring title, std::vector<std::wstring> listIds)
 {
-
     if (board.isWeekBoard) {
 
         throw std::invalid_argument("Custom views are available on non-week Boards.");
@@ -2270,7 +2225,6 @@ demo::BoardView demo::createBoardView(Board const& board, std::wstring title, st
 /**************************************************************************************************/
 std::vector<std::size_t> demo::viewListIndices(Board const& board, std::wstring const& viewId)
 {
-
     /* Custom view definition or associated navigation control */
 
     auto view = std::find_if(board.views.begin(), board.views.end(), [&viewId](auto const& value) {
@@ -2322,7 +2276,6 @@ std::vector<std::size_t> demo::viewListIndices(Board const& board, std::wstring 
 /**************************************************************************************************/
 std::wstring demo::deleteCard(Board& board, std::wstring const& listId, std::wstring const& cardId)
 {
-
     /* List record or identity used to locate the selected content */
 
     auto list = std::find_if(board.lists.begin(), board.lists.end(), [&listId](auto const& value) {
@@ -2368,7 +2321,6 @@ std::wstring demo::deleteCard(Board& board, std::wstring const& listId, std::wst
 /**************************************************************************************************/
 bool demo::ensureDemoWeekLists(Board& board)
 {
-
     // clang-format off
     /* Built-in sample records considered for non-destructive enrichment */
     std::vector<List> samples{
@@ -2478,7 +2430,6 @@ bool demo::ensureDemoWeekLists(Board& board)
 /**************************************************************************************************/
 bool demo::ensureDemoBoards(Workspace& workspace)
 {
-
     if (workspace.demoBoardsSeeded) {
 
         return false;
@@ -2655,7 +2606,6 @@ bool demo::ensureDemoBoards(Workspace& workspace)
 /**************************************************************************************************/
 demo::Board demo::makeDemoBoard(Board board)
 {
-
     board.isWeekBoard        = true;
     board.followsCurrentWeek = true;
     // clang-format off
@@ -2733,7 +2683,6 @@ demo::Board demo::makeDemoBoard(Board board)
 /**************************************************************************************************/
 bool demo::moveCard(Board& board, std::size_t sourceList, std::size_t sourceCard, std::size_t targetList, std::size_t insertionIndex)
 {
-
     auto& source = board.lists.at(sourceList).cards; /* Original record or file retained while preparing the new result */
     auto& target = board.lists.at(targetList).cards; /* Destination selected for the current Card or collection operation */
 
@@ -2771,6 +2720,5 @@ bool demo::moveCard(Board& board, std::size_t sourceList, std::size_t sourceCard
 /**************************************************************************************************/
 bool demo::moveList(Board& board, std::size_t sourceList, std::size_t insertionIndex)
 {
-
     return moveWithin(board.lists, sourceList, insertionIndex);
 }

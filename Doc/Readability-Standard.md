@@ -33,8 +33,11 @@ Blank lines must be genuinely empty: no spaces, tabs, comment markers, or other 
   two-line separation before its banner, not between the banner and the declaration.
 - Put at least **one blank line before every namespace section**, including an anonymous namespace.
   Use two when it also begins a major file section or follows a completed definition.
-- Put **exactly one blank line after an opening brace** at the end of a source line. This
-  takes priority over two-line section/definition separation immediately inside a namespace or type.
+- Put **no blank line after a standalone opening brace** (`{` on its own line). The brace
+  already provides visual separation; the next declaration, comment, or statement follows directly.
+- Keep **exactly one blank line after an opening brace that ends a code line**, such as
+  `if (ready) {`. These opening-brace rules take priority over section/definition separation
+  immediately inside a namespace or type.
 - Put **one blank line after each completed block** inside a function before the next statement.
   Use two after a completed function, class, or structure as described above.
 - Keep consecutive standalone closing-brace lines (`}` followed by `}`) adjacent with **no

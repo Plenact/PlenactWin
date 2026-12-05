@@ -46,7 +46,6 @@ using namespace Windows::Data::Json;
 
 namespace
 {
-
     /**********************************************************************************************/
     /** @fn         void require(bool condition, char const* message)
      *  @brief      Fails the test run when a condition does not hold
@@ -59,7 +58,6 @@ namespace
     /**********************************************************************************************/
     void require(bool condition, char const* message)
     {
-
         if (!condition) {
 
             throw std::runtime_error(message);
@@ -82,7 +80,6 @@ namespace
     template<typename Function>
     void requireFailure(Function const& operation, char const* message)
     {
-
         try {
 
             operation();
@@ -112,7 +109,6 @@ namespace
     /**********************************************************************************************/
     SYSTEMTIME calendarDate(WORD year, WORD month, WORD day, WORD hour = 0)
     {
-
         SYSTEMTIME result{}; /* Result accumulated for the caller of this operation */
 
         result.wYear  = year;
@@ -148,7 +144,6 @@ void runUserDataExportTests(std::wstring const& fixturePath);
 /**************************************************************************************************/
 int wmain(int argc, wchar_t** argv)
 {
-
     try {
 
         require(argc == 2, "Pass the fixture path as the only argument.");
@@ -750,7 +745,6 @@ int wmain(int argc, wchar_t** argv)
         auto retainedAsset = sampleMediaRoot / L"attachments" / L"plenact-sample-project-v1.md";
 
         {
-
             /* Regression fixture for customized Asset; independent of the normal user workspace */
             std::ofstream customizedAsset(retainedAsset);
             customizedAsset << "Retain the existing local bytes.";
@@ -758,7 +752,6 @@ int wmain(int argc, wchar_t** argv)
 
         require(demo::installSampleMedia(sampleMediaStore.wstring(), bundledMedia.wstring()), "Media installation must be repeatable.");
         {
-
             std::ifstream retainedFile(retainedAsset); /* Regression fixture for retained File; independent of the normal user workspace */
             std::string value;                         /* Current decoded value or display object being prepared for its caller */
 

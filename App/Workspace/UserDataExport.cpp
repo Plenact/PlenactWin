@@ -27,13 +27,11 @@
 
 namespace
 {
-
     /** @struct     File
      *  @brief      Exclusively owns one native file or directory handle
      */
     struct File
     {
-
         HANDLE handle = INVALID_HANDLE_VALUE; /* Closed exactly once when the owner leaves scope. */
 
 
@@ -42,7 +40,6 @@ namespace
          */
         explicit File(HANDLE value) : handle(value)
         {
-
         }
 
 
@@ -55,7 +52,6 @@ namespace
          */
         File(File&& other) noexcept : handle(std::exchange(other.handle, INVALID_HANDLE_VALUE))
         {
-
         }
 
 
@@ -64,7 +60,6 @@ namespace
          */
         ~File()
         {
-
             if (handle != INVALID_HANDLE_VALUE)
                 CloseHandle(handle);
         }
@@ -78,7 +73,6 @@ namespace
      */
     [[noreturn]] void nativeFailure(char const* message)
     {
-
         throw std::system_error(static_cast<int>(GetLastError()), std::system_category(), message);
     }
 
@@ -88,7 +82,6 @@ namespace
      */
     std::string utf8(std::wstring const& value)
     {
-
         if (value.empty())
 
             return {};
@@ -112,7 +105,6 @@ namespace
      */
     std::string jsonString(std::string const& value)
     {
-
         std::string result = "\""; /* Escaped JSON string including its opening delimiter. */
 
         for (unsigned char character : value) {
@@ -139,7 +131,6 @@ namespace
      */
     void checkCancellation(std::function<bool()> const& cancelled)
     {
-
         if (cancelled && cancelled())
 
             throw demo::UserDataExportCancelled();
@@ -151,7 +142,6 @@ namespace
      */
     bool within(std::filesystem::path const& path, std::filesystem::path const& directory)
     {
-
         auto candidate = std::filesystem::weakly_canonical(path).wstring();      /* Fully rooted destination. */
         auto parent    = std::filesystem::weakly_canonical(directory).wstring(); /* Owned workspace root. */
 
@@ -171,7 +161,6 @@ namespace
      */
     void safeName(std::wstring const& name)
     {
-
         if (name.empty() || name == L"." || name == L".." || name.back() == L'.' || name.back() == L' '
             || name.find_first_of(L"<>:\"/\\|?*") != std::wstring::npos || std::any_of(name.begin(), name.end(), [](wchar_t c) {
 
@@ -187,7 +176,6 @@ namespace
      */
     struct SourceFile
     {
-
         std::wstring originalName; /* Exact source name used for case-insensitive completeness checks. */
         std::string name;          /* Safe UTF-8 archive-relative filename. */
         File file;                 /* Read handle that denies concurrent write/delete sharing. */
@@ -200,7 +188,6 @@ namespace
      */
     struct ZipEntry
     {
-
         std::string name;     /* UTF-8 entry path with fixed application-owned prefix. */
         std::uint32_t crc;    /* Standard ZIP CRC-32 of the emitted uncompressed bytes. */
         std::uint32_t size;   /* Emitted uncompressed byte count. */
@@ -214,7 +201,6 @@ namespace
      */
     class ZipWriter
     {
-
         HANDLE output;                   /* Owned by the caller until the completed archive is flushed. */
         std::function<bool()> cancelled; /* Cooperative cancellation checked between file chunks. */
         std::uint64_t position{};        /* Total bytes emitted; never allowed to exceed ZIP32 offsets. */
@@ -225,7 +211,6 @@ namespace
          */
         void bytes(void const* data, std::size_t size)
         {
-
             if (position + size >= (std::numeric_limits<std::uint32_t>::max)())
 
                 throw std::runtime_error("This export exceeds the supported 4 GB ZIP size. No archive was published.");
@@ -246,7 +231,6 @@ namespace
          */
         void number(std::uint32_t value, unsigned int width)
         {
-
             unsigned char data[4]{}; /* Encoded little-endian integer. */
 
             for (unsigned int i = 0; i < width; ++i)
@@ -260,7 +244,6 @@ namespace
          */
         static std::uint32_t updateCrc(std::uint32_t crc, unsigned char const* data, std::size_t size)
         {
-
             static const auto table = [] {
 
                 std::array<std::uint32_t, 256> values{}; /* Reflected polynomial lookup table. */
@@ -293,7 +276,6 @@ namespace
          */
         ZipWriter(HANDLE file, std::function<bool()> callback) : output(file), cancelled(std::move(callback))
         {
-
         }
 
 
@@ -302,7 +284,6 @@ namespace
          */
         void add(std::string const& name, std::string const* text, HANDLE input, std::uint32_t size)
         {
-
             checkCancellation(cancelled);
 
             if (entries.size() >= 65534 || name.size() > 65535)
@@ -361,7 +342,6 @@ namespace
          */
         void text(std::string const& name, std::string const& value)
         {
-
             if (value.size() >= (std::numeric_limits<std::uint32_t>::max)())
 
                 throw std::runtime_error("The workspace is too large for this export format.");
@@ -374,7 +354,6 @@ namespace
          */
         void finish()
         {
-
             const auto start = static_cast<std::uint32_t>(position); /* Central directory beginning. */
 
             for (auto const& entry : entries) {
@@ -421,7 +400,6 @@ namespace
      */
     struct StagedExport
     {
-
         std::filesystem::path path; /* Unique sibling of the selected destination. */
         bool owned     = false;     /* Cleanup begins only after CREATE_NEW succeeds for this operation. */
         bool published = false;     /* Successful rename transfers ownership to the user. */
@@ -432,7 +410,6 @@ namespace
          */
         ~StagedExport()
         {
-
             if (owned && !published)
                 DeleteFileW(path.c_str());
         }
@@ -453,13 +430,11 @@ namespace
 
 namespace demo
 {
-
     /** @fn         UserDataExportSnapshot prepareUserDataExport(Workspace const& workspace)
      *  @brief      Snapshot every persisted model field and collect required attachment originals
      */
     UserDataExportSnapshot prepareUserDataExport(Workspace const& workspace)
     {
-
         UserDataExportSnapshot result; /* Owned values, independent of subsequent UI drafts or saves. */
 
         result.workspaceJson = serializeWorkspaceStore(workspace);
@@ -505,7 +480,6 @@ namespace demo
     void writeUserDataExport(UserDataExportSnapshot const& snapshot, std::wstring const& workspacePath, std::wstring const& destination,
                              std::function<bool()> const& cancelled)
     {
-
         const std::filesystem::path workspace(workspacePath); /* Saved workspace location; never overwritten by export. */
         const std::filesystem::path target(destination);      /* Explicit user-selected ZIP path. */
 
@@ -615,7 +589,6 @@ namespace demo
         StagedExport staging{target.parent_path() / (L".Plenact-user-data-" + createId() + L".tmp")}; /* Only this export's scratch file. */
 
         {
-
             File output(CreateFileW(staging.path.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW, FILE_ATTRIBUTE_NORMAL,
                                     nullptr)); /* Never overwrite an existing staging file. */
 

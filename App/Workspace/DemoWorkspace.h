@@ -33,7 +33,6 @@
 
 namespace demo
 {
-
     //********************************************************************************************//
     //                                    DEFINITIONS & TYPES                                     //
     //********************************************************************************************//
@@ -46,7 +45,6 @@ namespace demo
     /********************************************************************************************/
     struct ChecklistItem
     {
-
         std::wstring title;          /* item text */
         std::wstring kind;           /* Action, Linked card, Action detail, or Web link */
         bool completed{};            /* checked state */
@@ -64,7 +62,6 @@ namespace demo
     /********************************************************************************************/
     struct Checklist
     {
-
         std::wstring title;               /* checklist heading */
         std::vector<ChecklistItem> items; /* ordered checklist entries */
         std::wstring id{};                /* Stable identity retained across callbacks and model updates */
@@ -78,7 +75,6 @@ namespace demo
     /********************************************************************************************/
     struct CardEvent
     {
-
         std::wstring id, /* Stable record identity */
             text,        /* Authored event text */
             author,      /* Recorded display name of the event author */
@@ -93,7 +89,6 @@ namespace demo
     /********************************************************************************************/
     struct CardAttachment
     {
-
         std::wstring id, /* Stable record identity */
             name,        /* Attachment display name */
             fileName;    /* Owned local attachment filename */
@@ -109,7 +104,6 @@ namespace demo
     /********************************************************************************************/
     struct Card
     {
-
         std::wstring id;                           /* stable identity across edits and moves */
         std::wstring title;                        /* Card title */
         std::wstring description;                  /* Notes text */
@@ -137,7 +131,6 @@ namespace demo
     /********************************************************************************************/
     struct List
     {
-
         std::wstring id;                   /* stable identity custom views reference */
         std::wstring title;                /* List title */
         std::vector<Card> cards;           /* Cards in display order */
@@ -153,7 +146,6 @@ namespace demo
     /********************************************************************************************/
     struct BoardView
     {
-
         std::wstring id;                   /* stable view identity */
         std::wstring title;                /* unique view name on its Board */
         std::vector<std::wstring> listIds; /* selected List IDs in saved order */
@@ -168,7 +160,6 @@ namespace demo
     /********************************************************************************************/
     struct Board
     {
-
         std::wstring title;           /* Board title, automatic on week Boards */
         std::vector<List> lists;      /* Lists in display order */
         std::wstring id;              /* stable identity */
@@ -187,7 +178,6 @@ namespace demo
     /********************************************************************************************/
     struct ActivityEntry
     {
-
         std::wstring id;                      /* stable identity */
         std::wstring timestamp;               /* local time as YYYY-MM-DD HH:MM:SS */
         std::wstring description;             /* human-readable change summary */
@@ -204,7 +194,6 @@ namespace demo
     /********************************************************************************************/
     struct PriorityLink
     {
-
         std::wstring boardId; /* Stable identity of the owning or destination Board */
         std::wstring cardId;  /* Stable identity of the Card being viewed or changed */
         std::wstring title;   /* retained title when the source is unavailable */
@@ -219,7 +208,6 @@ namespace demo
     /********************************************************************************************/
     struct DailyPlan
     {
-
         std::wstring date;                    /* Calendar value or stored date document being inspected */
         std::wstring direction;               /* Controls showing the saved daily direction and chosen priorities */
         std::vector<PriorityLink> priorities; /* Owner-qualified Card links chosen for this daily plan */
@@ -234,7 +222,6 @@ namespace demo
     /********************************************************************************************/
     struct Workspace
     {
-
         std::wstring selectedBoardId;        /* ID of the Board shown at launch */
         std::vector<Board> boards;           /* all Boards in order */
         std::vector<ActivityEntry> activity; /* newest-first change history, capped at 100 */

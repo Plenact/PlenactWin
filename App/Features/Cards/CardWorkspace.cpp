@@ -37,7 +37,6 @@ using namespace Microsoft::UI::Xaml::Controls;
 
 namespace
 {
-
     /********************************************************************************************/
     /** @fn         TextBlock cardText(std::wstring const& text, double size = 14)
      *  @brief      Creates readable wrapping text for Card details
@@ -48,7 +47,6 @@ namespace
     /********************************************************************************************/
     TextBlock cardText(std::wstring const& text, double size = 14)
     {
-
         TextBlock value; /* Current decoded value or display object being prepared for its caller */
 
         value.Text(text);
@@ -75,7 +73,6 @@ namespace
     /********************************************************************************************/
     Media::SolidColorBrush cardBrush(BYTE r, BYTE g, BYTE b)
     {
-
         return Media::SolidColorBrush(Windows::UI::Color{255, r, g, b});
     }
 
@@ -90,7 +87,6 @@ namespace
     /********************************************************************************************/
     Button cardButton(std::wstring const& text, std::function<void()> action)
     {
-
         Button button; /* Action control returned to the caller */
 
         button.Content(box_value(text));
@@ -110,7 +106,6 @@ namespace
     /********************************************************************************************/
     std::wstring cardTime()
     {
-
         SYSTEMTIME t{}; /* Local calendar time used to construct a recorded timestamp */
 
         GetLocalTime(&t);
@@ -132,7 +127,6 @@ namespace
     /********************************************************************************************/
     std::wstring trimCard(std::wstring value)
     {
-
         auto first = value.find_first_not_of(L" \t\r\n"); /* Beginning of the retained non-whitespace range */
 
         return first == std::wstring::npos ? L"" : value.substr(first, value.find_last_not_of(L" \t\r\n") - first + 1);
@@ -148,7 +142,6 @@ namespace
     /********************************************************************************************/
     std::vector<std::wstring> cardNames(std::wstring const& source)
     {
-
         std::vector<std::wstring> values; /* Ordered values collected for the current conversion or UI selection */
 
         std::wistringstream input(source); /* Stream splitting comma-separated names into individual entries */
@@ -177,7 +170,6 @@ namespace
     /********************************************************************************************/
     std::wstring joinedNames(std::vector<std::wstring> const& names)
     {
-
         std::wstring result; /* Result accumulated for the caller of this operation */
 
         for (auto const& name : names) { /* Current name from names; iteration preserves collection order */
@@ -207,7 +199,6 @@ namespace
     /********************************************************************************************/
     demo::Card* findWorkspaceCard(demo::Workspace& workspace, std::wstring const& boardId, std::wstring& listId, std::wstring const& id)
     {
-
         for (auto& board : workspace.boards) { /* Current board from workspace.boards; iteration preserves collection order */
 
             if (board.id != boardId) {
@@ -243,7 +234,6 @@ namespace
     /********************************************************************************************/
     std::wstring nativePick(HWND owner, bool save)
     {
-
         com_ptr<IFileDialog> dialog;
 
         if (save) {
@@ -299,7 +289,6 @@ namespace
     /********************************************************************************************/
     bool imageFile(std::filesystem::path const& path)
     {
-
         auto ext = path.extension().wstring(); /* Normalized filename extension used to identify supported cover images */
 
         std::transform(ext.begin(), ext.end(), ext.begin(), ::towlower);
@@ -317,7 +306,6 @@ namespace
     /********************************************************************************************/
     bool webAddress(std::wstring const& url)
     {
-
         return url.rfind(L"https://", 0) == 0 || url.rfind(L"http://", 0) == 0;
     }
 }
@@ -332,7 +320,6 @@ namespace
 
 namespace winrt::Plenact::implementation
 {
-
     /********************************************************************************************/
     /** @fn         void MainWindow::closeCardWorkspace()
      *  @brief      Closes the Card layer without changing its underlying navigation.
@@ -341,7 +328,6 @@ namespace winrt::Plenact::implementation
 
     void MainWindow::closeCardWorkspace()
     {
-
         const bool wasOpen = CardOverlay().Visibility() == Visibility::Visible; /* Whether the Card layer had focus before it was hidden */
 
         CardOverlay().Visibility(Visibility::Collapsed);
@@ -368,7 +354,6 @@ namespace winrt::Plenact::implementation
     /********************************************************************************************/
     void MainWindow::showCardPreview(demo::Card const& card, std::vector<demo::Card> const& context)
     {
-
         m_cardError.clear();
 
         if (auto focused = Input::FocusManager::GetFocusedElement(Root().XamlRoot()).try_as<Control>()) {
@@ -394,7 +379,6 @@ namespace winrt::Plenact::implementation
 
     bool MainWindow::updateOpenCard(std::function<void(demo::Card&)> change, std::wstring const& action)
     {
-
         if (m_cardPreview) {
 
             return false;
@@ -450,7 +434,6 @@ namespace winrt::Plenact::implementation
 
     void MainWindow::renderCardWorkspace()
     {
-
         /* Whether this render begins a newly visible panel interaction */
 
         const bool opening = CardOverlay().Visibility() != Visibility::Visible;
@@ -1187,7 +1170,6 @@ namespace winrt::Plenact::implementation
 
     void MainWindow::editCardField(int field)
     {
-
         if (m_cardPreview) {
 
             return;
@@ -1334,7 +1316,6 @@ namespace winrt::Plenact::implementation
 
     void MainWindow::editChecklistAction(std::size_t ci, std::size_t ii)
     {
-
         auto listId = m_cardListId; /* Stable identity of the List containing the selected Card */
         /* Original record or file retained while preparing the new result */
 
@@ -1499,7 +1480,6 @@ namespace winrt::Plenact::implementation
 
     void MainWindow::transferOpenCard(bool copy)
     {
-
         ContentDialog dialog; /* Modal editor retaining its draft until Save or Cancel */
 
         dialog.XamlRoot(Root().XamlRoot());
@@ -1644,7 +1624,6 @@ namespace winrt::Plenact::implementation
 
     void MainWindow::archiveOpenCard()
     {
-
         try {
 
             auto updated = m_workspace; /* Independent workspace draft; persisted before replacing live state */
@@ -1702,7 +1681,6 @@ namespace winrt::Plenact::implementation
     /********************************************************************************************/
     void MainWindow::showArchivedCards()
     {
-
         ContentDialog dialog; /* Modal editor retaining its draft until Save or Cancel */
 
         dialog.XamlRoot(Root().XamlRoot());
@@ -1821,7 +1799,6 @@ namespace winrt::Plenact::implementation
 
     void MainWindow::attachCardFile()
     {
-
         try {
 
             HWND owner{}; /* Native owner window for the Windows file dialog */
@@ -1876,7 +1853,6 @@ namespace winrt::Plenact::implementation
 
     void MainWindow::exportOpenCard()
     {
-
         try {
 
             auto list = m_cardListId; /* List record or identity used to locate the selected content */

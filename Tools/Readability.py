@@ -298,7 +298,8 @@ def spacing(source: str) -> str:
 
     output = []  # Formatted lines; protected raw strings bypass blank-line normalization.
     pending = 0  # Requested separation following the preceding nonempty source line.
-    after_opening = False  # Opening braces get exactly one blank line, overriding section spacing.
+    after_opening = False  # Block openings override section spacing.
+    standalone_opening = False  # A brace on its own line supplies its own visual separation.
 
     for index, line in enumerate(lines):
         if index in protected:
@@ -323,7 +324,7 @@ def spacing(source: str) -> str:
 
             continue
 
-        requested = 1 if after_opening else max(pending, before.get(index, 0))  # Opening-brace spacing takes priority.
+        requested = (0 if standalone_opening else 1) if after_opening else max(pending, before.get(index, 0))  # Opening-brace spacing takes priority.
 
         if text.strip() == "}" and output:
             previous = next((line for line in reversed(output) if line), "")  # Last nonempty output line.
@@ -349,6 +350,7 @@ def spacing(source: str) -> str:
         output.append(text)
         words = code_lines.get(index, [])  # Ignore trailing comments when recognizing an opening brace.
         after_opening = bool(words and words[-1] == "{")
+        standalone_opening = after_opening and text.strip() == "{"
         pending = after.get(index, 0)
 
     while output and output[-1] == "":
@@ -378,7 +380,7 @@ def authored_cpp() -> list[pathlib.Path]:
     return sorted({
         ROOT / name
         for name in tracked
-        if pathlib.Path(name).suffix in {".cpp", ".h"}
+        if pathlib.Path(name).suffix in {".c", ".cpp", ".h", ".hpp"}
         and name.startswith(("App/", "Test/"))
         and (ROOT / name).is_file()
         and not any(part in name.split("/") for part in ("packages", "x64", "Generated Files"))

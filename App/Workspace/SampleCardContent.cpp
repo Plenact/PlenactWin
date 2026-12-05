@@ -21,9 +21,9 @@
  *  @details    Builds coherent example content and recognizes pristine built-in Cards before applying sample enrichment.
  */
 /**************************************************************************************************/
+
 namespace
 {
-
     /********************************************************************************************/
     /** @struct        Theme
      *  @brief      Groups the cover, guidance, and checklist content for a coherent example
@@ -31,7 +31,6 @@ namespace
     /********************************************************************************************/
     struct Theme
     {
-
         std::wstring cover,                /* Versioned cover asset theme key */
             tag,                           /* Primary sample label */
             checklist,                     /* Sample checklist heading */
@@ -52,7 +51,6 @@ namespace
     /********************************************************************************************/
     Theme themeFor(demo::Card const& card)
     {
-
         auto title = card.title; /* Display title supplied to the current UI or record */
 
         std::transform(title.begin(), title.end(), title.begin(), ::towlower);
@@ -137,7 +135,6 @@ namespace
     /********************************************************************************************/
     bool sameLegacyContent(demo::Card const& a, demo::Card const& b)
     {
-
         if (a.title != b.title || a.description != b.description || a.location != b.location || a.start != b.start || a.due != b.due
             || a.labels != b.labels || a.checklists.size() != b.checklists.size() || a.completed || !a.members.empty()
             || !a.comments.empty() || !a.history.empty() || !a.attachments.empty() || !a.coverAttachmentId.empty()) {
@@ -180,7 +177,6 @@ namespace
     /********************************************************************************************/
     void enrich(demo::Card& card, std::size_t index, std::wstring const& nextCard)
     {
-
         const auto theme = themeFor(card); /* Coherent cover, labels, guidance, and checklist content for this example */
 
         if (std::find(card.labels.begin(), card.labels.end(), theme.tag) == card.labels.end()) {
@@ -268,7 +264,6 @@ namespace
 
 std::vector<demo::List> demo::planningExamples()
 {
-
     std::vector<List> examples{
 
         /* Independent built-in examples used for preview and fresh copies */
@@ -313,7 +308,6 @@ std::vector<demo::List> demo::planningExamples()
 
 bool demo::ensureRichSampleContent(Workspace& workspace, Board const& baselineWeek)
 {
-
     if (workspace.richSampleContentSeeded) {
 
         return false;
@@ -419,7 +413,6 @@ bool demo::ensureRichSampleContent(Workspace& workspace, Board const& baselineWe
 
 bool demo::installSampleMedia(std::wstring const& workspacePath, std::wstring const& bundleDirectory)
 {
-
     namespace fs = std::filesystem; /* Filesystem alias for installing bundled sample media. */
     const fs::path source(bundleDirectory);
 

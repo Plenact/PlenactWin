@@ -48,13 +48,11 @@ using namespace Microsoft::UI::Xaml::Controls;
 
 namespace
 {
-
     /** @fn         std::wstring chooseUserDataExport(HWND owner)
      *  @brief      Select a user-controlled ZIP destination with native overwrite confirmation
      */
     std::wstring chooseUserDataExport(HWND owner)
     {
-
         auto picker = create_instance<IFileSaveDialog>(CLSID_FileSaveDialog); /* Native owner-bound save dialog. */
         DWORD options{}; /* Existing shell behavior augmented with explicit filesystem/overwrite rules. */
 
@@ -95,7 +93,6 @@ namespace
     /**********************************************************************************************/
     std::vector<BYTE> portraitBytes(std::wstring const& photo)
     {
-
         DWORD size = 0; /* Number of bytes required by the current buffer */
 
         if (photo.size() > 512 * 1024
@@ -122,7 +119,6 @@ namespace
     /**********************************************************************************************/
     Media::Imaging::BitmapImage portraitImage(std::wstring const& photo)
     {
-
         auto bytes = portraitBytes(photo); /* Owned binary content used for image decoding or encoding */
 
         com_ptr<IStream> stream; /* Owned memory stream containing the decoded portrait PNG */
@@ -156,7 +152,6 @@ namespace
     /**********************************************************************************************/
     std::wstring choosePortrait(HWND owner)
     {
-
         /* Native file-selection dialog associated with the application window */
 
         auto picker = create_instance<IFileOpenDialog>(CLSID_FileOpenDialog);
@@ -280,7 +275,6 @@ namespace
 
 namespace winrt::Plenact::implementation
 {
-
     /**********************************************************************************************/
     /** @fn         void MainWindow::ProfilePortrait_Click(IInspectable const&, RoutedEventArgs const&)
      *  @brief      Opens the account menu from the expanded circular portrait
@@ -290,7 +284,6 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     void MainWindow::ProfilePortrait_Click(Windows::Foundation::IInspectable const& sender, RoutedEventArgs const&)
     {
-
         /* Transient menu associated with the current navigation control */
 
         auto flyout = Primitives::FlyoutBase::GetAttachedFlyout(AccountNavigation());
@@ -309,7 +302,6 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     void MainWindow::updateProfileLayout(bool expanded)
     {
-
         AccountNavigation().Visibility(expanded ? Visibility::Collapsed : Visibility::Visible);
     }
 
@@ -321,7 +313,6 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     void MainWindow::updateProfilePortrait()
     {
-
         ProfilePortrait().DisplayName(m_workspace.profileDisplayName);
         ProfilePortrait().ProfilePicture(nullptr);
 
@@ -350,7 +341,6 @@ namespace winrt::Plenact::implementation
     winrt::fire_and_forget MainWindow::exportUserData(Button button, TextBlock status, ContentDialog dialog,
                                                       std::shared_ptr<std::atomic_bool> cancelled)
     {
-
         auto lifetime = get_strong(); /* Keep the window implementation alive through the asynchronous operation. */
 
         if (m_userDataExportBusy) {
@@ -432,7 +422,6 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     void MainWindow::AccountSettings_Click(Windows::Foundation::IInspectable const&, RoutedEventArgs const&)
     {
-
         if (m_workspace.boards.empty()) {
 
             return;
@@ -536,7 +525,6 @@ namespace winrt::Plenact::implementation
 
         struct MoodEditor
         {
-
             TextBox start;     /* Local HH:mm boundary. */
             TextBox first;     /* Upper-left opaque color. */
             TextBox last;      /* Lower-right opaque color. */

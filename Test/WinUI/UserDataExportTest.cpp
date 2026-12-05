@@ -19,13 +19,11 @@
 
 namespace
 {
-
     /** @fn         void expect(bool value, char const* message)
      *  @brief      Stop the regression run when an export invariant fails
      */
     void expect(bool value, char const* message)
     {
-
         if (!value)
 
             throw std::runtime_error(message);
@@ -37,7 +35,6 @@ namespace
      */
     std::string read(std::filesystem::path const& path)
     {
-
         std::ifstream file(path, std::ios::binary); /* Test file whose exact content is compared. */
 
         if (!file)
@@ -53,7 +50,6 @@ namespace
      */
     void put(std::filesystem::path const& path, std::string const& text)
     {
-
         std::ofstream file(path, std::ios::binary); /* Isolated fixture output. */
         file.write(text.data(), static_cast<std::streamsize>(text.size()));
 
@@ -68,7 +64,6 @@ namespace
      */
     struct ExportFixture
     {
-
         std::filesystem::path root; /* Entire fixture, created directly beneath the system temporary directory. */
 
 
@@ -77,7 +72,6 @@ namespace
          */
         ExportFixture() : root(std::filesystem::temp_directory_path() / (L"plenact-export-test-" + demo::createId()))
         {
-
             std::filesystem::create_directories(root / L"data" / L"attachments");
             std::filesystem::create_directory(root / L"output");
         }
@@ -88,7 +82,6 @@ namespace
          */
         ~ExportFixture()
         {
-
             std::error_code error;                                          /* Cleanup failure must not mask the original assertion. */
             auto resolved = std::filesystem::weakly_canonical(root, error); /* Validate the exact owned deletion target. */
 
@@ -112,7 +105,6 @@ namespace
 /**************************************************************************************************/
 void runUserDataExportTests(std::wstring const& fixturePath)
 {
-
     ExportFixture fixture;                                                /* Automatically cleaned synthetic source/output directories. */
     auto const store       = fixture.root / L"data" / L"workspace.json";  /* Isolated native workspace. */
     auto const attachments = store.parent_path() / L"attachments";        /* Owned flat original-file store. */

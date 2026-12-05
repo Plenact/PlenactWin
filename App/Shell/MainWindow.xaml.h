@@ -41,7 +41,6 @@
 
 namespace winrt::Plenact::implementation
 {
-
     /********************************************************************************************/
     /** @struct        MainWindow
      *  @brief      Owns desktop navigation, editors, rendering, and the local workspace
@@ -49,7 +48,6 @@ namespace winrt::Plenact::implementation
     /********************************************************************************************/
     struct MainWindow : MainWindowT<MainWindow>
     {
-
         //Event Handlers
         void Root_Loaded(winrt::Windows::Foundation::IInspectable const&, winrt::Microsoft::UI::Xaml::RoutedEventArgs const&);
 
@@ -112,7 +110,6 @@ namespace winrt::Plenact::implementation
         /********************************************************************************************/
         enum class WorkspaceView
         {
-
             MyDay,
             Today,
             Week,
@@ -131,7 +128,6 @@ namespace winrt::Plenact::implementation
         /********************************************************************************************/
         enum class LibrarySection
         {
-
             Content,
             Templates,
             Examples,
@@ -184,7 +180,6 @@ namespace winrt::Plenact::implementation
         /********************************************************************************************/
         struct DragSource
         {
-
             std::size_t list; /* index of the List the Card is dragged from */
             std::size_t card; /* index of the Card within that List */
         };
@@ -200,7 +195,6 @@ namespace winrt::Plenact::implementation
         /********************************************************************************************/
         struct PendingMove
         {
-
             DragSource source;      /* Card being moved */
             std::size_t targetList; /* destination List index */
             std::size_t position;   /* insertion index within the target List */
@@ -338,7 +332,6 @@ namespace winrt::Plenact::implementation
 
 namespace winrt::Plenact::factory_implementation
 {
-
     /********************************************************************************************/
     /** @struct        MainWindow
      *  @brief      Owns desktop navigation, editors, rendering, and the local workspace
@@ -346,7 +339,6 @@ namespace winrt::Plenact::factory_implementation
     /********************************************************************************************/
     struct MainWindow : MainWindowT<MainWindow, implementation::MainWindow>
     {
-
     };
 
 

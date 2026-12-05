@@ -31,7 +31,6 @@ using namespace Microsoft::UI::Xaml::Controls;
 
 namespace
 {
-
     /** @fn         TextBlock libraryText(std::wstring const&, double, bool)
      *  @brief      Creates readable text that wraps within a Library pane
      *
@@ -41,7 +40,6 @@ namespace
      */
     TextBlock libraryText(std::wstring const& text, double size = 14, bool title = false)
     {
-
         TextBlock block; /* Display surface grouping block in library Text */
 
         block.Text(text);
@@ -65,7 +63,6 @@ namespace
      */
     Button libraryRow(std::wstring const& title, std::wstring const& context)
     {
-
         StackPanel content; /* Child controls owned by the current editor or preview */
 
         content.Spacing(3);
@@ -91,7 +88,6 @@ namespace
      */
     bool containsSearchText(std::wstring_view text, std::wstring_view query)
     {
-
         return query.empty()
             || (!text.empty()
                 && FindNLSStringEx(LOCALE_NAME_USER_DEFAULT, FIND_FROMSTART | NORM_IGNORECASE, text.data(), static_cast<int>(text.size()),
@@ -106,7 +102,6 @@ namespace
      */
     std::wstring libraryDayOffset(int days)
     {
-
         SYSTEMTIME today{}; /* Local calendar components; arithmetic uses a naive midnight date. */
 
         GetLocalTime(&today);
@@ -136,7 +131,6 @@ namespace
 
     std::vector<demo::List> libraryExamples()
     {
-
         return demo::planningExamples();
     }
 }
@@ -151,13 +145,11 @@ namespace
 
 namespace winrt::Plenact::implementation
 {
-
     /** @fn         void MainWindow::openLibrary()
      *  @brief      Opens the Library from any Board without changing the selected Board
      */
     void MainWindow::openLibrary()
     {
-
         if (!m_workspace.boards.empty()) {
 
             m_currentView = WorkspaceView::Library;
@@ -173,7 +165,6 @@ namespace winrt::Plenact::implementation
      */
     void MainWindow::LibrarySection_Click(Windows::Foundation::IInspectable const& sender, RoutedEventArgs const&)
     {
-
         auto tag = unbox_value<hstring>(sender.as<FrameworkElement>().Tag()); /* Stable UI tag identifying the requested item or action */
 
         if (tag == L"templates") {
@@ -199,7 +190,6 @@ namespace winrt::Plenact::implementation
      */
     void MainWindow::LibrarySearch_Changed(Windows::Foundation::IInspectable const&, TextChangedEventArgs const&)
     {
-
         if (m_currentView == WorkspaceView::Library) {
 
             showLibraryView();
@@ -212,7 +202,6 @@ namespace winrt::Plenact::implementation
      */
     void MainWindow::LibraryKind_Changed(Windows::Foundation::IInspectable const&, SelectionChangedEventArgs const&)
     {
-
         if (m_currentView == WorkspaceView::Library) {
 
             showLibraryView();
@@ -225,7 +214,6 @@ namespace winrt::Plenact::implementation
      */
     void MainWindow::showLibraryView()
     {
-
         const bool content = m_librarySection == LibrarySection::Content; /* Child controls owned by the current editor or preview */
 
         LibraryFilters().Visibility(content ? Visibility::Visible : Visibility::Collapsed);
@@ -342,7 +330,6 @@ namespace winrt::Plenact::implementation
              */
             struct CardMatch
             {
-
                 std::wstring boardId;  /* Original owning Board identity. */
                 std::wstring listId;   /* Original containing List identity. */
                 std::wstring location; /* Visible Board/List context. */
@@ -558,7 +545,6 @@ namespace winrt::Plenact::implementation
      */
     void MainWindow::openLibraryLocation(std::wstring const& boardId, std::wstring const& listId)
     {
-
         selectBoard(boardId);
 
         if (m_workspace.selectedBoardId != boardId) {
@@ -581,7 +567,6 @@ namespace winrt::Plenact::implementation
      */
     void MainWindow::showLibraryList(demo::List const& list, std::wstring const& boardId)
     {
-
         auto pane = LibraryPreview().Children(); /* Preview controls for the currently selected Library item */
 
         pane.Clear();
@@ -692,7 +677,6 @@ namespace winrt::Plenact::implementation
      */
     void MainWindow::addLibraryList(demo::List const& source, std::wstring const& boardId)
     {
-
         showTextPrompt(L"Create a List", L"List name", source.title, [this, source, boardId](std::wstring const& title) {
 
             auto updated = m_workspace; /* Independent workspace draft; persisted before replacing live state */

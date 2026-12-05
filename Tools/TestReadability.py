@@ -42,11 +42,11 @@ class ReadabilityTest(unittest.TestCase):
         ################################################################################################
         """
 
-        source = 'auto text = LR"tag(first {\n\n\n  // literal }\nlast)tag";\n'
+        source = 'auto text = LR"tag(first {\n\n\n  // literal }\n{\n\nlast)tag";\n'
         result = Readability.spacing(source)  # Formatting must leave raw literal bytes unchanged.
 
         self.assertEqual(Readability.fingerprint(source), Readability.fingerprint(result))
-        self.assertIn('first {\n\n\n  // literal }\nlast', result)
+        self.assertIn('first {\n\n\n  // literal }\n{\n\nlast', result)
 
 
     def test_connected_syntax(self):
@@ -87,11 +87,11 @@ class ReadabilityTest(unittest.TestCase):
         self.assertIn('}\n\n\nvoid second', Readability.spacing(source))
 
 
-    def test_opening_brace_has_one_blank_line(self):
+    def test_standalone_opening_brace_has_no_blank_line(self):
         """
         ################################################################################################
-        @fn          test_opening_brace_has_one_blank_line
-        @brief      An opening namespace brace must not inherit two-line definition separation.
+        @fn          test_standalone_opening_brace_has_no_blank_line
+        @brief      Standalone opening braces must have no following blank line, including before headers.
         @details    Checks the expected invariant with assertions; no normal user workspace is modified.
 
         @return     None: Assertion failures are reported by the unittest runner.
@@ -101,9 +101,9 @@ class ReadabilityTest(unittest.TestCase):
         source = 'namespace demo\n{\n\n\n/** @struct Item */\nstruct Item\n{\n    int value;\n};\n}\n'
         result = Readability.spacing(source)  # Opening and closing braces have independent spacing rules.
 
-        self.assertIn('namespace demo\n{\n\n/** @struct', result)
-        self.assertIn('struct Item\n{\n\n    int value;', result)
-        self.assertNotIn('{\n\n\n', result)
+        self.assertIn('namespace demo\n{\n/** @struct', result)
+        self.assertIn('struct Item\n{\n    int value;', result)
+        self.assertNotIn('{\n\n', result)
         self.assertEqual(result, Readability.spacing(result))
         self.assertEqual(Readability.fingerprint(source), Readability.fingerprint(result))
 
@@ -119,7 +119,7 @@ class ReadabilityTest(unittest.TestCase):
         ################################################################################################
         """
 
-        source = 'void example()\n{\n    for (auto item : items) { /* Current item */\n\n\n        use(item);\n    }\n}\n'
+        source = 'void example()\n{\n\n    for (auto item : items) { /* Current item */\n\n\n        use(item);\n    }\n}\n'
         result = Readability.spacing(source)  # Trailing comments are absent from significant code tokens.
 
         self.assertIn('{ /* Current item */\n\n        use(item);', result)

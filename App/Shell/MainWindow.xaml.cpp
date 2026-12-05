@@ -64,7 +64,6 @@ using namespace Microsoft::UI::Xaml::Media;
 
 namespace
 {
-
     /**********************************************************************************************/
     /** @fn         SolidColorBrush color(uint8_t red, uint8_t green, uint8_t blue)
      *  @brief      Creates an opaque brush from RGB components
@@ -78,7 +77,6 @@ namespace
     /**********************************************************************************************/
     SolidColorBrush color(uint8_t red, uint8_t green, uint8_t blue)
     {
-
         return SolidColorBrush(Windows::UI::Color{255, red, green, blue});
     }
 
@@ -95,7 +93,6 @@ namespace
     /**********************************************************************************************/
     TextBlock label(std::wstring const& value, double size = 14)
     {
-
         TextBlock result; /* Result accumulated for the caller of this operation */
 
         result.Text(value);
@@ -119,7 +116,6 @@ namespace
     /**********************************************************************************************/
     TextBlock heading(std::wstring const& value, double size = 14)
     {
-
         auto result = label(value, size); /* Result accumulated for the caller of this operation */
 
         result.FontWeight(Windows::UI::Text::FontWeights::SemiBold());
@@ -140,7 +136,6 @@ namespace
     /**********************************************************************************************/
     void addDetail(StackPanel const& content, std::wstring const& title, std::wstring const& value)
     {
-
         StackPanel detail; /* Display surface grouping detail in add Detail */
 
         detail.Spacing(4);
@@ -167,7 +162,6 @@ namespace
     /**********************************************************************************************/
     Grid sectionHeading(std::wstring const& symbol, std::wstring const& title)
     {
-
         Grid row;                    /* Single displayed result, action, or activity entry */
         ColumnDefinition iconColumn; /* Layout definition controlling space for icon Column */
 
@@ -207,7 +201,6 @@ namespace
     /**********************************************************************************************/
     std::wstring fixturePath()
     {
-
         std::wstring path(32768, L'\0'); /* Filesystem location used for the current input or output operation */
         /* Number of characters returned or required by the native operation */
         DWORD length = GetModuleFileNameW(nullptr, path.data(), static_cast<DWORD>(path.size()));
@@ -234,7 +227,6 @@ namespace
     /**********************************************************************************************/
     std::wstring workspacePath()
     {
-
         /* Number of characters returned or required by the native operation */
         DWORD length = GetEnvironmentVariableW(L"LOCALAPPDATA", nullptr, 0);
 
@@ -269,7 +261,6 @@ namespace
     /**********************************************************************************************/
     std::wstring trimmed(std::wstring value)
     {
-
         /* Beginning of the retained non-whitespace range */
         auto first = std::find_if_not(value.begin(), value.end(), [](wchar_t character) {
 
@@ -297,7 +288,6 @@ namespace
     /**********************************************************************************************/
     std::wstring dateInputValue(std::wstring const& value)
     {
-
         return value.size() >= 10 && value[4] == L'-' && value[7] == L'-' ? value.substr(0, 10) : std::wstring{};
     }
 
@@ -318,7 +308,6 @@ namespace
     /**********************************************************************************************/
     std::wstring updatedDateValue(std::wstring const& original, std::wstring const& input)
     {
-
         auto date = trimmed(input); /* Calendar value or stored date document being inspected */
 
         if (date == dateInputValue(original)) {
@@ -361,7 +350,6 @@ namespace
     template<typename Workspace>
     auto& boardById(Workspace& workspace, std::wstring const& id)
     {
-
         /* Matching found position in the current retained collection */
         auto found = std::find_if(workspace.boards.begin(), workspace.boards.end(), [&id](auto const& board) {
 
@@ -391,7 +379,6 @@ namespace
     template<typename Workspace>
     auto& selectedBoard(Workspace& workspace) /* Retained selected Board snapshot used by selected Board */
     {
-
         return boardById(workspace, workspace.selectedBoardId);
     }
 
@@ -409,7 +396,6 @@ namespace
     demo::Card& workspaceCard(demo::Workspace& workspace, std::wstring const& boardId, std::wstring const& listId,
                               std::wstring const& cardId)
     {
-
         auto& lists = boardById(workspace, boardId).lists; /* List records or identities belonging to the current Board */
         /* List record or identity used to locate the selected content */
         auto list = std::find_if(lists.begin(), lists.end(), [&listId](auto const& item) {
@@ -446,7 +432,6 @@ namespace
     /**********************************************************************************************/
     std::wstring formatDate(SYSTEMTIME const& date)
     {
-
         std::wostringstream value; /* Current decoded value or display object being prepared for its caller */
 
         value << std::setfill(L'0') << std::setw(4) << date.wYear << L'-' << std::setw(2) << date.wMonth << L'-' << std::setw(2)
@@ -468,7 +453,6 @@ namespace
     /**********************************************************************************************/
     std::wstring dateOffset(SYSTEMTIME date, int days)
     {
-
         return formatDate(demo::calendarDayOffset(date, days));
     }
 
@@ -482,7 +466,6 @@ namespace
     /**********************************************************************************************/
     std::wstring localTimestamp()
     {
-
         SYSTEMTIME time{}; /* Local calendar fields used for time */
 
         GetLocalTime(&time);
@@ -508,7 +491,6 @@ namespace
     /**********************************************************************************************/
     std::wstring cardSummary(demo::Card const& card)
     {
-
         std::wstring summary = card.completed ? L"Completed" : L""; /* Compact Card status and metadata summary */
 
         if (!card.description.empty()) {
@@ -565,7 +547,6 @@ namespace
 
 namespace winrt::Plenact::implementation
 {
-
     /**********************************************************************************************/
     /** @fn         void MainWindow::Root_Loaded(IInspectable const&, RoutedEventArgs const&)
      *  @brief      One-time window initialization: title bar, slogan timer, and workspace load
@@ -581,7 +562,6 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     void MainWindow::Root_Loaded(Windows::Foundation::IInspectable const&, RoutedEventArgs const&)
     {
-
         if (m_loaded) {
 
             return;
@@ -1008,7 +988,6 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     void MainWindow::Exit_Click(Windows::Foundation::IInspectable const&, RoutedEventArgs const&)
     {
-
         Application::Current().Exit();
     }
 
@@ -1021,7 +1000,6 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     void MainWindow::ShowSystemStatus_Click(Windows::Foundation::IInspectable const&, RoutedEventArgs const&)
     {
-
         DesktopNavigation().IsPaneOpen(false);
 
         ContentDialog dialog; /* Modal editor retaining its draft until Save or Cancel */
@@ -1042,7 +1020,6 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     void MainWindow::ShowAbout_Click(Windows::Foundation::IInspectable const&, RoutedEventArgs const&)
     {
-
         DesktopNavigation().IsPaneOpen(false);
 
         try {
@@ -1100,7 +1077,6 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     void MainWindow::WeekStartsMonday_Click(Windows::Foundation::IInspectable const&, RoutedEventArgs const&)
     {
-
         DesktopNavigation().IsPaneOpen(false);
 
         setWeekStart(false);
@@ -1114,7 +1090,6 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     void MainWindow::WeekStartsSunday_Click(Windows::Foundation::IInspectable const&, RoutedEventArgs const&)
     {
-
         DesktopNavigation().IsPaneOpen(false);
 
         setWeekStart(true);
@@ -1128,7 +1103,6 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     void MainWindow::BoardPickerButton_Click(Windows::Foundation::IInspectable const&, RoutedEventArgs const&)
     {
-
         showBoardPicker();
     }
 
@@ -1140,7 +1114,6 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     void MainWindow::Search_Click(Windows::Foundation::IInspectable const&, RoutedEventArgs const&)
     {
-
         if (!m_loaded) {
 
             return;
@@ -1154,7 +1127,6 @@ namespace winrt::Plenact::implementation
         /********************************************************************************************/
         struct CardMatch
         {
-
             std::wstring boardId; /* Board owning the result */
             std::wstring listId;  /* List owning the result */
             std::wstring cardId;  /* Card to open */
@@ -1299,7 +1271,6 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     void MainWindow::setWeekStart(bool sunday)
     {
-
         if (m_workspace.weekStartsOnSunday == sunday) {
 
             updateWeekStartMenu();
@@ -1331,7 +1302,6 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     void MainWindow::ShowDemoHelp_Click(Windows::Foundation::IInspectable const&, RoutedEventArgs const&)
     {
-
         DesktopNavigation().IsPaneOpen(false);
 
         ContentDialog dialog; /* Modal editor retaining its draft until Save or Cancel */
@@ -1365,7 +1335,6 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     void MainWindow::MyDay_Click(Windows::Foundation::IInspectable const&, RoutedEventArgs const&)
     {
-
         if (!m_workspace.boards.empty()) {
 
             m_currentView = WorkspaceView::MyDay;
@@ -1381,7 +1350,6 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     void MainWindow::Today_Click(Windows::Foundation::IInspectable const&, RoutedEventArgs const&)
     {
-
         m_currentView = WorkspaceView::Today;
         showCurrentView();
     }
@@ -1394,7 +1362,6 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     void MainWindow::Week_Click(Windows::Foundation::IInspectable const&, RoutedEventArgs const&)
     {
-
         m_currentView = WorkspaceView::Week;
         showCurrentView();
     }
@@ -1407,7 +1374,6 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     void MainWindow::Plans_Click(Windows::Foundation::IInspectable const&, RoutedEventArgs const&)
     {
-
         m_planListId.clear();
         m_currentView = WorkspaceView::Plans;
         showCurrentView();
@@ -1421,7 +1387,6 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     void MainWindow::Activity_Click(Windows::Foundation::IInspectable const&, RoutedEventArgs const&)
     {
-
         m_currentView = WorkspaceView::Activity;
         showCurrentView();
     }
@@ -1434,7 +1399,6 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     void MainWindow::updateSlogan()
     {
-
         if (!m_appearancePreview)
             applyAppearance(m_workspace.appearance);
     }
@@ -1447,7 +1411,6 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     void MainWindow::applyAppearance(demo::DailyAppearance const& settings, int previewIndex)
     {
-
         SYSTEMTIME now{}; /* Local wall clock, including day changes and system time adjustments. */
 
         GetLocalTime(&now);
@@ -1555,7 +1518,6 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     demo::Board& MainWindow::currentBoard()
     {
-
         return selectedBoard(m_workspace);
     }
 
@@ -1569,7 +1531,6 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     demo::Board const& MainWindow::currentBoard() const
     {
-
         return selectedBoard(m_workspace);
     }
 
@@ -1583,7 +1544,6 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     void MainWindow::updateWeekTitle()
     {
-
         try {
 
             SYSTEMTIME today{}; /* Current local calendar date used for scheduling or week titles */
@@ -1626,7 +1586,6 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     void MainWindow::commitWorkspace(demo::Workspace workspace, std::wstring activity, std::vector<std::wstring> activityBoards)
     {
-
         SYSTEMTIME today{}; /* Current local calendar date used for scheduling or week titles */
 
         GetLocalTime(&today);
@@ -1711,7 +1670,6 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     void MainWindow::updateBoardsMenu()
     {
-
         auto items = BoardsMenu().Items(); /* Ordered checklist actions or UI rows owned by the current collection */
 
         items.Clear();
@@ -1857,7 +1815,6 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     void MainWindow::showBoardPicker()
     {
-
         try {
 
             updateBoardsMenu();
@@ -1883,7 +1840,6 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     void MainWindow::selectBoard(std::wstring const& id)
     {
-
         if (m_currentView == WorkspaceView::MyDay) {
 
             dismissMyDay();
@@ -1917,7 +1873,6 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     void MainWindow::updateWeekStartMenu()
     {
-
         WeekStartsMonday().IsChecked(!m_workspace.weekStartsOnSunday);
         WeekStartsSunday().IsChecked(m_workspace.weekStartsOnSunday);
         AccountWeekStartsMonday().IsChecked(!m_workspace.weekStartsOnSunday);
@@ -1951,7 +1906,6 @@ namespace winrt::Plenact::implementation
     void MainWindow::showTextPrompt(std::wstring title, std::wstring placeholder, std::wstring initialValue,
                                     std::function<void(std::wstring const&)> const& save)
     {
-
         ContentDialog dialog; /* Modal editor retaining its draft until Save or Cancel */
 
         dialog.XamlRoot(Root().XamlRoot());
@@ -2024,7 +1978,6 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     void MainWindow::showError(std::wstring const& message)
     {
-
         ContentDialog dialog; /* Modal editor retaining its draft until Save or Cancel */
 
         dialog.XamlRoot(Root().XamlRoot());
@@ -2045,7 +1998,6 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     void MainWindow::showCurrentView()
     {
-
         cancelMyDayStartupDismissal();
 
         closeCardWorkspace();
@@ -2157,7 +2109,6 @@ namespace winrt::Plenact::implementation
      */
     bool MainWindow::hasModalEditor()
     {
-
         /* Open XAML popups inspected before allowing global navigation */
         auto popups = VisualTreeHelper::GetOpenPopupsForXamlRoot(Root().XamlRoot());
         std::vector<DependencyObject> pending; /* Visual-tree nodes or retained mutations still awaiting inspection */
@@ -2200,7 +2151,6 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     bool MainWindow::tryOpenMyDayShortcut()
     {
-
         if (m_workspace.boards.empty() || m_currentView != WorkspaceView::Today || !currentBoard().isWeekBoard
             || CardOverlay().Visibility() == Visibility::Visible
             || VisualTreeHelper::GetOpenPopupsForXamlRoot(Root().XamlRoot()).Size() != 0) {
@@ -2237,7 +2187,6 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     void MainWindow::animateBoardTitle(double offset, int durationMs)
     {
-
         const auto from = BoardTitleTranslation().Y(); /* Current visible position before stopping the old clock. */
 
         if (m_boardTitleAnimation) {
@@ -2277,7 +2226,6 @@ namespace winrt::Plenact::implementation
      */
     bool MainWindow::tryToggleNavigationShortcut()
     {
-
         if (hasModalEditor() || CardOverlay().Visibility() == Visibility::Visible) {
 
             return false;
@@ -2298,7 +2246,6 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     bool MainWindow::tryNavigateViewShortcut(int index)
     {
-
         if (m_workspace.boards.empty() || CardOverlay().Visibility() == Visibility::Visible) {
 
             return false;
@@ -2340,7 +2287,6 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     bool MainWindow::navigateViewShortcut(int index)
     {
-
         if (index < 0 || index >= 9) {
 
             return false;
@@ -2450,7 +2396,6 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     void MainWindow::updateViewNavigation()
     {
-
         auto const& board  = currentBoard();                          /* Board record owning the current Lists */
         const bool home    = m_currentView == WorkspaceView::MyDay;   /* My day menu entry or active-view predicate */
         const bool library = m_currentView == WorkspaceView::Library; /* Library menu entry or active-view predicate */
@@ -2519,7 +2464,6 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     void MainWindow::updateAddViewButton()
     {
-
         /* Whether hover, focus, or an open editor reveals Add view */
         bool expanded = m_addViewHovered || m_addViewDialogOpen || AddViewButton().FocusState() == FocusState::Keyboard;
 
@@ -2584,7 +2528,6 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     void MainWindow::AddView_Click(Windows::Foundation::IInspectable const&, RoutedEventArgs const&)
     {
-
         auto const& board = currentBoard(); /* Board record owning the current Lists */
 
         if (board.isWeekBoard) {
@@ -2722,7 +2665,6 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     static Button directoryEntry(std::wstring const& title, std::wstring const& subtitle = {})
     {
-
         StackPanel content; /* Child controls owned by the current editor or preview */
 
         content.Spacing(3);
@@ -2759,7 +2701,6 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     void MainWindow::updateNotifications()
     {
-
         SYSTEMTIME now{}; /* Local calendar fields used for now */
 
         GetLocalTime(&now);
@@ -2774,7 +2715,6 @@ namespace winrt::Plenact::implementation
         /********************************************************************************************/
         struct Reminder
         {
-
             int group;         /* Notification category used for grouping and ordering reminders */
             std::wstring date, /* Reminder calendar date */
                 title,         /* Reminder Card title */
@@ -2888,7 +2828,6 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     void MainWindow::prepareDirectoryView()
     {
-
         BoardColumns().Children().Clear();
         m_cardLists.clear();
         m_cardItems.clear();
@@ -2912,7 +2851,6 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     void MainWindow::showActivityView()
     {
-
         prepareDirectoryView();
         StackPanel timeline; /* Readable newest-first change history for the chosen scope. */
 
@@ -3024,7 +2962,6 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     void MainWindow::toggleBookmark(std::wstring const& boardId, std::wstring const& listId, std::wstring const& cardId)
     {
-
         try {
 
             auto updated = m_workspace; /* Independent workspace draft; persisted before replacing live state */
@@ -3051,7 +2988,6 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     void MainWindow::createBoard()
     {
-
         showTextPrompt(L"Create a Board", L"Board name", L"", [this](std::wstring const& title) {
 
             auto updated = m_workspace;              /* Independent workspace draft; persisted before replacing live state */
@@ -3087,7 +3023,6 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     void MainWindow::renameBoard()
     {
-
         auto const id = m_workspace.selectedBoardId; /* Stable identity retained across callbacks and model updates */
 
         showTextPrompt(L"Rename Board", L"Board name", currentBoard().title, [this, id](std::wstring const& title) {
@@ -3121,7 +3056,6 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     void MainWindow::deleteBoard()
     {
-
         if (m_workspace.boards.size() <= 1) {
 
             showError(L"Keep at least one Board in the workspace.");
@@ -3183,7 +3117,6 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     void MainWindow::createList()
     {
-
         showTextPrompt(L"Add a List", L"List name", L"", [this](std::wstring const& title) {
 
             auto updated = m_workspace; /* Independent workspace draft; persisted before replacing live state */
@@ -3228,7 +3161,6 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     void MainWindow::renameList(std::wstring const& listId)
     {
-
         auto const& lists = currentBoard().lists; /* List records or identities belonging to the current Board */
 
         /* Matching found position in the current retained collection */
@@ -3277,7 +3209,6 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     void MainWindow::createCard(std::wstring const& listId)
     {
-
         showTextPrompt(L"Add a Card", L"Card title", L"", [this, listId](std::wstring const& title) {
 
             auto updated = m_workspace; /* Independent workspace draft; persisted before replacing live state */
@@ -3316,7 +3247,6 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     void MainWindow::editCard(std::wstring const& boardId, std::wstring const& listId, std::wstring const& cardId)
     {
-
         auto const& lists = boardById(m_workspace, boardId).lists; /* List records or identities belonging to the current Board */
 
         /* List record or identity used to locate the selected content */
@@ -3494,7 +3424,6 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     void MainWindow::deleteCard(std::wstring const& boardId, std::wstring const& listId, std::wstring const& cardId)
     {
-
         auto const& board = boardById(m_workspace, boardId); /* Board record owning the current Lists */
 
         /* List record or identity used to locate the selected content */
@@ -3584,7 +3513,6 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     void MainWindow::showBoard()
     {
-
         bool todayView = m_currentView == WorkspaceView::Today; /* Whether the Day planning tab is active */
         bool weekView  = m_currentView == WorkspaceView::Week;  /* Whether the Week planning tab is active */
         bool plansView =
@@ -4070,7 +3998,6 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     std::size_t MainWindow::listIndex(std::wstring const& id) const
     {
-
         auto const& lists = currentBoard().lists; /* List records or identities belonging to the current Board */
 
         /* Matching found position in the current retained collection */
@@ -4101,7 +4028,6 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     std::size_t MainWindow::listDropIndex(DragEventArgs const& args)
     {
-
         auto panel = BoardColumns();            /* Daily planning surface or reusable section container */
         auto x     = args.GetPosition(panel).X; /* Horizontal pointer position relative to the current List panel */
 
@@ -4130,7 +4056,6 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     void MainWindow::showListDropPosition(std::optional<std::size_t> position)
     {
-
         /* Traversal index index; loop continues while index < m_columns.size() */
         for (std::size_t index = 0; index < m_columns.size(); ++index) {
 
@@ -4153,7 +4078,6 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     void MainWindow::finishListDrag()
     {
-
         showListDropPosition(std::nullopt);
 
         if (m_dragList && m_pendingListPosition) {
@@ -4198,7 +4122,6 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     void MainWindow::showCards(std::size_t listIndex)
     {
-
         auto const& list = currentBoard().lists.at(listIndex); /* List record or identity used to locate the selected content */
 
         auto items = m_cardLists.at(listIndex).Items(); /* Ordered checklist actions or UI rows owned by the current collection */
@@ -4366,7 +4289,6 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     std::size_t MainWindow::dropIndex(std::size_t listIndex, DragEventArgs const& args)
     {
-
         auto panel = m_cardLists.at(listIndex); /* Daily planning surface or reusable section container */
         auto y     = args.GetPosition(panel).Y; /* Vertical pointer position relative to the current Card panel */
         /* Number of matching entries accumulated for the current result */
@@ -4399,7 +4321,6 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     void MainWindow::showDropPosition(std::size_t listIndex, std::optional<std::size_t> position)
     {
-
         auto count = currentBoard().lists.at(listIndex).cards.size(); /* Number of matching entries accumulated for the current result */
 
         m_columns.at(listIndex).BorderBrush(position ? color(49, 95, 84) : color(242, 244, 241));
@@ -4427,7 +4348,6 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     void MainWindow::Board_SizeChanged(Windows::Foundation::IInspectable const&, SizeChangedEventArgs const& args)
     {
-
         if (!m_loaded
             || (m_currentView != WorkspaceView::MyDay && m_currentView != WorkspaceView::Plans && m_currentView != WorkspaceView::PlanLists
                 && m_currentView != WorkspaceView::Today && m_currentView != WorkspaceView::Week
@@ -4462,7 +4382,6 @@ namespace winrt::Plenact::implementation
 
     void MainWindow::showCard(std::wstring const& boardId, std::wstring const& listId, std::wstring const& cardId)
     {
-
         if (CardOverlay().Visibility() != Visibility::Visible) {
 
             if (auto focused = Input::FocusManager::GetFocusedElement(Root().XamlRoot()).try_as<Control>()) {

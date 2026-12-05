@@ -19,13 +19,11 @@
 
 namespace demo
 {
-
     /** @struct     UserDataExportSnapshot
      *  @brief      Immutable saved-workspace text and its required attachment names
      */
     struct UserDataExportSnapshot
     {
-
         std::string workspaceJson;                 /* Complete native workspace representation, including embedded profile photo. */
         std::vector<std::wstring> referencedFiles; /* Originals required by active, archived, and template Cards. */
         std::string createdUtc;                    /* UTC snapshot timestamp recorded in the export manifest. */
@@ -37,14 +35,12 @@ namespace demo
      */
     class UserDataExportCancelled : public std::runtime_error
     {
-
     public:
         /** @fn         UserDataExportCancelled()
          *  @brief Identify a cooperative cancellation separately from an I/O failure.
          */
         UserDataExportCancelled() : std::runtime_error("Export cancelled.")
         {
-
         }
 
 

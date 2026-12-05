@@ -46,9 +46,9 @@ using namespace Microsoft::UI::Xaml;
  *  @details    Loads appropriately sized executable icons and applies them to the desktop window.
  */
 /**************************************************************************************************/
+
 namespace
 {
-
     /**********************************************************************************************/
     /** @fn         HICON loadPlenactIcon(int width, int height)
      *  @brief      Loads the Plenact application icon at the requested size
@@ -65,7 +65,6 @@ namespace
     /**********************************************************************************************/
     HICON loadPlenactIcon(int width, int height)
     {
-
         auto const icon = /* Icon resource loaded for the current window/system metrics */
             static_cast<HICON>(LoadImageW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(IDI_PLENACT), IMAGE_ICON, width, height, LR_SHARED));
 
@@ -95,7 +94,6 @@ namespace
     /**********************************************************************************************/
     void setPlenactWindowIcon(Window const& window)
     {
-
         auto const nativeWindow = window.as<::IWindowNative>(); /* Native-window interface used to access the Win32 owner handle */
         HWND handle{};                                          /* Win32 window handle receiving icon messages */
 
@@ -125,9 +123,9 @@ namespace
  *  @details    Initializes the WinUI application and creates the main window when the application launches.
  */
 /**************************************************************************************************/
+
 namespace winrt::Plenact::implementation
 {
-
     /**********************************************************************************************/
     /** @fn         App::App()
      *  @brief      Initializes the singleton application object
@@ -143,7 +141,6 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     App::App()
     {
-
         // Xaml objects should not call InitializeComponent during construction.
         // See https://github.com/microsoft/cppwinrt/tree/master/nuget#initializecomponent
 
@@ -177,7 +174,6 @@ namespace winrt::Plenact::implementation
     /**********************************************************************************************/
     void App::OnLaunched([[maybe_unused]] LaunchActivatedEventArgs const& e)
     {
-
         window = make<MainWindow>();
         setPlenactWindowIcon(window);
         window.Activate();

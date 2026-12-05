@@ -20,13 +20,11 @@
 
 namespace demo
 {
-
     /** @struct DailyMood
      *  @brief  One editable phase of the local day.
      */
     struct DailyMood
     {
-
         int startMinute{};                   /* Inclusive local start, measured from midnight. */
         std::wstring firstColor;             /* Opaque upper-left background, #RRGGBB. */
         std::wstring lastColor;              /* Opaque lower-right background, #RRGGBB. */
@@ -40,7 +38,6 @@ namespace demo
      */
     struct DailyAppearance
     {
-
         int mode{}; /* Zero follows the day; one through four select a fixed mood. */
         std::array<DailyMood, 4> moods{{{360,
                                          L"#EAD5C5",
@@ -71,7 +68,6 @@ namespace demo
      */
     inline std::vector<std::wstring> splitMoodSubtitles(std::wstring lines)
     {
-
         for (auto& character : lines) {
 
             if (character == L'\r')
@@ -97,7 +93,6 @@ namespace demo
      */
     inline bool moodColor(std::wstring const& value)
     {
-
         if (value.size() != 7 || value[0] != L'#')
 
             return false;
@@ -119,7 +114,6 @@ namespace demo
      */
     inline void verifyAppearance(DailyAppearance const& settings)
     {
-
         if (settings.mode < 0 || settings.mode > 4)
 
             throw std::runtime_error("Choose Follow the day or one of the four moods.");
@@ -161,7 +155,6 @@ namespace demo
      */
     inline size_t dailyMoodIndex(DailyAppearance const& settings, int minute)
     {
-
         if (settings.mode)
 
             return static_cast<size_t>(settings.mode - 1);

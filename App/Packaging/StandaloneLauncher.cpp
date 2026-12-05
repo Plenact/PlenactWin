@@ -37,9 +37,9 @@
  *  @details    Reads the embedded payload, manages temporary extraction, and runs the packaged application process.
  */
 /**************************************************************************************************/
+
 namespace
 {
-
     //Definitions
 
     namespace fs = std::filesystem; /* filesystem alias for payload handling */
@@ -59,7 +59,6 @@ namespace
     /**********************************************************************************************/
     std::wstring modulePath()
     {
-
         std::wstring path(32768, L'\0'); /* Filesystem location used for the current input or output operation */
         /* Number of characters returned or required by the native operation */
         DWORD length = GetModuleFileNameW(nullptr, path.data(), static_cast<DWORD>(path.size()));
@@ -87,7 +86,6 @@ namespace
     /**********************************************************************************************/
     fs::path createTempDirectory()
     {
-
         std::wstring base(32768, L'\0'); /* Original value retained while preparing the proposed change */
         /* Number of characters returned or required by the native operation */
         DWORD length = GetTempPathW(static_cast<DWORD>(base.size()), base.data());
@@ -139,7 +137,6 @@ namespace
     /**********************************************************************************************/
     void writeArchive(fs::path const& directory)
     {
-
         std::ifstream input(modulePath(), std::ios::binary | std::ios::ate);
 
         if (!input) {
@@ -224,7 +221,6 @@ namespace
     /**********************************************************************************************/
     DWORD runProcess(fs::path const& executable, std::wstring arguments, DWORD flags)
     {
-
         /* Invocation callback or command line used by this operation */
         std::wstring command = L"\"" + executable.wstring() + L"\" " + arguments;
         STARTUPINFOW startup{}; /* Native process startup settings for launching the application */
@@ -270,7 +266,6 @@ namespace
     /**********************************************************************************************/
     void extractArchive(fs::path const& directory)
     {
-
         std::wstring systemDirectory(32768, L'\0'); /* Filesystem location used for system Directory */
         /* Number of characters returned or required by the native operation */
         auto length = GetSystemDirectoryW(systemDirectory.data(), static_cast<UINT>(systemDirectory.size()));
@@ -319,7 +314,6 @@ namespace
 /**************************************************************************************************/
 int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
 {
-
     fs::path directory;        /* Temporary extraction directory removed after the child process exits */
     int result = 1;            /* Result accumulated for the caller of this operation */
     std::wstring errorMessage; /* Failure details retained for the current operation */
