@@ -52,6 +52,7 @@ using namespace Windows::Data::Json;
  *  @details    Converts JSON records, checks calendar/input values, and supports internal model and persistence operations.
  */
 /**************************************************************************************************/
+
 namespace
 {
 
@@ -1322,8 +1323,10 @@ demo::Workspace demo::parseWorkspaceStore(std::string const& json)
 
             auto activityObject = activityValue.GetObject(); /* Decoded activity-history JSON object */
 
-            result.activity.push_back(
-                {text(activityObject, L"id"), text(activityObject, L"timestamp"), text(activityObject, L"description")});
+            result.activity.push_back({text(activityObject, L"id"), text(activityObject, L"timestamp"),
+                                       text(activityObject, L"description"),
+                                       readStringArray(activityObject.GetNamedArray(L"board_ids", JsonArray{})),
+                                       activityObject.GetNamedString(L"board_context", L"").c_str()});
         }
     }
 
@@ -1440,6 +1443,8 @@ std::string demo::serializeWorkspaceStore(Workspace const& workspace)
         setString(activityObject, L"id", entry.id);
         setString(activityObject, L"timestamp", entry.timestamp);
         setString(activityObject, L"description", entry.description);
+        activityObject.SetNamedValue(L"board_ids", stringArray(entry.boardIds));
+        setString(activityObject, L"board_context", entry.boardContext);
         activity.Append(activityObject);
     }
 

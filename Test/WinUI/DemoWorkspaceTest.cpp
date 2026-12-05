@@ -228,6 +228,39 @@ int wmain(int argc, wchar_t** argv)
 
         demo::Workspace renamedWeekStore{renamedWeek.id, {renamedWeek}};
 
+        auto historyStore = renamedWeekStore; /* Isolated old/new history compatibility fixture. */
+
+        historyStore.activity.push_back({demo::createId(), L"2026-12-04 08:00:00", L"Earlier change"});
+        historyStore.activity.push_back({demo::createId(),
+                                         L"2026-12-04 09:00:00",
+                                         L"Moved Card: Example",
+                                         {renamedWeek.id, L"deleted-board-id"},
+                                         L"Weekly routine · Removed project"});
+        const auto historyRoundTrip = demo::parseWorkspaceStore(demo::serializeWorkspaceStore(historyStore)); /* Reload scoped history. */
+
+        require(historyRoundTrip.activity[0].boardIds.empty() && historyRoundTrip.activity[0].boardContext.empty(),
+                "Legacy history must remain unassigned rather than inheriting the selected Board.");
+        require(historyRoundTrip.activity[1].boardIds == historyStore.activity[1].boardIds
+                    && historyRoundTrip.activity[1].boardContext == historyStore.activity[1].boardContext,
+                "Cross-board and deleted-Board history context must survive serialization.");
+        auto legacyHistory =
+            JsonObject::Parse(to_hstring(demo::serializeWorkspaceStore(historyStore))); /* Older store without scope fields. */
+        auto legacyEntries = legacyHistory.GetNamedArray(L"activity");                  /* Remove only the new optional metadata. */
+
+        for (auto const& value : legacyEntries) {
+
+            value.GetObject().Remove(L"board_ids");
+            value.GetObject().Remove(L"board_context");
+        }
+
+        const auto legacyReload = demo::parseWorkspaceStore(to_string(legacyHistory.Stringify())); /* Preserve original action/time/id. */
+
+        require(legacyReload.activity.size() == 2 && legacyReload.activity[1].boardIds.empty()
+                    && legacyReload.activity[1].description == historyStore.activity[1].description
+                    && legacyReload.activity[1].timestamp == historyStore.activity[1].timestamp
+                    && legacyReload.activity[1].id == historyStore.activity[1].id,
+                "Pre-scope history must remain readable without fabricating Board membership or losing its original data.");
+
         require(demo::parseWorkspaceStore(demo::serializeWorkspaceStore(renamedWeekStore)).boards[0].isWeekBoard,
                 "Renaming a week Board must preserve its saved week identity.");
 

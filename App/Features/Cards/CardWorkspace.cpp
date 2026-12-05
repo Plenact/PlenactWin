@@ -34,6 +34,7 @@ using namespace Microsoft::UI::Xaml::Controls;
  *  @details    Builds Card controls, normalizes editable values, resolves identities, and selects supported local files.
  */
 /**************************************************************************************************/
+
 namespace
 {
 
@@ -328,6 +329,7 @@ namespace
  *  @details    Implements live Card details, read-only previews, attachments, checklists, discussion, and Card lifecycle commands.
  */
 /**************************************************************************************************/
+
 namespace winrt::Plenact::implementation
 {
 
@@ -421,7 +423,7 @@ namespace winrt::Plenact::implementation
                                       m_workspace.profileDisplayName.empty() ? L"Local user" : m_workspace.profileDisplayName, cardTime()});
             }
 
-            commitWorkspace(std::move(updated), action);
+            commitWorkspace(std::move(updated), action.empty() ? action : action + L": " + card->title, {boardId});
             m_cardError.clear();
             showCard(boardId, listId, cardId);
 
@@ -1615,7 +1617,8 @@ namespace winrt::Plenact::implementation
                     }
                 }
 
-                commitWorkspace(std::move(updated), copy ? L"Copied Card" : L"Moved Card");
+                commitWorkspace(std::move(updated), (copy ? L"Copied Card: " : L"Moved Card: ") + card.title,
+                                {m_cardBoardId, destination.first});
                 showCard(destination.first, destination.second, id);
             } catch (std::exception const& e) {
 
@@ -1645,7 +1648,8 @@ namespace winrt::Plenact::implementation
         try {
 
             auto updated = m_workspace; /* Independent workspace draft; persisted before replacing live state */
-            bool found   = false;       /* Whether a matching active Card has been located */
+            std::wstring archivedTitle; /* Card title captured before moving it to the archive. */
+            bool found = false;         /* Whether a matching active Card has been located */
 
             for (auto& b : updated.boards) { /* Current b from updated.boards; iteration preserves collection order */
 
@@ -1662,6 +1666,7 @@ namespace winrt::Plenact::implementation
 
                         if (card != l.cards.end()) {
 
+                            archivedTitle = card->title;
                             auto retained = *card; /* Content snapshot preserved before removing it from the active collection */
 
                             retained.history.insert(retained.history.begin(),
@@ -1677,7 +1682,7 @@ namespace winrt::Plenact::implementation
 
             if (found) {
 
-                commitWorkspace(std::move(updated), L"Archived Card");
+                commitWorkspace(std::move(updated), L"Archived Card: " + archivedTitle, {m_cardBoardId});
             }
 
         } catch (std::exception const& e) {
@@ -1755,6 +1760,7 @@ namespace winrt::Plenact::implementation
             try {
 
                 auto updated = m_workspace; /* Independent workspace draft; persisted before replacing live state */
+                std::wstring restoredTitle; /* Retained title included in the restore timeline event. */
                 std::wstring boardId,       /* Owning Board identity */
                     listId,                 /* Owning List identity */
                     cardId = ids[index];    /* Card identity */
@@ -1772,7 +1778,8 @@ namespace winrt::Plenact::implementation
 
                         if (archived != l.archivedCards.end()) {
 
-                            auto card = *archived; /* Card record being inspected or updated in this operation */
+                            restoredTitle = archived->title;
+                            auto card     = *archived; /* Card record being inspected or updated in this operation */
 
                             card.history.insert(card.history.begin(),
                                                 {demo::createId(), L"Restored Card", updated.profileDisplayName, cardTime()});
@@ -1786,7 +1793,7 @@ namespace winrt::Plenact::implementation
 
                 if (!boardId.empty()) {
 
-                    commitWorkspace(std::move(updated), L"Restored Card");
+                    commitWorkspace(std::move(updated), L"Restored Card: " + restoredTitle, {boardId});
                     showCard(boardId, listId, cardId);
                 }
 

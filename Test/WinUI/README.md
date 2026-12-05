@@ -16,3 +16,6 @@ verification in addition to these model regressions.
 
 UserDataExportTest.cpp exercises complete local export and failure/cancellation preservation paths
 using independent temporary workspaces; it runs through the same native regression executable.
+
+Activity compatibility checks cover optional Board context, cross-board/deleted-Board identities,
+and lossless reading of older entries without scope fields.

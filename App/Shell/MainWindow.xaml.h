@@ -142,32 +142,17 @@ namespace winrt::Plenact::implementation
         LibrarySection m_librarySection = LibrarySection::Content; /* Retained library Section state owned by the desktop window */
 
 
-        /********************************************************************************************/
-        /** @enum        ActivityFilter
-         *  @brief      Identifies the selected activity browsing category
-         */
-        /********************************************************************************************/
-        enum class ActivityFilter : int32_t
-        {
-
-            Saved,
-            DueSoon,
-            Labels,
-            Changes
-        };
-
-
         //Workspace State
-        demo::Workspace m_workspace;                             /* live workspace model mirrored to disk */
-        std::wstring m_workspacePath;                            /* save location under %LOCALAPPDATA%\Plenact */
-        WorkspaceView m_currentView = WorkspaceView::MyDay;      /* navigation view currently shown */
-        bool m_loaded               = false;                     /* guards one-time Root_Loaded initialization */
-        std::wstring_view m_displayedSlogan;                     /* slogan currently shown in the header */
-        std::wstring m_displayedDate;                            /* date last rendered, for day-change detection */
-        std::wstring m_planListId;                               /* focused Plans List, empty for all Lists */
-        ActivityFilter m_activityFilter = ActivityFilter::Saved; /* selected Activity category */
-        std::wstring m_customViewId;                             /* ID of the active custom view, when any */
-        std::wstring m_viewBoardId;                              /* Board the navigation state belongs to */
+        demo::Workspace m_workspace;                        /* live workspace model mirrored to disk */
+        std::wstring m_workspacePath;                       /* save location under %LOCALAPPDATA%\Plenact */
+        WorkspaceView m_currentView = WorkspaceView::MyDay; /* navigation view currently shown */
+        bool m_loaded               = false;                /* guards one-time Root_Loaded initialization */
+        std::wstring_view m_displayedSlogan;                /* slogan currently shown in the header */
+        std::wstring m_displayedDate;                       /* date last rendered, for day-change detection */
+        std::wstring m_planListId;                          /* focused Plans List, empty for all Lists */
+        bool m_activityAllBoards = false;                   /* Timeline scope defaults to the currently selected Board. */
+        std::wstring m_customViewId;                        /* ID of the active custom view, when any */
+        std::wstring m_viewBoardId;                         /* Board the navigation state belongs to */
 
         winrt::Microsoft::UI::Dispatching::DispatcherQueueTimer m_sloganTimer{nullptr}; /* minute timer for slogans and week titles */
 
@@ -232,7 +217,7 @@ namespace winrt::Plenact::implementation
         demo::Board const& currentBoard() const;
 
         //Workspace & Navigation Helpers
-        void commitWorkspace(demo::Workspace workspace, std::wstring activity = {});
+        void commitWorkspace(demo::Workspace workspace, std::wstring activity = {}, std::vector<std::wstring> activityBoards = {});
         void updateBoardsMenu();
         void selectBoard(std::wstring const& id);
         void showBoardPicker();

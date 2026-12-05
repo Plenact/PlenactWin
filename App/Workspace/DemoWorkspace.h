@@ -29,6 +29,7 @@
  *  @details    Defines Boards, Lists, Cards, daily plans, priority links, templates, and the shared local workspace API.
  */
 /**************************************************************************************************/
+
 namespace demo
 {
 
@@ -186,9 +187,11 @@ namespace demo
     struct ActivityEntry
     {
 
-        std::wstring id;          /* stable identity */
-        std::wstring timestamp;   /* local time as YYYY-MM-DD HH:MM:SS */
-        std::wstring description; /* human-readable change summary */
+        std::wstring id;                      /* stable identity */
+        std::wstring timestamp;               /* local time as YYYY-MM-DD HH:MM:SS */
+        std::wstring description;             /* human-readable change summary */
+        std::vector<std::wstring> boardIds{}; /* Recorded owning Boards; empty for legacy unassigned history. */
+        std::wstring boardContext{};          /* Board names at the time of the event, retained after deletion or renaming. */
     };
 
 

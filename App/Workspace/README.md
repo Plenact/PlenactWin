@@ -12,3 +12,7 @@ unless an intentional fixture change is part of the task.
 
 UserDataExport.h/.cpp snapshots the current model and writes a cancellable Windows-local ZIP
 containing the workspace and owned originals. See [export format](../../Doc/User-Data-Export.md).
+
+Activity history optionally stores affected Board IDs and a historical Board-name snapshot.
+Older entries remain unassigned; removed Board IDs are valid retained history. These additive
+Windows-local store fields do not establish a shared iOS/cloud Activity contract.

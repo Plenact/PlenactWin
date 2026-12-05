@@ -12,6 +12,8 @@
 #include "MainWindow.xaml.h"
 
 #include <algorithm>
+#include <map>
+#include <cwchar>
 #include <stdexcept>
 #include <utility>
 
@@ -26,6 +28,7 @@ using namespace Microsoft::UI::Xaml::Controls;
  *  @details    Creates result controls, matches search text, and supplies the shared read-only example catalog.
  */
 /**************************************************************************************************/
+
 namespace
 {
 
@@ -98,6 +101,34 @@ namespace
 
 
     /********************************************************************************************/
+    /** @fn         std::wstring libraryDayOffset(int days)
+     *  @brief      Formats a local calendar date offset for workspace-wide due-date filtering.
+     */
+    std::wstring libraryDayOffset(int days)
+    {
+
+        SYSTEMTIME today{}; /* Local calendar components; arithmetic uses a naive midnight date. */
+
+        GetLocalTime(&today);
+        today.wHour = today.wMinute = today.wSecond = today.wMilliseconds = 0;
+        FILETIME file{}; /* Calendar conversion without DST-dependent elapsed-time calculations. */
+
+        check_bool(SystemTimeToFileTime(&today, &file));
+        ULARGE_INTEGER ticks{}; /* Whole-day offset in Windows 100-nanosecond units. */
+
+        ticks.LowPart  = file.dwLowDateTime;
+        ticks.HighPart = file.dwHighDateTime;
+        ticks.QuadPart += static_cast<ULONGLONG>(days) * 864000000000ULL;
+        file.dwLowDateTime  = ticks.LowPart;
+        file.dwHighDateTime = ticks.HighPart;
+        check_bool(FileTimeToSystemTime(&file, &today));
+        wchar_t text[11]{}; /* ISO calendar key matching stored Card dates. */
+        swprintf_s(text, L"%04u-%02u-%02u", today.wYear, today.wMonth, today.wDay);
+
+        return text;
+    }
+
+
     /** @fn         std::vector<demo::List> libraryExamples()
      *  @brief      Returns the shared rich sample catalog for Library previews and fresh copies.
      */
@@ -117,6 +148,7 @@ namespace
  *  @details    Implements Library categories, filters, previews, original-record navigation, and template application.
  */
 /**************************************************************************************************/
+
 namespace winrt::Plenact::implementation
 {
 
@@ -296,6 +328,132 @@ namespace winrt::Plenact::implementation
             return containsSearchText(value, query);
         };
 
+        if (kind >= 4) {
+
+            preview.Clear();
+            preview.Append(libraryText(L"Choose a Card to open its original workspace."));
+            static constexpr wchar_t const* titles[] = {L"Recently viewed", L"Bookmarked", L"Due soon", L"By label"}; /* Content filters. */
+            LibraryHeading().Text(titles[kind - 4]);
+            results.Append(libraryText(L"All boards · use search to narrow these Cards.", 13));
+
+
+            /** @struct     CardMatch
+             *  @brief      Retains the original Card location while building a Library collection.
+             */
+            struct CardMatch
+            {
+
+                std::wstring boardId;  /* Original owning Board identity. */
+                std::wstring listId;   /* Original containing List identity. */
+                std::wstring location; /* Visible Board/List context. */
+
+                demo::Card const* card; /* Saved Card retained until results are rebuilt. */
+            };
+
+
+            std::vector<CardMatch> cards;             /* Saved active Cards matching this Library collection and search. */
+            const auto horizon = libraryDayOffset(7); /* Exclusive upper boundary: today plus seven calendar days. */
+            const auto today   = libraryDayOffset(0); /* Current local date for due labels. */
+
+            for (auto const& board : m_workspace.boards) {
+
+                for (auto const& list : board.lists) {
+
+                    for (auto const& card : list.cards) {
+
+                        if (!matches(card.title) && !matches(card.description) && !matches(card.start) && !matches(card.due)
+                            && std::none_of(card.labels.begin(), card.labels.end(), matches)) {
+
+                            continue;
+                        }
+
+                        const auto due = card.due.substr(0, 10); /* Stored date prefix independent of optional time text. */
+
+                        if ((kind == 4 && card.lastViewed.empty()) || (kind == 5 && !card.bookmarked)
+                            || (kind == 6 && (card.completed || !demo::isValidCalendarDate(due) || due >= horizon))
+                            || (kind == 7 && card.labels.empty())) {
+
+                            continue;
+                        }
+
+                        cards.push_back({board.id, list.id, board.title + L" / " + list.title, &card});
+                    }
+                }
+            }
+
+            if (kind == 4 || kind == 6) {
+
+                std::stable_sort(cards.begin(), cards.end(), [kind](auto const& a, auto const& b) {
+
+                    return kind == 4 ? a.card->lastViewed > b.card->lastViewed : a.card->due < b.card->due;
+                });
+
+            }
+
+            if (kind == 4 && cards.size() > 20) {
+
+                cards.resize(20);
+            }
+
+            auto append = [this, results, today, kind](CardMatch const& match) {
+
+                auto context = match.location; /* Source location plus due-date status for the Due soon collection. */
+
+                if (kind == 6) {
+
+                    const auto due = match.card->due.substr(0, 10); /* Explicit due day, including overdue Cards. */
+
+                    context += std::wstring(L" · ") + (due < today ? L"Overdue " : due == today ? L"Due today · " : L"Due ") + due;
+                }
+
+                auto row = libraryRow(match.card->title, context); /* Opens the original Card, not a duplicate. */
+
+                row.Click([this, boardId = match.boardId, listId = match.listId, id = match.card->id](auto const&, auto const&) {
+
+                    showCard(boardId, listId, id);
+                });
+
+                results.Append(row);
+            };
+
+            if (kind == 7) {
+
+                std::map<std::wstring, std::vector<CardMatch>> groups; /* Labels retain their names and may share a Card. */
+
+                for (auto const& card : cards) {
+
+                    for (auto const& name : card.card->labels) {
+
+                        groups[name].push_back(card);
+                    }
+                }
+
+                for (auto const& [name, entries] : groups) {
+
+                    results.Append(libraryText(name, 16, true));
+
+                    for (auto const& entry : entries) {
+
+                        append(entry);
+                    }
+                }
+
+            } else {
+
+                for (auto const& card : cards) {
+
+                    append(card);
+                }
+            }
+
+            if (cards.empty()) {
+
+                results.Append(libraryText(L"No matching Cards in this collection."));
+            }
+
+            return;
+        }
+
         for (auto const& board : m_workspace.boards) { /* Current board from m_workspace.boards; iteration preserves collection order */
 
             if ((kind <= 0 || kind == 1) && matches(board.title)) {
@@ -444,15 +602,15 @@ namespace winrt::Plenact::implementation
             Button save; /* User control for save in show Library List */
 
             save.Content(box_value(L"Save as template"));
-            save.Click([this, list](auto const&, RoutedEventArgs const&) {
+            save.Click([this, list, boardId](auto const&, RoutedEventArgs const&) {
 
-                showTextPrompt(L"Save List as template", L"Template name", list.title, [this, list](std::wstring const& title) {
+                showTextPrompt(L"Save List as template", L"Template name", list.title, [this, list, boardId](std::wstring const& title) {
 
                     auto updated = m_workspace; /* Independent workspace draft; persisted before replacing live state */
 
                     updated.listTemplates.push_back(demo::copyListForPlanning(list, title));
                     m_librarySection = LibrarySection::Templates;
-                    commitWorkspace(std::move(updated), L"Saved List template: " + title);
+                    commitWorkspace(std::move(updated), L"Saved List template: " + title, {boardId});
                 });
 
             });

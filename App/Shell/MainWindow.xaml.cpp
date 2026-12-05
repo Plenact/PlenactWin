@@ -1435,7 +1435,7 @@ namespace winrt::Plenact::implementation
 
 
     /**********************************************************************************************/
-    /** @fn         void MainWindow::commitWorkspace(demo::Workspace workspace, std::wstring activity)
+    /** @fn         void MainWindow::commitWorkspace(demo::Workspace workspace, std::wstring activity, std::vector<std::wstring> activityBoards)
      *  @brief      Persists a modified workspace copy and refreshes the whole UI
      *  @details    Reapplies the week-Board invariants (Today Lists, current weekday, titles),
      *              prepends an optional Activity entry capped at 100, saves atomically, swaps the
@@ -1444,10 +1444,12 @@ namespace winrt::Plenact::implementation
      *  @param    [in]  workspace   modified copy to persist
      *  @param    [in]  activity    optional Activity description for this change
      *
+     *  @param    [in]  activityBoards  affected Board IDs; defaults to the draft selected Board
+     *
      *  @post   the saved store and UI both reflect the new workspace; throws on save failure
      */
     /**********************************************************************************************/
-    void MainWindow::commitWorkspace(demo::Workspace workspace, std::wstring activity)
+    void MainWindow::commitWorkspace(demo::Workspace workspace, std::wstring activity, std::vector<std::wstring> activityBoards)
     {
 
         SYSTEMTIME today{}; /* Current local calendar date used for scheduling or week titles */
@@ -1467,8 +1469,47 @@ namespace winrt::Plenact::implementation
 
         if (!activity.empty()) {
 
-            workspace.activity.insert(workspace.activity.begin(),
-                                      demo::ActivityEntry{demo::createId(), localTimestamp(), std::move(activity)});
+            if (activityBoards.empty()) {
+
+                activityBoards.push_back(workspace.selectedBoardId);
+            }
+
+            demo::ActivityEntry entry{demo::createId(), localTimestamp(), std::move(activity)}; /* New scoped history record. */
+
+            for (auto const& id : activityBoards) {
+
+                if (id.empty() || std::find(entry.boardIds.begin(), entry.boardIds.end(), id) != entry.boardIds.end()) {
+
+                    continue;
+                }
+
+                entry.boardIds.push_back(id);
+                auto findTitle = [&id](demo::Workspace const& source) {
+
+                    auto board = std::find_if(source.boards.begin(), source.boards.end(), [&id](auto const& value) {
+
+                        return value.id == id;
+                    }); /* Board names are snapshotted so historical context survives removal. */
+
+                    return board == source.boards.end() ? std::wstring{} : board->title;
+                };
+
+                auto title = findTitle(workspace); /* Prefer the new name, or the previous name for a deleted Board. */
+
+                if (title.empty()) {
+
+                    title = findTitle(m_workspace);
+                }
+
+                if (!entry.boardContext.empty()) {
+
+                    entry.boardContext += L" · ";
+                }
+
+                entry.boardContext += title.empty() ? L"Removed Board" : title;
+            }
+
+            workspace.activity.insert(workspace.activity.begin(), std::move(entry));
 
             if (workspace.activity.size() > 100) {
 
@@ -2666,252 +2707,106 @@ namespace winrt::Plenact::implementation
 
     /**********************************************************************************************/
     /** @fn         void MainWindow::showActivityView()
-     *  @brief      Browses recently viewed and bookmarked Cards, due dates, labels, and changes
+     *  @brief      Shows a scoped timeline of changes with retained Board context.
      */
     /**********************************************************************************************/
     void MainWindow::showActivityView()
     {
 
         prepareDirectoryView();
+        StackPanel timeline; /* Readable newest-first change history for the chosen scope. */
 
-        StackPanel directory; /* Directory holding workspace-owned attachment originals */
+        timeline.MaxWidth(960);
+        timeline.Spacing(12);
+        BoardColumns().Children().Append(timeline);
+        timeline.Children().Append(heading(L"Activity", 24));
+        timeline.Children().Append(label(L"Review what changed in your plans.", 14));
+        ComboBox scope; /* Explicit distinction between the selected Board and workspace-wide history. */
 
-        directory.MaxWidth(720);
-        directory.Spacing(8);
-        BoardColumns().Children().Append(directory);
-        auto rows = directory.Children(); /* Ordered controls displayed in the current directory */
+        scope.Header(box_value(L"Scope"));
+        scope.Items().Append(box_value(L"This board"));
+        scope.Items().Append(box_value(L"All boards"));
+        scope.SelectedIndex(m_activityAllBoards ? 1 : 0);
+        timeline.Children().Append(scope);
+        StackPanel results; /* Rebuilt when scope changes, without changing the selected Board. */
 
-        rows.Append(heading(L"Activity", 24));
+        results.Spacing(10);
+        timeline.Children().Append(results);
+        auto render = [this, weakResults = make_weak(results)] {
 
-        ComboBox filter; /* Native file types or content choices supported by the current picker */
-
-        filter.Header(box_value(L"Show"));
-        filter.Items().Append(box_value(L"Saved"));
-        filter.Items().Append(box_value(L"Due soon"));
-        filter.Items().Append(box_value(L"By label"));
-        filter.Items().Append(box_value(L"Recent changes"));
-        filter.SelectedIndex(static_cast<int32_t>(m_activityFilter));
-        rows.Append(filter);
-
-        StackPanel results; /* Collection of matching content or Library result rows */
-
-        results.Spacing(8);
-        rows.Append(results);
-
-        /* Rebuilds the saved-activity results after filtering or edits */
-        auto render = [this, resultPanel = make_weak(results)] {
-
-            auto panel = resultPanel.get(); /* Daily planning surface or reusable section container */
+            auto panel = weakResults.get(); /* Avoid retaining a detached timeline through its event handler. */
 
             if (!panel) {
 
                 return;
             }
 
-            auto entries = panel.Children(); /* Ordered records or child controls to display in this section */
+            auto rows = panel.Children(); /* Ordered day headings and event rows. */
 
-            entries.Clear();
+            rows.Clear();
+            rows.Append(heading(m_activityAllBoards ? L"All boards" : L"Changes in " + currentBoard().title, 18));
+            const bool legacy = std::any_of(m_workspace.activity.begin(), m_workspace.activity.end(), [](auto const& entry) {
 
-            if (m_activityFilter == ActivityFilter::Changes) {
+                return entry.boardIds.empty();
+            }); /* Older records cannot be attributed to a Board reliably. */
 
-                if (m_workspace.activity.empty()) {
+            if (legacy && !m_activityAllBoards) {
 
-                    entries.Append(label(L"Your local changes will appear here.", 14));
-                }
-
-                /* Current change from m_workspace.activity; iteration preserves collection order */
-                for (auto const& change : m_workspace.activity) {
-
-                    StackPanel content; /* Child controls owned by the current editor or preview */
-
-                    content.Spacing(4);
-                    content.Children().Append(heading(change.description, 14));
-                    content.Children().Append(label(change.timestamp, 12));
-                    Border row; /* Single displayed result, action, or activity entry */
-
-                    row.Background(color(255, 253, 249));
-                    row.CornerRadius(CornerRadius{8, 8, 8, 8});
-                    row.Padding(Thickness{14, 9, 14, 9});
-                    row.Child(content);
-                    entries.Append(row);
-                }
-
-                return;
+                rows.Append(label(L"Earlier history without a recorded board is available in All boards.", 13));
             }
 
+            std::wstring previousDay; /* Day separator for adjacent events in retained newest-first order. */
+            std::size_t count = 0;    /* Number of changes visible in the requested scope. */
 
-            /********************************************************************************************/
-            /** @struct        CardLocation
-             *  @brief      Retains the owning Board/List and Card for an activity result
-             */
-            /********************************************************************************************/
-            struct CardLocation
-            {
+            for (auto const& entry : m_workspace.activity) {
 
-                demo::Board const* board;
-                demo::List const* list;
-                demo::Card const* card;
-            };
+                if (!m_activityAllBoards
+                    && std::find(entry.boardIds.begin(), entry.boardIds.end(), m_workspace.selectedBoardId) == entry.boardIds.end()) {
 
-
-            std::vector<CardLocation> cards; /* Card records or locations matching the current view */
-
-            /* Current board from m_workspace.boards; iteration preserves collection order */
-            for (auto const& board : m_workspace.boards) {
-
-                for (auto const& list : board.lists) { /* Current list from board.lists; iteration preserves collection order */
-
-                    for (auto const& card : list.cards) { /* Current card from list.cards; iteration preserves collection order */
-
-                        cards.push_back({&board, &list, &card});
-                    }
+                    continue;
                 }
+
+                const auto day = entry.timestamp.substr(0, 10); /* Existing local date, displayed without inventing a timezone. */
+
+                if (day != previousDay) {
+
+                    rows.Append(heading(day, 16));
+                    previousDay = day;
+                }
+
+                StackPanel content; /* One change with its action, time, and historical Board context. */
+
+                content.Spacing(4);
+                content.Children().Append(heading(entry.description, 15));
+                content.Children().Append(label(entry.timestamp, 12));
+                content.Children().Append(label(entry.boardIds.empty()       ? L"Earlier activity · board not recorded"
+                                                : entry.boardContext.empty() ? L"Recorded Board context unavailable"
+                                                                             : entry.boardContext,
+                                                12));
+                Border row; /* Quiet timeline card rather than an unrelated Card-search result. */
+
+                row.Background(color(255, 253, 249));
+                row.CornerRadius(CornerRadius{8, 8, 8, 8});
+                row.Padding(Thickness{16, 12, 16, 12});
+                row.Child(content);
+                rows.Append(row);
+                ++count;
             }
 
-            /* Retained append Card snapshot used by show Activity View */
-            auto appendCard = [this, entries](CardLocation const& location, std::wstring const& context = {}) {
+            if (!count) {
 
-                /* Owning Board and List names for the displayed activity */
-                auto subtitle = location.board->title + L" / " + location.list->title;
-
-                if (!context.empty()) {
-
-                    subtitle += L" · " + context;
-                }
-
-                /* Record or display row currently being added to its ordered collection */
-                auto entry = directoryEntry(location.card->title, subtitle);
-
-                entry.Click([this, boardId = location.board->id, listId = location.list->id,
-                             cardId = location.card->id](auto const&, RoutedEventArgs const&) {
-
-                    showCard(boardId, listId, cardId);
-                });
-
-                entries.Append(entry);
-            };
-
-            if (m_activityFilter == ActivityFilter::Labels) {
-
-                std::map<std::wstring, std::vector<CardLocation>> byLabel; /* Readable by Label displayed in the current view */
-
-                for (auto const& location : cards) { /* Current location from cards; iteration preserves collection order */
-
-                    /* Current name from location.card->labels; iteration preserves collection order */
-                    for (auto const& name : location.card->labels) {
-
-                        byLabel[name].push_back(location);
-                    }
-                }
-
-                if (byLabel.empty()) {
-
-                    entries.Append(label(L"No labeled Cards.", 14));
-                }
-
-                /* Paired values [name, matches] from byLabel; retained together while applying the selection */
-                for (auto const& [name, matches] : byLabel) {
-
-                    entries.Append(heading(name, 16));
-
-                    for (auto const& match : matches) { /* Current match from matches; iteration preserves collection order */
-
-                        appendCard(match);
-                    }
-                }
-
-                return;
-            }
-
-            if (m_activityFilter == ActivityFilter::DueSoon) {
-
-                SYSTEMTIME today{}; /* Current local calendar date used for scheduling or week titles */
-
-                GetLocalTime(&today);
-                auto const day     = formatDate(today);    /* Calendar day or normalized date key used for scheduling */
-                auto const horizon = dateOffset(today, 7); /* Last eligible date boundary for the upcoming-activity filter */
-                /* First element removed by the current filtering predicate */
-                auto firstExcluded = std::remove_if(cards.begin(), cards.end(), [&horizon](CardLocation const& location) {
-
-                    auto due = location.card->due.substr(0, 10); /* Editor or retained value for the activity due date */
-
-                    return location.card->completed || !demo::isValidCalendarDate(due) || due >= horizon;
-                });
-
-                cards.erase(firstExcluded, cards.end());
-                std::stable_sort(cards.begin(), cards.end(), [](CardLocation const& first, CardLocation const& second) {
-
-                    return first.card->due < second.card->due;
-                });
-
-                if (cards.empty()) {
-
-                    entries.Append(label(L"No Cards due in the next seven days or overdue.", 14));
-                }
-
-                for (auto const& match : cards) { /* Current match from cards; iteration preserves collection order */
-
-                    auto const due = match.card->due.substr(0, 10); /* Editor or retained value for the activity due date */
-
-                    appendCard(match, (due < day ? L"Overdue " : due == day ? L"Due today · " : L"Due ") + due);
-                }
-
-                return;
-            }
-
-            entries.Append(heading(L"Recently viewed", 16));
-            std::stable_sort(cards.begin(), cards.end(), [](CardLocation const& first, CardLocation const& second) {
-
-                return first.card->lastViewed > second.card->lastViewed;
-            });
-
-            std::size_t recentCount = 0; /* Collection position or size used for recent Count */
-
-            for (auto const& match : cards) { /* Current match from cards; iteration preserves collection order */
-
-                if (match.card->lastViewed.empty() || recentCount == 20) {
-
-                    break;
-                }
-
-                appendCard(match);
-                ++recentCount;
-            }
-
-            if (recentCount == 0) {
-
-                entries.Append(label(L"Open a Card to see it here.", 14));
-            }
-
-            entries.Append(heading(L"Bookmarked", 16));
-            bool hasBookmarks = false; /* Whether any saved Card was found for this result section */
-
-            for (auto const& match : cards) { /* Current match from cards; iteration preserves collection order */
-
-                if (match.card->bookmarked) {
-
-                    appendCard(match);
-                    hasBookmarks = true;
-                }
-            }
-
-            if (!hasBookmarks) {
-
-                entries.Append(label(L"Bookmark a Card from its details to find it here.", 14));
+                rows.Append(label(m_activityAllBoards
+                                      ? L"Your changes will appear here as you organize your plans."
+                                      : L"No recorded changes for this board yet. Changes you make here will appear in this timeline.",
+                                  14));
             }
 
         };
 
-        filter.SelectionChanged([this, render](auto const& sender, SelectionChangedEventArgs const&) {
+        scope.SelectionChanged([this, render](auto const& sender, SelectionChangedEventArgs const&) {
 
-            auto index = sender.template as<ComboBox>().SelectedIndex(); /* Position in the currently displayed or serialized collection */
-
-            if (index >= 0) {
-
-                m_activityFilter = static_cast<ActivityFilter>(index);
-                render();
-            }
-
+            m_activityAllBoards = sender.template as<ComboBox>().SelectedIndex() == 1;
+            render();
         });
 
         render();
@@ -3048,7 +2943,7 @@ namespace winrt::Plenact::implementation
                 auto updated = m_workspace;                    /* Independent workspace draft; persisted before replacing live state */
                 auto title   = demo::deleteBoard(updated, id); /* Display title supplied to the current UI or record */
 
-                commitWorkspace(std::move(updated), L"Deleted Board: " + title);
+                commitWorkspace(std::move(updated), L"Deleted Board: " + title, {id});
             } catch (hresult_error const& error) {
 
                 errorText.Text(error.message());
@@ -3352,7 +3247,7 @@ namespace winrt::Plenact::implementation
                 cardToUpdate->due         = updatedDateValue(cardToUpdate->due, dueDate);
                 cardToUpdate->title       = std::move(title);
                 cardToUpdate->description = std::wstring(notesInput.Text());
-                commitWorkspace(std::move(updated), std::move(activity));
+                commitWorkspace(std::move(updated), std::move(activity), {boardId});
             } catch (hresult_error const& error) {
 
                 errorText.Text(error.message());
@@ -3442,7 +3337,7 @@ namespace winrt::Plenact::implementation
                     /* Display title supplied to the current UI or record */
                     auto title = demo::deleteCard(boardById(updated, boardId), listId, cardId);
 
-                    commitWorkspace(std::move(updated), L"Deleted Card: " + title);
+                    commitWorkspace(std::move(updated), L"Deleted Card: " + title, {boardId});
                 } catch (hresult_error const& error) {
 
                     errorText.Text(error.message());
@@ -3834,9 +3729,13 @@ namespace winrt::Plenact::implementation
 
                         auto updated = m_workspace; /* Independent workspace draft; persisted before replacing live state */
 
+                        const auto title =
+                            selectedBoard(updated).lists.at(move.source.list).cards.at(move.source.card).title; /* Before move. */
+                        const auto destination = selectedBoard(updated).lists.at(move.targetList).title;        /* Recorded target List. */
+
                         if (demo::moveCard(selectedBoard(updated), move.source.list, move.source.card, move.targetList, move.position)) {
 
-                            commitWorkspace(std::move(updated), L"Moved a Card");
+                            commitWorkspace(std::move(updated), L"Moved Card: " + title + L" → " + destination);
                         }
 
                     } catch (hresult_error const& error) {
@@ -4208,12 +4107,13 @@ namespace winrt::Plenact::implementation
                         }
 
                         /* Collection position or size used for card Index */
+                        const auto title      = foundCard->title; /* Retain the action target before the source collection changes. */
                         auto cardIndex        = static_cast<std::size_t>(foundCard - sourceCards.begin());
                         auto destinationTitle = board.lists.at(targetIndex).title; /* Target List title recorded with the Card move */
 
                         if (demo::moveCard(board, sourceIndex, cardIndex, targetIndex, board.lists.at(targetIndex).cards.size())) {
 
-                            commitWorkspace(std::move(updated), L"Moved Card to " + destinationTitle);
+                            commitWorkspace(std::move(updated), L"Moved Card: " + title + L" → " + destinationTitle);
                         }
 
                     } catch (hresult_error const& error) {
