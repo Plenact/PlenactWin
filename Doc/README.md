@@ -341,8 +341,8 @@ Account & Settings. Preview, reset, Save, and Cancel are described in [Daily moo
 
 ### Compact My day presentation
 
-My day enters over 450 ms, with a maximum width of 1,080 px, 16 px sheet/panel padding,
-a 22 px title, and tighter content spacing. The sheet remains attached to the bottom edge.
+My day enters over 450 ms, with a maximum width of 1,080 px, 16 px content/panel padding,
+a 20 px title, and tighter content spacing. The sheet remains attached to the bottom edge.
 Saved height, drag/keyboard resizing, the 85% height ceiling, the 1,750 ms startup idle wait,
 and the 400 ms slide-down dismissal retain their existing behavior. Windows animation
 preferences continue to apply.
@@ -355,3 +355,8 @@ My day opening and dismissal reuse the already-rendered Day Board when its Board
 date, and saved data remain current. Card controls and scroll positions stay in place during
 the sheet animation. Model edits, date changes, and changes of planning surface still rebuild
 the Board as needed.
+
+My day has a distinct, full-width header band using the active mood's quiet title-bar
+companion color. A small Plenact mark, title, and date form one draggable group, separated
+from the planning content by a subtle divider. Header text, resize grip, and Close control
+use contrasting ink in light, dark, and customized moods. The body keeps its compact padding.

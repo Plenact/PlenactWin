@@ -1477,6 +1477,15 @@ namespace winrt::Plenact::implementation
         auto titleInk = foreground(titleColor); /* Caption controls and title text share the title bar's own contrast. */
 
         WindowTitleSurface().Background(Media::SolidColorBrush(titleColor));
+        MyDayHeaderSurface().Background(Media::SolidColorBrush(titleColor));
+        MyDayResizeThumb().Foreground(Media::SolidColorBrush(titleInk));
+        CloseMyDayButton().Foreground(Media::SolidColorBrush(titleInk));
+        CloseMyDayButton().Resources().Insert(box_value(L"ButtonForegroundPointerOver"), Media::SolidColorBrush(titleInk));
+        CloseMyDayButton().Resources().Insert(box_value(L"ButtonForegroundPressed"), Media::SolidColorBrush(titleInk));
+        CloseMyDayButton().Resources().Insert(box_value(L"ButtonBackgroundPointerOver"),
+                                              Media::SolidColorBrush(Windows::UI::Color{20, titleInk.R, titleInk.G, titleInk.B}));
+        CloseMyDayButton().Resources().Insert(box_value(L"ButtonBackgroundPressed"),
+                                              Media::SolidColorBrush(Windows::UI::Color{32, titleInk.R, titleInk.G, titleInk.B}));
         MoodHeader().Background(Media::SolidColorBrush(first));
         ApplicationMenuIcon().Foreground(Media::SolidColorBrush(titleInk));
         AppWindow().TitleBar().ButtonForegroundColor(titleInk);

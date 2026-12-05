@@ -324,7 +324,7 @@ namespace winrt::Plenact::implementation
         page.MaxWidth(980);
         page.Spacing(12);
         MyDayContent().Children().Append(page);
-        page.Children().Append(dayText(date, 13));
+        MyDayResizeThumb().Tag(box_value(date)); /* Date belongs to the defined, draggable header. */
 
         Grid panels; /* Display surface grouping panels in show My Day View */
 

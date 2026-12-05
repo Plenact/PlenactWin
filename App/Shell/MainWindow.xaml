@@ -341,31 +341,41 @@
                 <Border x:Name="MyDayBackdrop" Background="Transparent" />
                 <Border x:Name="MyDaySheet" VerticalAlignment="Bottom" Margin="24,0,24,0" MaxWidth="1080"
                         Background="#F3F5EF" BorderBrush="#CCD7CE" BorderThickness="1,1,1,0" CornerRadius="18,18,0,0"
-                        Padding="16" Translation="0,0,24">
+                        Padding="0" Translation="0,0,24">
                     <Border.Shadow><ThemeShadow /></Border.Shadow>
                     <Border.RenderTransform><TranslateTransform x:Name="MyDaySheetTranslation" /></Border.RenderTransform>
-                    <Grid RowSpacing="8">
+                    <Grid>
                         <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
-                        <Grid ColumnSpacing="12">
-                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                            <primitives:Thumb x:Name="MyDayResizeThumb" MinHeight="44" IsTabStop="True"
-                                              AutomationProperties.Name="Resize My day panel"
-                                              ToolTipService.ToolTip="Drag to resize. Up/Down: resize; Home: fit content; End: maximum height.">
-                                <primitives:Thumb.Template>
-                                    <ControlTemplate TargetType="primitives:Thumb">
-                                        <Grid Background="Transparent">
-                                            <Border Width="40" Height="4" CornerRadius="2" Background="#8FA399"
-                                                    HorizontalAlignment="Center" VerticalAlignment="Top" />
-                                            <TextBlock Text="My day" FontSize="22" VerticalAlignment="Center" Margin="0,8,0,0" />
-                                        </Grid>
-                                    </ControlTemplate>
-                                </primitives:Thumb.Template>
-                            </primitives:Thumb>
-                            <Button x:Name="CloseMyDayButton" Grid.Column="1" Content="&#xE711;" FontFamily="Segoe MDL2 Assets"
-                                    VerticalAlignment="Center" AutomationProperties.Name="Close My day"
-                                    ToolTipService.ToolTip="Return to Day (Escape)" />
-                        </Grid>
-                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"
+                        <Border x:Name="MyDayHeaderSurface" Background="#F0EDE4" CornerRadius="17,17,0,0"
+                                Padding="16,6,12,8" BorderBrush="#CCD7CE" BorderThickness="0,0,0,1">
+                            <Grid ColumnSpacing="12">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                <primitives:Thumb x:Name="MyDayResizeThumb" MinHeight="52" IsTabStop="True" Foreground="#233F36"
+                                                  AutomationProperties.Name="Resize My day panel"
+                                                  ToolTipService.ToolTip="Drag to resize. Up/Down: resize; Home: fit content; End: maximum height.">
+                                    <primitives:Thumb.Template>
+                                        <ControlTemplate TargetType="primitives:Thumb">
+                                            <Grid Background="Transparent">
+                                                <Border Width="40" Height="4" CornerRadius="2" Background="{TemplateBinding Foreground}" Opacity="0.35"
+                                                        HorizontalAlignment="Center" VerticalAlignment="Top" />
+                                                <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,10,0,0" VerticalAlignment="Center">
+                                                    <Image Source="ms-appx:///Assets/Plenact.png" Width="26" Height="26" Stretch="Uniform" />
+                                                    <StackPanel Spacing="1">
+                                                        <TextBlock Text="My day" FontSize="20" FontWeight="SemiBold" Foreground="{TemplateBinding Foreground}" />
+                                                        <TextBlock Text="{TemplateBinding Tag}" FontSize="12" Opacity="0.8" Foreground="{TemplateBinding Foreground}" />
+                                                    </StackPanel>
+                                                </StackPanel>
+                                            </Grid>
+                                        </ControlTemplate>
+                                    </primitives:Thumb.Template>
+                                </primitives:Thumb>
+                                <Button x:Name="CloseMyDayButton" Grid.Column="1" Content="&#xE711;" FontFamily="Segoe MDL2 Assets"
+                                        Width="32" Height="32" Padding="0" Background="Transparent" BorderThickness="0" CornerRadius="6"
+                                        VerticalAlignment="Center" AutomationProperties.Name="Close My day"
+                                        ToolTipService.ToolTip="Return to Day (Escape)" />
+                            </Grid>
+                        </Border>
+                        <ScrollViewer Grid.Row="1" Padding="16,12,16,16" VerticalScrollBarVisibility="Auto"
                                       HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled">
                             <StackPanel x:Name="MyDayContent" />
                         </ScrollViewer>
