@@ -1,9 +1,11 @@
 # Project documentation
 
-Contains project-specific explanations and maintenance conventions:
+The Windows application baseline is **C++/WinUI 3**, using C++/WinRT and XAML.
+This directory contains project-specific explanations and maintenance conventions:
 
 - [Application layout](Application-Layout.md): Directory responsibilities, build paths, and ownership.
 - [Readability standard](Readability-Standard.md): Source presentation, documentation, and verification rules.
+- [iOS/Windows model discussion register](../../Doc/PLENACTIOS_MODEL_SYNC_OPENS.md): 192 tracked discussion items about shared data, product design, compatibility, and desktop implications.
 
 The repository's [README](../README.md) provides application behavior and development instructions.
 Keep this documentation aligned with source moves, entry-point changes, and established conventions.

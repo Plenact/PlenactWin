@@ -1,5 +1,6 @@
 # Application layout
 
+The Windows baseline is **C++/WinUI 3**, using C++/WinRT and XAML.
 The App directory groups maintained files by responsibility. Its root keeps the WinUI
 application bootstrap, shared precompiled header, NuGet configuration, main project, and directory README.
 

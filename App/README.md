@@ -1,6 +1,6 @@
 # Windows application
 
-This directory contains the native WinUI desktop application and its build inputs. The root
+This directory contains the native **C++/WinUI 3** desktop application, using C++/WinRT and XAML, and its build inputs. The root
 keeps the App.xaml bootstrap, shared pch files, Plenact.vcxproj, and packages.config.
 
 - [Shell](Shell/README.md): Main window layout, navigation, and code-behind.
